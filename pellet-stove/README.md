@@ -2,7 +2,9 @@
 
 An interactive 3D model of a pellet stove, based on the Quadra-Fire CAB50-C owner's manual (7074-804F). Step through the burn cycle from cold start to shutdown and watch the pellets, flame, smoke, airflow, controller steps and electrical power.
 
-## Run it
+Live at https://badrian404.github.io/home-projects/pellet-stove/
+
+## Run it on your computer
 
 The page uses JavaScript modules, so it needs a small local web server. From this folder:
 

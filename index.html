@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Home projects</title>
+  <meta name="description" content="Models, notes and builds for things around the house." />
+  <link rel="icon" href="home/icons/pellet-stove.svg" />
+  <style>
+    :root { color-scheme: dark; --bg: #0b0f17; --bg-grad: radial-gradient(1200px 600px at 20% -10%, #15213a 0%, transparent 60%), radial-gradient(900px 500px at 100% 0%, #1a2b22 0%, transparent 55%); --card: #121826; --card-hover: #182133; --border: #222c40; --text: #e8edf6; --muted: #9aa7bd; --accent: #5e9bff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg-grad), var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 48px 0 64px; }
+    header { margin-bottom: 36px; }
+    h1 { font-size: clamp(28px, 6vw, 40px); margin: 0 0 8px; letter-spacing: -0.02em; }
+    .lede { color: var(--muted); margin: 0; font-size: 17px; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+    .card { overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--card); transition: background .15s, border-color .15s; }
+    .card:hover { background: var(--card-hover); border-color: var(--accent); }
+    .card a { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; }
+    .shot { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border-bottom: 1px solid var(--border); }
+    .body { display: flex; flex-direction: column; flex: 1; padding: 16px 20px 18px; }
+    .head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .logo { flex: none; width: 44px; height: 44px; border-radius: 11px; }
+    h2 { margin: 0; font-size: 20px; line-height: 1.25; }
+    .card p { margin: 0 0 10px; color: var(--muted); }
+    .go { margin-top: auto; color: var(--accent); font-size: 14px; font-weight: 600; }
+    footer { margin-top: 40px; color: var(--muted); font-size: 14px; text-align: center; }
+    footer a { color: var(--accent); }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Home projects</h1>
+      <p class="lede">Models, notes and builds for things around the house.</p>
+    </header>
+    <ul id="list"></ul>
+    <noscript>This list needs JavaScript. You can also open the <a href="pellet-stove/">pellet stove</a> directly.</noscript>
+    <footer><a href="https://badrian404.github.io/">All my sites</a> · <a href="https://github.com/badrian404/home-projects">Source on GitHub</a></footer>
+  </main>
+  <script>
+    // Cards come from projects.json. Images: home/shots/<folder>.webp (800x500) and home/icons/<folder>.svg
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    const img = (cls, src, w, h, alt) => { const i = el('img', cls); i.width = w; i.height = h; i.alt = alt; i.onerror = () => i.remove(); i.src = src; return i; };
+    fetch('projects.json').then(r => r.json()).then(all => {
+      for (const p of all) {
+        const li = el('li', 'card'), a = el('a'), body = el('div', 'body'), head = el('div', 'head');
+        a.href = p.folder + '/';
+        head.append(img('logo', `home/icons/${p.folder}.svg`, 44, 44, ''), el('h2', '', p.name));
+        body.append(head, el('p', '', p.description), el('span', 'go', 'Open project \u2192'));
+        a.append(img('shot', `home/shots/${p.folder}.webp`, 800, 500, `Screenshot of ${p.name}`), body);
+        li.append(a); document.getElementById('list').append(li);
+      }
+    }).catch(() => document.getElementById('list').append(el('li', '', 'The project list could not load. Try refreshing.')));
+  </script>
+  <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

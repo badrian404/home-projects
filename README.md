@@ -1,11 +1,16 @@
 # Home projects
 
-Models, notes and builds for things around the house. Each project has its own folder.
+Models, notes and builds for things around the house. Live at **https://badrian404.github.io/home-projects/**.
 
 | Project | What it is |
 |---|---|
-| [pellet-stove](pellet-stove/) | Interactive 3D working model of a cabinet pellet stove, with airflow, controller steps and power graphs |
+| [pellet-stove](pellet-stove/) ([open it](https://badrian404.github.io/home-projects/pellet-stove/)) | Interactive 3D working model of a cabinet pellet stove, with airflow, controller steps and power graphs |
 
 ## Adding a project
 
-Make a new folder with a short lowercase name, give it a `README.md`, and add a row to the table above.
+1. Copy `template/` to a new folder with a short lowercase name. It already has the [GoatCounter](https://badrian404.goatcounter.com/) visitor counter; keep that tag on every page.
+2. Add an entry to `projects.json`. The front page builds its cards from that file.
+3. Optional pictures: `home/shots/<folder>.webp` (800x500) and `home/icons/<folder>.svg`.
+4. Add a row to the table above.
+
+A push to `main` updates the site.
