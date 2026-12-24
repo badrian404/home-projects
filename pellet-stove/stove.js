@@ -13,7 +13,11 @@ export const exhaustPath = (() => {
   p.push(V(3, 9.5, -9.5), V(2.2, 9.5, -12), V(2.2, 9.5, -16), V(2.2, 9.6, -19.6), V(2.2, 11, -21), V(2.2, 20, -21), V(2.2, 34, -21), V(2.2, 46.5, -21));
   return new THREE.CatmullRomCurve3(p, false, 'centripetal');
 })();
-export const intakePath = new THREE.CatmullRomCurve3([V(-1.5, 3.2, -25), V(-1.5, 3.2, -14), V(-1.5, 3.2, -4), V(-1, 4.2, 0), V(-.4, 8, 3), V(0, 11, 3.8), V(0, 13, 3.8)]);
+// Combustion air comes from the room: down the gap behind the stove, and along the floor underneath it.
+export const intakePaths = [
+  [V(-12.5, 7, -14.8), V(-7, 4.6, -14.8)], [V(-4, 15, -14.8), V(-2.6, 8, -14.8)], [V(12, 6, -14.8), V(5, 4.2, -14.8)],
+  [V(-6.5, .95, 10), V(-5, .95, -2), V(-3, .95, -12), V(-2, 1.7, -14.6)], [V(6.5, .95, 10), V(4.5, .95, -2), V(1, .95, -12), V(-.8, 1.7, -14.6)],
+].map(p => new THREE.CatmullRomCurve3([...p, V(-1.5, 3.7, -13.6), V(-1.5, 3.8, -11), V(-1.5, 3.8, -4), V(-1, 4.4, 0), V(-.4, 8, 3), V(0, 11, 3.8), V(0, 13, 3.8)], false, 'centripetal'));
 export const convPaths = [-8, -6, -4, -2, 0, 2, 4, 6, 8].map(x => {
   const w = x < -2.5 ? CONV_X[0] : CONV_X[1], xo = w + (x - w) * .15, xs = Math.max(-8, Math.min(8, x));
   return new THREE.CatmullRomCurve3([V(xs, 15, -22), V(xs, 13, -13), V(xo, 9.2, -10), V(xo, 5.6, -8.8), V(xo, 4.2, -6.6), V(xo, 6.6, -4), V(x, 10, -2.2), V(x, 18, -2.2), V(x, 26, -2.1), V(x, 27.9, 0), V(x, 27.9, 6), V(x, 27.9, 11.6), V(x * 1.12, 28.6, 17), V(x * 1.3, 31, 24)]);
@@ -119,7 +123,7 @@ export function buildStove(scene) {
   g = part('tc', 'Thermocouple in ceramic tube', '7', '812-4470', [6, 3, 18], 'The flame sensor. At 200 °F the control box light goes green (fire proven). At 600 °F it goes red.', s => `${s.potT} °F (modelled): ${s.potT >= 600 ? 'red light' : s.potT >= 200 ? 'green light' : 'no light yet'}`);
   between(g, V(1.5, 15.1, 4.4), V(4.4, 15.1, 5), .24, M('#efe6d6', 0, .7), false); between(g, V(4.4, 15.1, 5), V(5.4, 14.9, 5.2), .09, bright, false);
 
-  g = part('ashpan', 'Ash drawer', '15', 'SRV7058-013', [0, -3, 28], 'Catches ash from the pot. It has to be in place and shut: outside air enters through the space around it.');
+  g = part('ashpan', 'Ash drawer', '15', 'SRV7058-013', [0, -3, 28], 'Catches ash from the pot. It has to be in place and shut: combustion air passes through this space on its way to the pot.');
   const ap = iron(); add(g, plate(-9.7, 9.7, 3.1, 11.1, []), ap, 0, 0, 11.7);
   const pan = inner('#8a8f90', .6, .5); box(g, pan, -7.6, 7.6, 3, 3.1, .6, 11.4); for (const x of [-7.6, 7.6]) box(g, pan, x - .05, x + .05, 3, 6.6, .6, 11.4); box(g, pan, -7.6, 7.6, 3, 6.6, .6, .7);
   tube(g, [V(-3, 8, 11.9), V(-2.6, 8, 12.7), V(0, 8, 12.9), V(2.6, 8, 12.7), V(3, 8, 11.9)], .2, bright, 40);
@@ -177,8 +181,8 @@ export function buildStove(scene) {
   between(g, V(2.2, 9.5, -12.2), V(2.2, 9.5, -19.2), 1.55, vm); add(g, new THREE.SphereGeometry(1.95, 28, 18), vm, 2.2, 9.5, -21); between(g, V(2.2, 11, -21), V(2.2, 45, -21), 1.55, vm);
   for (const y of [20, 32, 44]) add(g, cyl(1.7, 1.7, .5, 32, true), bright, 2.2, y, -21); add(g, cyl(2.7, .3, 1.2), bright, 2.2, 48.3, -21); for (const t of [0, 2.1, 4.2]) between(g, V(2.2 + 1.5 * Math.cos(t), 45, -21 + 1.5 * Math.sin(t)), V(2.2 + 1.9 * Math.cos(t), 47.8, -21 + 1.9 * Math.sin(t)), .07, bright, false);
 
-  g = part('intake', 'Outside air inlet', '', '811-0872 kit', [-2, -4, -13], 'Fresh air for the fire enters here because the firebox is under vacuum. It never mixes with the warm room air.');
-  const im = M('#9fc0d8', .3, .4, { transparent: true, opacity: .42, depthWrite: false }); between(g, V(-1.5, 3.8, -20), V(-1.5, 3.8, -.6), 1, im);
+  g = part('intake', 'Combustion air inlet', '', '', [-2, -4, -13], 'Air for the fire is pulled in here from the room, from behind and under the stove, because the firebox is under vacuum. It stays separate from the warmed air. An optional kit (811-0872) can connect this inlet to outdoors, but it is not fitted here.');
+  const im = M('#9fc0d8', .3, .4, { transparent: true, opacity: .42, depthWrite: false }); between(g, V(-1.5, 3.8, -13.3), V(-1.5, 3.8, -.6), 1, im);
 
   g = part('convection', 'Room (convection) blower, 220 CFM', '20', 'SRV7000-108', [-11, -2, -9], 'Two fan wheels on one motor. They push room air up behind the firebox, where it picks up heat, and out of the front slots.', s => `${s.wConv} W now, speed ${s.convPct}%`);
   const cw = []; for (const c of CONV_X) { const hs = M('#5f686b', .5, .5, { transparent: true, opacity: .38, depthWrite: false }); const m = add(g, new THREE.CylinderGeometry(2.6, 2.6, 4, 40, 1, true, -.75, 4.9), hs, c, 5.3, -6.8, 0, 0, Math.PI / 2); m.castShadow = false; const wh = wheel(2.15, 3.7, 34, M('#c6ccce', .8, .35), 1.6); const ax = new THREE.Group(); ax.position.set(c, 5.3, -6.8); ax.rotation.z = Math.PI / 2; ax.add(wh); g.add(ax); cw.push(wh); }

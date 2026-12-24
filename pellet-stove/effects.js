@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FireboxFlow, PlumeFlow } from './fluid.js';
-import { POT, AUG_L, AUG_U, CHUTE_A, CHUTE_B, CAP, exhaustPath, intakePath, convPaths } from './stove.js';
+import { POT, AUG_L, AUG_U, CHUTE_A, CHUTE_B, CAP, exhaustPath, intakePaths, convPaths } from './stove.js';
 const R = Math.random, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
 class Sprites {
@@ -88,10 +88,10 @@ const mix = (a, b, t) => a + (b - a) * t;
 export class Flow {
   constructor(scene) {
     this.fb = new FireboxFlow(); this.pl = new PlumeFlow(CAP.x, CAP.y);
-    this.gas = new Sprites(scene, 2600, false, 6); this.fire = new Sprites(scene, 620, true, 8); this.air = new Sprites(scene, 1100, false, 7);
+    this.gas = new Sprites(scene, 2600, false, 6); this.fire = new Sprites(scene, 620, true, 8); this.air = new Sprites(scene, 1260, false, 7);
     this.G = Array.from({ length: 2600 }, () => ({ on: 0 })); this.F = Array.from({ length: 620 }, () => ({ l: 0 })); this.gi = 0; this.ga = 0; this.fa = 0;
-    this.A = Array.from({ length: 1100 }, (_, i) => i < 860 ? { k: 1, lane: i % 9, u: R(), ox: (R() - .5) * 1.7, oy: (R() - .5) * 1.1, oz: (R() - .5) * .9 } : { k: 0, u: R(), ox: (R() - .5) * 1.2, oy: (R() - .5) * 1.2, oz: (R() - .5) * 1.2 });
-    this.exL = exhaustPath.getLength(); this.exP = exhaustPath.getSpacedPoints(400); this.inP = intakePath.getSpacedPoints(200); this.cvP = convPaths.map(c => c.getSpacedPoints(200));
+    this.A = Array.from({ length: 1260 }, (_, i) => i < 860 ? { k: 1, lane: i % 9, u: R(), ox: (R() - .5) * 1.7, oy: (R() - .5) * 1.1, oz: (R() - .5) * .9 } : { k: 0, lane: i % 5, u: R(), ox: (R() - .5) * 1.2, oy: (R() - .5) * 1.2, oz: (R() - .5) * 1.2 });
+    this.exL = exhaustPath.getLength(); this.exP = exhaustPath.getSpacedPoints(400); this.inP = intakePaths.map(c => c.getSpacedPoints(200)); this.cvP = convPaths.map(c => c.getSpacedPoints(200));
     this.slice = this.makeSlice(scene);
   }
   makeSlice(scene) {
@@ -139,12 +139,12 @@ export class Flow {
       this.fire.set(i, p.x, p.y, p.z, sz, 1, mix(.5, .13, Math.pow(q, .7)), mix(.13, .01, Math.min(1, q * 1.6)), al);
     }
     this.fa = Math.min(this.fa, 30); this.fire.push();
-    // room air and outside air
+    // warmed room air and combustion air
     const cv = s.convF, warm = clamp((s.airT - 70) / 85);
     this.A.forEach((p, i) => {
       if (p.k) { if (!opt.room || cv < .04) return this.air.hide(i); p.u += dt * cv * .3; if (p.u > 1) { p.u -= 1; p.ox = (R() - .5) * 1.7; } this.lut(this.cvP[p.lane], p.u, tmp); const h = clamp((p.u - .4) / .33) * warm, ed = clamp(p.u * 9) * clamp((1 - p.u) * 6), narrow = p.u > .1 && p.u < .4 ? .7 : 1;
         this.air.set(i, tmp.x + p.ox * narrow, tmp.y + p.oy * (p.u > .7 && p.u < .84 ? .7 : 1), tmp.z + p.oz * .7, .62 + (p.u > .8 ? (p.u - .8) * 4 : 0), mix(.35, 1, h), mix(.68, .45, h), mix(1, .22, h), .62 * ed * (p.u > .82 ? .75 : 1)); }
-      else { if (!opt.intake || exh < .05) return this.air.hide(i); p.u += dt * exh * .42; if (p.u > 1) p.u -= 1; this.lut(this.inP, p.u, tmp); const sp = p.u > .62 && p.u < .92 ? 1.7 : 1; this.air.set(i, tmp.x + p.ox * sp, tmp.y + p.oy * .8, tmp.z + p.oz * sp, .6, .45, .93, .9, .7 * clamp(p.u * 9) * clamp((1 - p.u) * 9)); }
+      else { if (!opt.intake || exh < .05) return this.air.hide(i); p.u += dt * exh * .42; if (p.u > 1) p.u -= 1; this.lut(this.inP[p.lane], p.u, tmp); const sp = tmp.z > -.5 && tmp.y > 3 && tmp.y < 11 ? 1.7 : 1; this.air.set(i, tmp.x + p.ox * sp, tmp.y + p.oy * .8, tmp.z + p.oz * sp, .6, .45, .93, .9, .7 * clamp(p.u * 9) * clamp((1 - p.u) * 9)); }
     });
     this.air.push();
     const S = this.slice; S.m.visible = S.ar.visible = opt.slice; if (opt.slice) this.paint();
