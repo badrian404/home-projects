@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Working pellet stove</title>
+<meta name="claude:search" content="Interactive 3D working model of a cabinet pellet stove, based on the Quadra-Fire CAB50-C manual. Step through nine stages from cold start to shutdown, with a cutaway, x-ray and exploded view, falling pellets, simulated flame, smoke and airflow, and graphs of electrical power and temperature.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#12363e;--deep:#0f2f36;--ink:#f3efe6;--mute:#b3c5c5;--line:#2c5259;--hot:#ff8a45;--ign:#e0642c;--exh:#3987e5;--feed:#c98500;--conv:#d55181;--ctl:#8fa3a5}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}p{margin:0}
+button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{background:#1d4750;border:0;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}button:hover{background:#28565f}button[aria-pressed=true]{background:var(--ink);color:#12363e}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.num{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.app{display:grid;grid-template:"stage side" minmax(380px,1fr) "steps side" auto "dock side" auto/minmax(0,1fr) 400px;height:100svh;min-height:820px}
+#stage{grid-area:stage;position:relative;overflow:hidden;background:#17434c;touch-action:none}#stage canvas{display:block;width:100%;height:100%}
+.title{position:absolute;left:18px;top:14px;pointer-events:none}.title h1{font-size:34px}.title p{color:var(--mute);font-size:15px}
+.tools{position:absolute;left:16px;bottom:14px;right:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}.tools>*{pointer-events:auto}
+.seg{display:flex;background:#1d4750;border-radius:6px;overflow:hidden}.seg button{border-radius:0;background:none}.seg button[aria-pressed=true]{background:var(--ink)}
+.rng{display:flex;align-items:center;gap:8px;background:#1d4750;border-radius:6px;padding:0 12px;min-height:44px}.rng input{width:96px;accent-color:var(--hot)}
+.lab{position:absolute;left:0;top:0;font-size:14px;font-weight:500;line-height:1.15;background:#f3efe6;color:#12363e;padding:3px 8px;border-radius:4px;white-space:nowrap;pointer-events:none;will-change:transform}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lines line{stroke:#f3efe6;stroke-width:1.5}#lines circle{fill:#f3efe6}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#17434c;color:var(--mute)}
+#side{grid-area:side;background:var(--deep);padding:18px 20px;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-height:0}
+#side h2{font-size:28px}#side .sub{color:var(--mute);font-size:15px}.watch{color:var(--hot);font-weight:500}
+.tab{flex:1;min-height:0;overflow-y:auto}.tab[hidden]{display:none}#tabs{flex:none}#tabs button{flex:1}#t-prog:not([hidden]){display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#code{list-style:none;margin:0;padding:0;flex:3;min-height:150px;overflow-y:auto;font-size:14.5px;line-height:1.3;position:relative;max-width:none}#code li{display:grid;grid-template-columns:24px 1fr auto;gap:6px;padding:5px 8px 5px 4px;margin:0;border-radius:4px}#code li.h{display:block;font:600 16px "Barlow Condensed",sans-serif;color:var(--mute);padding-top:9px}#code li span:first-child{color:var(--mute);text-align:right}#code li em{font-style:normal;color:var(--mute);white-space:nowrap}#code li.on{background:var(--hot);color:#2b1206;font-weight:600}#code li.on span,#code li.on em{color:#2b1206}
+#log{flex:2;min-height:120px;overflow-y:auto;background:#0a2227;border-radius:6px;padding:6px;font-size:14px;position:relative}#log button{display:grid;grid-template-columns:44px 1fr;gap:8px;width:100%;text-align:left;background:none;min-height:0;padding:4px 6px;font-size:14px;line-height:1.3;border-radius:4px}#log button:hover{background:#1d4750}#log button.now{background:#1d4750}#log button.later{opacity:.42}#log time{color:var(--hot)}
+.g{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:16px;}.g b{font-weight:600;text-align:right}
+#info{font-size:16px}#info h3{font-size:21px;margin-bottom:4px}#info .live{color:var(--hot);font-weight:500;margin-top:6px}
+</style>
+<main class="app">
+<section id="stage" aria-label="3D stove. Drag to turn, scroll to zoom, click a part to read about it.">
+<div id="load">Building the stove…</div><svg id="lines" aria-hidden="true"></svg><div id="labs"></div>
+<div class="title"><h1>Working pellet stove</h1><p>Based on the Quadra-Fire CAB50-C manual</p></div>
+<div class="tools">
+<div class="seg" id="views" role="group" aria-label="View"><button data-v="closed">Closed</button><button data-v="cut">Cutaway</button><button data-v="xray">X-ray</button></div>
+<label class="rng">Cut <input type="range" id="cut" min="-9" max="12" step=".1" value=".2"></label>
+<label class="rng">Explode <input type="range" id="exp" min="0" max="1" step=".01" value="0"></label>
+<button id="labels" aria-pressed="false">All labels</button><button id="follow" aria-pressed="true">Follow camera</button>
+</div></section>
+<aside id="side">
+<div><p class="sub" id="snum"></p><h2 id="stitle"></h2></div><p id="stext"></p><p class="watch" id="swatch"></p>
+<div class="seg" id="tabs" role="group" aria-label="Side panel"><button data-t="prog" aria-pressed="true">Controller</button><button data-t="read">Readings</button><button data-t="part">Part</button></div>
+<div class="tab" id="t-prog"><ol id="code" class="num" aria-label="Controller program"></ol><p class="sub">Execution log. Click a line to jump there.</p><div id="log" class="num"></div></div>
+<div class="tab" id="t-read" hidden><div class="g num" id="gauges"></div></div>
+<div class="tab" id="t-part" hidden><div id="info"><p class="sub">Click any part of the stove to see what it is and what it is doing.</p></div></div>
+</aside>
+<style>
+#steps{grid-area:steps;display:flex;gap:8px;padding:10px 16px;background:#0c272d;align-items:stretch}
+#list{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:thin}#list button{flex:1 0 auto;position:relative;overflow:hidden;padding:0 12px;font-size:15px;min-height:46px;white-space:nowrap}#list i{position:absolute;left:0;bottom:0;height:4px;background:var(--hot);width:0}
+#list button[aria-current=step]{background:var(--ink);color:#12363e}
+#play{background:var(--hot);color:#2b1206;font-weight:600;min-width:86px}#play:hover{background:#ffa36b}
+#dock{grid-area:dock;display:grid;grid-template-columns:300px minmax(0,1fr);background:var(--deep);gap:18px;padding:12px 18px 14px}
+.big{display:flex;align-items:center;gap:14px;line-height:1.3;margin-bottom:4px;font-size:15px}.big strong{flex:none;font:600 46px/1 "Barlow Condensed",sans-serif;white-space:nowrap}.big span{color:var(--mute)}
+.row{display:grid;grid-template-columns:14px 116px minmax(0,1fr) 52px;gap:8px;align-items:center;font-size:15px;line-height:1.55}.row i{width:12px;height:12px;border-radius:3px}.row .bar{height:9px;background:#1d4750;border-radius:0 4px 4px 0;overflow:hidden}.row .bar b{display:block;height:100%;border-radius:0 4px 4px 0}.row em{font-style:normal;text-align:right}
+.chart{position:relative}.chart canvas{display:block;width:100%;touch-action:pan-y;cursor:crosshair}.chead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:15px}.chead h2,.chead h3{font-size:20px;margin-right:auto}.chead button{min-height:32px;padding:0 10px;font-size:14px}
+.tip{position:absolute;pointer-events:none;background:#f3efe6;color:#12363e;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:5px;z-index:3;white-space:pre;display:none}
+</style>
+<nav id="steps" aria-label="Cycle stages"><button id="prev" aria-label="Previous stage">Back</button><button id="play">Pause</button><button id="next" aria-label="Next stage">Next</button><div id="list"></div>
+<label class="rng">Speed <select id="speed" style="background:#1d4750;border:0;min-height:40px"><option value="auto">Auto</option><option value="1">1×</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label></nav>
+<section id="dock">
+<div><div class="big"><strong class="num" id="wnow">0 W</strong><span class="num" id="anow"></span></div><div id="rows" class="num"></div></div>
+<div class="chart"><div class="chead"><h2>Electrical power over the cycle</h2><div class="seg" id="zoom"><button data-z="start">Start-up only</button><button data-z="all" aria-pressed="true">Full cycle</button></div></div><canvas id="pc" height="158" role="img" aria-label="Stacked chart of watts used by each component through the cycle"></canvas><div class="tip"></div></div>
+</section></main>
+<style>
+.more{max-width:1240px;margin:0 auto;padding:44px 20px 60px;display:grid;gap:52px}.more h2{font-size:34px;margin-bottom:12px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:40px}
+.lead{max-width:66ch;color:var(--mute);margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:var(--mute);font-size:15px}
+.f{display:grid;grid-template-columns:1fr 110px;gap:8px 14px;align-items:center}.f input,.f select{background:#1d4750;border:0;border-radius:6px;min-height:44px;padding:0 10px;width:100%;text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:8px}ul{padding-left:20px;margin:0;max-width:72ch}li{margin-bottom:7px}.key{display:flex;align-items:center;gap:6px}.key i{width:14px;height:3px}
+.band{background:#0c272d}
+@media(max-width:900px){.app{display:block;height:auto;min-height:0}#stage{height:62svh;min-height:430px}#code{max-height:340px}#log{max-height:240px}#steps{flex-wrap:wrap;position:sticky;bottom:0;z-index:5}#list{order:9;flex:1 0 100%}#dock{grid-template-columns:1fr}.title h1{font-size:28px}.tools button,.rng{min-height:40px;font-size:14px;padding:0 10px}.rng input{width:64px}.more{padding-top:32px}}
+</style>
+<div class="more">
+<section><h2>Try breaking it</h2><p class="lead">These act on the stove at the current moment in the cycle. The safety switches are wired in series with the feed motor, so opening any one of them stops the pellets, and the fire dies if you leave it.</p>
+<div class="btns"><button data-f="door" aria-pressed="false">Open the firebox door</button><button data-f="lid" aria-pressed="false">Lift the hopper lid</button><button data-f="power" aria-pressed="false">Pull the plug</button><button id="fix">Clear all faults</button></div><p id="fmsg" class="watch" style="margin-top:12px;min-height:1.5em"></p></section>
+<section class="two">
+<div><h2>Show the flow</h2><p class="lead">Smoke is only thick while pellets smoulder before they catch. Turn these on to follow the air when the fire burns clean.</p><div class="btns" id="flows"><button data-o="exhaust">Exhaust path</button><button data-o="room">Room air</button><button data-o="intake">Outside air</button><button data-o="slice">Firebox flow slice</button><button data-o="heat">Surface heat colors</button></div></div>
+<div><h2>Settings</h2><div class="f"><label for="level">Heat output switch</label><select id="level"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select><label for="run">Minutes the thermostat calls for heat</label><input id="run" type="number" min="15" max="180" step="5" value="35"><label for="price">Electricity price, cents per kWh</label><input id="price" type="number" min="1" max="100" step=".5" value="18"></div></div>
+</section>
+<section class="chart"><div class="chead"><h2 style="font-size:34px">Temperatures</h2><span class="key"><i style="background:#e0642c"></i>Fire pot</span><span class="key"><i style="background:#9085e9"></i>Exhaust gas</span><span class="key"><i style="background:#c98500"></i>Heat exchanger</span><span class="key"><i style="background:#3987e5"></i>Room air out</span></div><canvas id="tc" height="260" role="img" aria-label="Line chart of four modelled temperatures through the cycle"></canvas><div class="tip"></div></section>
+<section class="two"><div><h2 id="ehead">Energy used</h2><table class="num"><thead><tr><th>Phase</th><th>Minutes</th><th>Average</th><th>Peak</th><th>kWh</th><th>Cost</th></tr></thead><tbody id="et"></tbody></table><p class="lead" id="eday" style="margin-top:14px"></p></div>
+<div><h2>Watts per component</h2><p class="lead">Estimates that add up to the nameplate amps. If you have a plug-in watt meter, type your own readings and everything updates.</p><div class="f" id="wf"></div></div></section>
+<section><h2>What is from the manual and what is modelled</h2><ul>
+<li><b>From the manual:</b> the parts and their numbers, the wiring order, 5.1 A starting and 3.0 A running at 115 V, the 200 °F and 600 °F flame-sensor lights, the 110, 175 and 250 °F snap discs, the one-minute first feed, the four minutes on High, about 10 minutes before the room blower, and about 18 minutes of exhaust blower at the end.</li>
+<li><b>Controller steps:</b> Quadra-Fire does not publish its firmware. The program shown is rebuilt from the behaviour the manual describes, and it is the same logic that drives this model. The 10-minute ignition limit and the length of each feed pulse are estimates.</li>
+<li><b>Estimated:</b> how the amps split between components, motor power factor of 0.6, igniter switching off at 600 °F, blower speeds on Medium and Low, vacuum level, and all temperatures between the set-points.</li>
+<li><b>Flow:</b> a real 2D fluid solver runs front to back through the firebox and again above the vent cap. It carries the smoke and flame. Inside the blower and pipes, smoke follows a fixed path, slowed down so you can see it.</li>
+<li><b>Shape:</b> overall size and layout follow the parts drawing and photos. Internal dimensions are approximate, so use this to understand the stove, not to service it or make parts.</li></ul></section>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./main.js"></script>
+</body></html>
