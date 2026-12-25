@@ -7,6 +7,11 @@ export const CR = V(0, 11.5, 2.5), TILT = 25 * Math.PI / 180, ROT = TILT - Math.
 export const NORMAL = V(0, Math.cos(TILT), Math.sin(TILT));
 export const W = (x, u, n = 0) => V(x, CR.y + u * Math.sin(TILT) + n * Math.cos(TILT), CR.z - u * Math.cos(TILT) + n * Math.sin(TILT));
 export const OUTLET = V(9.4, 12, -9.6), BOARD = V(19.5, 7.5, 10), TANK_BOX = [-11, 11, 18.9, 24.4, -9.3, 5.2];
+// The sloping panel face: x right, y up the slope, z straight out of it. Outlets and the plug share it so they line up.
+export const FACE = { pos: V(0, 20.25, 9.62), rx: -Math.atan2(2, 5.2) };
+const faceAt = (x, y, z) => V(x, y, z).applyAxisAngle(V(1, 0, 0), FACE.rx).add(FACE.pos);
+const nearest = (c, p) => { let u = 0, d = 1e9; for (let i = 0; i <= 600; i++) { const e = c.getPointAt(i / 600).distanceTo(p); if (e < d) { d = e; u = i / 600; } } return u; };
+const stretch = (c, a, b, n) => new THREE.CatmullRomCurve3(Array.from({ length: n + 1 }, (_, i) => c.getPointAt(a + (b - a) * i / n)));
 const curve = p => new THREE.CatmullRomCurve3(p, false, 'centripetal');
 export const PATHS = {
   fuel: [curve([V(-8, 18.9, 1), V(-8.6, 17.4, .5), V(-8.4, 16.6, -1.5), V(-7.4, 13.8, -3.4), W(-7.2, 7.6, -1.2)])],
@@ -14,7 +19,7 @@ export const PATHS = {
   exhaust: [curve([W(-3.1, 6.6), W(EXX, 7.9), W(-2.1, 8.2), W(-1, 8.35), V(.4, 14.9, -5.2), V(2.4, 14, -6), V(9.8, 14.6, -5), V(9.6, 12.4, -7.4), V(3, 12, -7.4), V(8, 11.4, -6.6), V(9.4, 12, -8), OUTLET])],
   cool: [[-13.5, 14, 5], [-13.5, 9, 3], [-13.5, 12, 0]].map((p, i) => curve([V(...p), V(-9.8, 11.5 + (i - 1) * 1.6, 2.5), W(-8, 1.5 + i * .8, 1.4), W(-7, 3.6, 1.6), W(-5.4, 5.2, 2.6), W(-3.5 + i * .6, 6.6, 2.7), W(-1, 7.6, 2.6), V(.6 + i, 17, -9)])),
   alt: [[14, 14.5, 4], [14, 9, 4.5], [14, 11.5, 0]].map((p, i) => { const a = i * 2.09 + .6, r = (q, x) => W(x, q * Math.cos(a), q * Math.sin(a)); return curve([V(...p), r(2, 10.2), r(2.2, 8.4), r(2.42, 6.6), r(2.42, 2.8), r(2.6, 1.6), r(3.8, .9), r(6.6, .5)]); }),
-  power: curve([W(6.9, 2.4, 1.9), V(8, 17, 3.4), V(8.3, 19, 5), V(8, 21.2, 7.4), V(8, 21, 9.8), V(9.5, 13, 12.5), V(13.5, 1, 13), V(17.5, .6, 11.5), V(19.5, 2, 10.3), V(19.5, 5, 10)]),
+  power: curve([W(6.9, 2.4, 1.9), V(8, 17, 3.4), V(8.3, 19, 5), V(9.3, 21.6, 6.3), faceAt(10, 3.4, -.8), faceAt(10, 3.4, .3), faceAt(10, 3.4, 2.4), V(10.05, 24.1, 11.7), V(10.3, 22.2, 12.8), V(10.7, 13, 13.4), V(13.5, 1, 13), V(17.5, .6, 11.5), V(19.5, 2, 10.3), V(19.5, 5, 10)]),
   excite: curve([W(6.9, -1.5, 2.6), W(7.4, -.6, 2.9), W(7.9, .9, 2.5), W(7.7, 1.3, 1.6), W(7.6, .7, .7), W(6.6, .5, .5), W(4.6, 1.5, .9), W(3, .5, .5), W(6.6, -.4, .5), W(8.2, -.5, .6), W(8, -1.3, 1.8), W(6.9, -1.5, 2.6)]),
 };
 
@@ -76,7 +81,7 @@ export function buildGenerator(scene) {
   const pm = top('#2b3033', .4, .5), prof = [[5.4, 19.2], [9.3, 19.2], [9.6, 20.2], [7.6, 25.4], [5.4, 25.4]].map(([z, y]) => [-z, y]);
   plate(g, pm, poly(THREE.Shape, prof), 23.2, -11.6);
   // panel face: a tilted group, x right, y up the face
-  const face = new THREE.Group(); face.position.set(0, 20.25, 9.62); face.rotation.x = -Math.atan2(2, 5.2); g.add(face); spin.face = face;
+  const face = new THREE.Group(); face.position.copy(FACE.pos); face.rotation.x = FACE.rx; g.add(face); spin.face = face;
   const on = (id, name, pn, ex, text, live) => { const q = part(id, name, pn, ex, text, live), f = new THREE.Group(); f.position.copy(face.position); f.rotation.copy(face.rotation); q.add(f); return f; };
   add(face, new THREE.PlaneGeometry(23, 1.1), top('#fff', .1, .7, { map: label(1024, 50, (k, w, h) => { k.fillStyle = '#e9ebea'; k.fillRect(0, 0, w, h); k.fillStyle = '#1f2325'; k.font = '700 38px "Barlow Condensed",Arial'; k.fillText('6250 RUNNING WATTS     8500 STARTING WATTS     420 cc OHV', 20, 38, 984); }) }), 0, .6, .06);
   let f = on('switch', 'Engine switch', '319525GS', [-2, 11, 13], 'On lets the magneto spark. Off grounds the ignition, so the engine stops. There is no battery anywhere in this machine.', s => s.sw ? 'ON (I)' : 'OFF (0)');
@@ -165,8 +170,11 @@ export function buildGenerator(scene) {
   g = part('avr', 'Voltage regulator', '312871GS', [12, 9, 6], 'Watches the output volts thousands of times a minute and trims the rotor current to hold 240 V as loads come and go.', s => s.volt > 20 ? `Holding ${s.volt} V with ${s.field} A` : 'Asleep: no volts yet'); e = eng(g); box(e, M('#2456a6', .1, .5), 7.2, 8.6, .7, 2.3, 2.2, 2.9); spin.avrled = add(e, new THREE.SphereGeometry(.12, 10, 8), M('#031', 0, .4, { emissive: '#3bff5c', emissiveIntensity: 0 }), 7.6, 1.5, 2.95); const wm = c => M(c, .1, .6); tube(e, [V(7.4, 1.2, 2.2), V(7.4, .8, 2.1), V(7.6, .2, 2.1)], .06, wm('#d3261d'), 20, 6); tube(e, [V(8.4, 1.2, 2.2), V(8.4, .8, 2.1), V(8.2, .2, 2.1)], .06, wm('#f3efe6'), 20, 6); tube(e, [V(7.2, 1.8, 2.5), V(7, 2.4, 2.3), V(7.05, 2.75, 1)], .06, wm('#4fb0a5'), 20, 6);
 
   // ---------- wiring and house ----------
-  g = part('cord', '30 A cord to the house', '', [5, -2, 12], 'Four wires: two hots, neutral and ground. It must go to a transfer switch or interlock. Back-feeding a house through a wall outlet can kill a line worker.', s => s.brk ? 'Dead: breaker open' : `Leg 1 ${s.a1} A, leg 2 ${s.a2} A`); const cordM = M('#e0642c', 0, .6, { transparent: true, opacity: .62 }), pw = PATHS.power; tube(g, new THREE.CatmullRomCurve3(Array.from({ length: 30 }, (_, i) => pw.getPointAt(.36 + i / 29 * .64)), false), .33, cordM, 90); { const q = add(g, new THREE.CylinderGeometry(.95, .8, 1.8, 24), rubber); const p = V(10, 21.6, 10); q.position.copy(p); q.rotation.x = 1.2; tube(g, [p.clone().add(V(0, -.4, .9)), V(9.4, 19, 11.5), pw.getPointAt(.4)], .33, cordM, 20); }
-  g = part('conduit', 'Output harness', '312921GS (junction block)', [2, 8, 4], 'Carries both legs, neutral, ground and the low-oil lead up to the panel.'); tube(g, new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => pw.getPointAt(i / 11 * .22)), false), .4, M('#1d2022', 0, .8, { transparent: true, opacity: .6 }), 40);
+  g = part('cord', '30 A cord to the house', '', [5, -2, 12], 'Four wires: two hots, neutral and ground. It must go to a transfer switch or interlock. Back-feeding a house through a wall outlet can kill a line worker.', s => s.brk ? 'Dead: breaker open' : `Leg 1 ${s.a1} A, leg 2 ${s.a2} A`); const cordM = M('#e0642c', 0, .6, { transparent: true, opacity: .62 }), pw = PATHS.power;
+  tube(g, stretch(pw, nearest(pw, faceAt(10, 3.4, 2.3)), 1, 60), .33, cordM, 140);
+  { const q = new THREE.Group(); q.position.copy(face.position); q.rotation.copy(face.rotation); g.add(q); const p = (r0, r1, z0, z1, m) => add(q, new THREE.CylinderGeometry(r1, r0, z1 - z0, 32), m, 10, 3.4, (z0 + z1) / 2, Math.PI / 2);   // plug, square to the outlet face
+    p(1.02, 1.02, .26, .5, M('#e9e5d9', 0, .6)); p(.98, .9, .5, 1.7, rubber); p(.9, .45, 1.7, 2.5, rubber); }
+  g = part('conduit', 'Output harness', '312921GS (junction block)', [2, 8, 4], 'Carries both legs, neutral, ground and the low-oil lead up to the panel.'); tube(g, stretch(pw, 0, nearest(pw, V(8.3, 19, 5)), 12), .4, M('#1d2022', 0, .8, { transparent: true, opacity: .6 }), 40);
   g = part('board', 'House panel with transfer switch', '', [9, 0, 6], 'A stand-in for your house: it lights up whatever is running. A transfer switch makes sure the house is on the generator or the grid, never both.', s => `${s.outW} W going to ${s.nOn} load${s.nOn === 1 ? '' : 's'}`); box(g, dark, 19.2, 19.8, 0, 4, 9.6, 10.4); box(g, M('#8f9a9c', .5, .5), 15.3, 23.7, 3.6, 15.4, 9.3, 9.9); spin.board = label(420, 580, () => { }); add(g, new THREE.PlaneGeometry(8, 11.4), new THREE.MeshBasicMaterial({ map: spin.board }), 19.5, 9.5, 9.95);
 
   // ---------- painted cut faces, shown only when the cutaway sits on the crank line ----------

@@ -7,7 +7,7 @@ import { buildGenerator, W, NORMAL, CR, CX, TANK_BOX, PATHS } from './generator.
 import { Flows } from './effects.js';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, US = x => Math.round(x).toLocaleString('en-US');
-const st = { t: 0, cruise: 5, price: 3.2, fill: 7.5, guard: false, events: [], view: 'cut', playing: !calm, speed: '1', rate: .7, follow: true, lock: false, labels: false, zoom: 'all', opt: { gas: true, cool: true, power: true, heat: false } };
+const st = { t: 0, cruise: 5, price: 3.2, fill: 7.5, guard: false, events: [], view: 'cut', playing: !calm, speed: '1', rate: .7, follow: true, folded: false, lock: false, labels: false, zoom: 'all', opt: { gas: true, cool: true, power: true, heat: false } };
 let S, stages = [], cur = -1, started = false;
 
 // ---------- stages ----------
@@ -80,7 +80,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const hit = ray.intersectObjects(Object.values(parts).filter(p => p.visible), true).find(h => { const m = h.object.material; if (m.clippingPlanes?.length && plane.distanceToPoint(h.point) < 0) return false; return !(m.transparent && m.opacity < .15); }); pick(hit ? owner(hit.object) : null);
 });
 const owner = o => { while (o && !o.userData.id) o = o.parent; return o?.userData.id || null; };
-function pick(id) { picked = id; if (id) tab('part'); sel.visible = !!id; if (id) sel.setFromObject(parts[id]); const b = $('#info'); b.replaceChildren(); const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; e.textContent = x; b.append(e); return e; };
+function pick(id) { picked = id; if (id) tab('part'); sel.visible = !!id; if (id) sel.setFromObject(parts[id]); mkLabels(); const b = $('#info'); b.replaceChildren(); const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; e.textContent = x; b.append(e); return e; };
   if (!id) return mk('p', 'sub', 'Click any part of the generator to see what it is and what it is doing.'); const u = parts[id].userData; mk('h3', '', u.name); if (u.pn) mk('p', 'sub', `Part ${u.pn}`); mk('p', '', u.text); if (u.live) mk('p', 'live num', ''); }
 
 // ---------- live state ----------
@@ -145,7 +145,7 @@ $$('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
 // ---------- labels ----------
 let labs = [];
 function mkLabels() {
-  const closed = st.view === 'closed' && +$('#exp').value < .02, pool = st.labels ? Object.keys(parts) : stages[cur]?.focus || [], ids = pool.filter(k => parts[k].visible && (!closed || OUTER.includes(k)) && !(st.view === 'cut' && +$('#exp').value < .02 && ['tank', 'panel', 'ends', 'cover'].includes(k))); const w = $('#labs'); w.replaceChildren(); $('#lines').innerHTML = ids.map(() => '<line/><circle r="3.5"/>').join('');
+  const closed = st.view === 'closed' && +$('#exp').value < .02, pool = st.labels ? Object.keys(parts) : [...new Set([...(stages[cur]?.focus || []), ...(picked ? [picked] : [])])], ids = pool.filter(k => parts[k].visible && (!closed || OUTER.includes(k)) && !(st.view === 'cut' && +$('#exp').value < .02 && ['tank', 'panel', 'ends', 'cover'].includes(k))); const w = $('#labs'); w.replaceChildren(); $('#lines').innerHTML = ids.map(() => '<line/><circle r="3.5"/>').join('');
   labs = ids.map((id, i) => { const e = document.createElement('div'); e.className = 'lab'; e.textContent = parts[id].userData.name.replace(/ \([^)]*\)/, '').replace(/,.*/, ''); w.append(e); return { id, e, w: e.offsetWidth, h: e.offsetHeight, l: $('#lines').children[i * 2], c: $('#lines').children[i * 2 + 1] }; });
 }
 const pv = new THREE.Vector3();
@@ -187,7 +187,9 @@ function costs() {
 }
 
 // ---------- controls ----------
-const save = () => window.claude?.hot?.snapshot?.(() => ({ t: st.t, cruise: st.cruise, price: st.price, fill: st.fill, guard: st.guard, view: st.view, lock: st.lock, speed: st.speed, rate: st.rate, opt: st.opt, events: st.events, zoom: st.zoom }));
+function fold(v) { st.folded = v; $('.app').classList.toggle('folded', v); const b = $('#fold'); b.setAttribute('aria-expanded', !v); b.setAttribute('aria-label', v ? 'Open the side menu' : 'Collapse the side menu'); pcWas = null; logWas = -2; try { localStorage.setItem('gen-folded', v ? '1' : ''); } catch { } }
+$('#fold').onclick = () => { fold(!st.folded); save(); };
+const save = () => window.claude?.hot?.snapshot?.(() => ({ t: st.t, cruise: st.cruise, price: st.price, fill: st.fill, guard: st.guard, view: st.view, folded: st.folded, lock: st.lock, speed: st.speed, rate: st.rate, opt: st.opt, events: st.events, zoom: st.zoom }));
 $$('#views button').forEach(b => b.onclick = () => { st.lock = true; setView(b.dataset.v); }); $('#cut').oninput = () => applyView(); let wasEx = false; $('#exp').oninput = e => { const x = +e.target.value > .02; if (x !== wasEx) { wasEx = x; x ? aim([42, 38, 58], [1, 14, 1]) : aim(stages[cur].cam, stages[cur].tgt); } explode(+e.target.value); applyView(); };
 $('#rate').oninput = e => { st.rate = +e.target.value; save(); };
 $('#labels').onclick = e => { st.labels = !st.labels; e.target.setAttribute('aria-pressed', st.labels); mkLabels(); }; $('#follow').onclick = () => { setFollow(!st.follow); if (st.follow) { st.lock = false; setView(stages[cur].view); aim(stages[cur].cam, stages[cur].tgt); } };
@@ -237,8 +239,9 @@ function frame(dt, draw = true) {
 }
 function size() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, 0, Math.min(60, $('.tools').offsetHeight * .45), w, h); cam.updateProjectionMatrix(); flow.setSize(renderer.domElement.height); if (S) charts(); if (st.follow && stages[cur]) { const k = started; started = false; aim(stages[cur].cam, stages[cur].tgt); started = k; } }
 function boot(d) {
-  if (d && typeof d.t === 'number') { for (const k of ['t', 'cruise', 'price', 'fill', 'guard', 'view', 'lock', 'speed', 'rate', 'events', 'zoom']) if (d[k] !== undefined) st[k] = d[k]; Object.assign(st.opt, d.opt); }
-  recompute(); if (!d || typeof d.t !== 'number') st.t = S.T.cruise + 40; syncForm(); setView(st.view); size(); hud(sample(st.t)); size(); started = true; flow.settle(sample(st.t), 3); play(st.playing); mkLabels(); $('#load').remove(); new ResizeObserver(size).observe(box); document.fonts?.ready.then(() => { charts(); mkLabels(); lcdWas = brdWas = ''; }); requestAnimationFrame(tick);
+  try { st.folded = !!localStorage.getItem('gen-folded'); } catch { }
+  if (d && typeof d.t === 'number') { for (const k of ['t', 'cruise', 'price', 'fill', 'guard', 'view', 'folded', 'lock', 'speed', 'rate', 'events', 'zoom']) if (d[k] !== undefined) st[k] = d[k]; Object.assign(st.opt, d.opt); }
+  recompute(); if (!d || typeof d.t !== 'number') st.t = S.T.cruise + 40; syncForm(); fold(st.folded); setView(st.view); size(); hud(sample(st.t)); size(); started = true; flow.settle(sample(st.t), 3); play(st.playing); mkLabels(); $('#load').remove(); new ResizeObserver(size).observe(box); document.fonts?.ready.then(() => { charts(); mkLabels(); lcdWas = brdWas = ''; }); requestAnimationFrame(tick);
 }
 window.__gen = { THREE, st, go, frame, sample, setView, explode, applyView, pick, scene, parts, cam, ctl, aim, act, renderer, get S() { return S; } };
 const hot = window.claude?.hot; hot?.ready ? hot.ready(boot) : boot(hot?.data);

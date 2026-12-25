@@ -43,7 +43,8 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 <button id="labels" aria-pressed="false">All labels</button><button id="follow" aria-pressed="true">Follow camera</button>
 </div></section>
 <aside id="side">
-<div><p class="sub" id="snum"></p><h2 id="stitle"></h2></div><p id="stext"></p><p class="watch" id="swatch"></p>
+<button id="fold" aria-expanded="true" aria-controls="side" aria-label="Collapse the side menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="shead"><p class="sub" id="snum"></p><h2 id="stitle"></h2></div><p id="stext"></p><p class="watch" id="swatch"></p>
 <div class="seg" id="tabs" role="group" aria-label="Side panel"><button data-t="load" aria-pressed="true">Loads</button><button data-t="prog">Steps</button><button data-t="read">Readings</button><button data-t="part">Part</button></div>
 <div class="tab" id="t-load"><div class="legs num"><span>Leg 1</span><span class="leg"><i id="l1"></i></span><b id="l1t"></b><span>Leg 2</span><span class="leg"><i id="l2"></i></span><b id="l2t"></b></div><div id="loads"></div></div>
 <div class="tab" id="t-prog" hidden><ol id="code" class="num" aria-label="Steps and control loops"></ol><p class="sub">Log. Click a line to jump there.</p><div id="log" class="num"></div></div>
@@ -74,6 +75,9 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 .btns{display:flex;flex-wrap:wrap;gap:8px}ul{padding-left:20px;margin:0;max-width:72ch}li{margin-bottom:7px}.key{display:flex;align-items:center;gap:6px}.key i{width:14px;height:3px}
 .band{background:#0c272d}
 @media(max-width:900px){.app{display:block;height:auto;min-height:0}#stage{height:62svh;min-height:430px}#code{max-height:340px}#log{max-height:240px}#steps{flex-wrap:wrap;position:sticky;bottom:0;z-index:5}#list{order:9;flex:1 0 100%}#dock{grid-template-columns:1fr}.title h1{font-size:26px}.tools button,.rng{min-height:40px;font-size:14px;padding:0 10px}.rng input{width:64px}.more{padding-top:32px}}
+.shead{padding-right:52px}#side{position:relative}#fold{position:absolute;right:14px;top:14px;width:44px;padding:0;display:grid;place-items:center;z-index:2}
+@media(min-width:901px){.folded{grid-template-columns:minmax(0,1fr) 60px}.folded #side{padding:0}.folded #side>:not(#fold){display:none}.folded #fold{right:8px}.folded #fold svg{transform:rotate(180deg)}}
+@media(max-width:900px){#fold svg{transform:rotate(-90deg)}.folded #fold svg{transform:rotate(90deg)}.folded #side>:not(#fold):not(.shead){display:none}}
 </style>
 <div class="more">
 <section><h2>Try breaking it</h2><p class="lead">These act at the current moment. Start the engine first, then see which protection steps in, and which problem has none.</p>
