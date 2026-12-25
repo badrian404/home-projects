@@ -8,5 +8,10 @@
     "folder": "snow-blower",
     "name": "Working snow blower",
     "description": "A 3D two-stage snow blower you can run through light and heavy snow, a stick stuck in the chute, a broken shear bolt, an oil change and a new spark plug, with a fuel estimate for your driveway."
+  },
+  {
+    "folder": "generator",
+    "name": "Working portable generator",
+    "description": "A 3D cutaway 6,250-watt gas generator you can pull-start, load with appliances and overload, with moving engine parts, fuel, exhaust, current and live volts and power graphs."
   }
 ]

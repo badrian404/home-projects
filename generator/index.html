@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Working portable generator</title>
+<meta name="claude:search" content="Interactive 3D working model of a 6,250-watt portable gasoline generator, based on the Briggs and Stratton Storm Responder. Pull-start it, switch on household appliances and watch the pistons, valves, rotor, governor and voltage regulator respond, with cutaway, x-ray and exploded views, exhaust smoke and power, voltage and fuel graphs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#12363e;--deep:#0f2f36;--ink:#f3efe6;--mute:#b3c5c5;--line:#2c5259;--hot:#ff8a45;--cold:#3987e5;--fan:#e0642c;--sump:#d55181;--small:#c98500;--cold2:#9085e9;--heat:#1fa58a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}p{margin:0}
+button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{background:#1d4750;border:0;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}button:hover{background:#28565f}button[aria-pressed=true]{background:var(--ink);color:#12363e}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.num{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.app{display:grid;grid-template:"stage side" minmax(380px,1fr) "steps side" auto "dock side" auto/minmax(0,1fr) 400px;height:100svh;min-height:820px}
+#stage{grid-area:stage;position:relative;overflow:hidden;background:#17434c;touch-action:none}#stage canvas{display:block;width:100%;height:100%}
+.title{position:absolute;left:18px;top:14px;pointer-events:none}.title h1{font-size:34px}.title p{color:var(--mute);font-size:15px}
+.tools{position:absolute;left:16px;bottom:14px;right:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}.tools>*{pointer-events:auto}
+.seg{display:flex;background:#1d4750;border-radius:6px;overflow:hidden}.seg button{border-radius:0;background:none}.seg button[aria-pressed=true]{background:var(--ink)}
+.rng{display:flex;align-items:center;gap:8px;background:#1d4750;border-radius:6px;padding:0 12px;min-height:44px}.rng input{width:96px;accent-color:var(--hot)}
+.lab{position:absolute;left:0;top:0;font-size:14px;font-weight:500;line-height:1.15;background:#f3efe6;color:#12363e;padding:3px 8px;border-radius:4px;white-space:nowrap;pointer-events:none;will-change:transform}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lines line{stroke:#f3efe6;stroke-width:1.5}#lines circle{fill:#f3efe6}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#17434c;color:var(--mute)}
+#side{grid-area:side;background:var(--deep);padding:18px 20px;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-height:0}
+#side h2{font-size:28px}#side .sub{color:var(--mute);font-size:15px}.watch{color:var(--hot);font-weight:500}
+.tab{flex:1;min-height:0;overflow-y:auto}.tab[hidden]{display:none}#tabs{flex:none}#tabs button{flex:1}#t-prog:not([hidden]){display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#code{list-style:none;margin:0;padding:0;flex:3;min-height:150px;overflow-y:auto;font-size:14.5px;line-height:1.3;position:relative;max-width:none}#code li{display:grid;grid-template-columns:24px 1fr auto;gap:6px;padding:5px 8px 5px 4px;margin:0;border-radius:4px}#code li.h{display:block;font:600 16px "Barlow Condensed",sans-serif;color:var(--mute);padding-top:9px}#code li span:first-child{color:var(--mute);text-align:right}#code li em{font-style:normal;color:var(--mute);white-space:nowrap}#code li.on{background:var(--hot);color:#2b1206;font-weight:600}#code li.on span,#code li.on em{color:#2b1206}
+#log{flex:2;min-height:120px;overflow-y:auto;background:#0a2227;border-radius:6px;padding:6px;font-size:14px;position:relative}#log button{display:grid;grid-template-columns:44px 1fr;gap:8px;width:100%;text-align:left;background:none;min-height:0;padding:4px 6px;font-size:14px;line-height:1.3;border-radius:4px}#log button:hover{background:#1d4750}#log button.now{background:#1d4750}#log button.later{opacity:.42}#log time{color:var(--hot)}
+.g{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:16px;}.g b{font-weight:600;text-align:right}
+#info{font-size:16px}#info h3{font-size:21px;margin-bottom:4px}#info .live{color:var(--hot);font-weight:500;margin-top:6px}
+#t-load .ld{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;margin-bottom:6px;padding:8px 12px;align-items:center}#t-load .ld small{font-size:14px;color:var(--mute)}#t-load .ld b{font-weight:600}#t-load .ld[aria-pressed=true]{background:var(--ink);color:#12363e}#t-load .ld[aria-pressed=true] small{color:#3c5a60}
+#t-load .legs{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;margin:4px 0 12px;font-size:15px}.leg{height:10px;background:#1d4750;border-radius:5px;overflow:hidden}.leg i{display:block;height:100%;background:var(--small);width:0}.leg i.hi{background:#ff5a3c}
+</style>
+<main class="app">
+<section id="stage" aria-label="3D generator. Drag to turn, scroll or pinch to zoom, click a part to read about it.">
+<div id="load">Building the generator…</div><svg id="lines" aria-hidden="true"></svg><div id="labs"></div>
+<div class="title"><h1>Working portable generator</h1><p>Based on the Storm Responder 6250, 420 cc</p></div>
+<div class="tools">
+<div class="seg" id="views" role="group" aria-label="View"><button data-v="closed">Closed</button><button data-v="cut">Cutaway</button><button data-v="xray">X-ray</button></div>
+<label class="rng">Cut <input type="range" id="cut" min="-5" max="7" step=".1" value="0"></label>
+<label class="rng">Explode <input type="range" id="exp" min="0" max="1" step=".01" value="0"></label>
+<label class="rng">Slow motion <input type="range" id="rate" min="0" max="2" step=".05" value=".7"></label>
+<button id="labels" aria-pressed="false">All labels</button><button id="follow" aria-pressed="true">Follow camera</button>
+</div></section>
+<aside id="side">
+<div><p class="sub" id="snum"></p><h2 id="stitle"></h2></div><p id="stext"></p><p class="watch" id="swatch"></p>
+<div class="seg" id="tabs" role="group" aria-label="Side panel"><button data-t="load" aria-pressed="true">Loads</button><button data-t="prog">Steps</button><button data-t="read">Readings</button><button data-t="part">Part</button></div>
+<div class="tab" id="t-load"><div class="legs num"><span>Leg 1</span><span class="leg"><i id="l1"></i></span><b id="l1t"></b><span>Leg 2</span><span class="leg"><i id="l2"></i></span><b id="l2t"></b></div><div id="loads"></div></div>
+<div class="tab" id="t-prog" hidden><ol id="code" class="num" aria-label="Steps and control loops"></ol><p class="sub">Log. Click a line to jump there.</p><div id="log" class="num"></div></div>
+<div class="tab" id="t-read" hidden><div class="g num" id="gauges"></div></div>
+<div class="tab" id="t-part" hidden><div id="info"><p class="sub">Click any part of the generator to see what it is and what it is doing.</p></div></div>
+</aside>
+<style>
+#steps{grid-area:steps;display:flex;gap:8px;padding:10px 16px;background:#0c272d;align-items:stretch}
+#list{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:thin}#list button{flex:1 0 auto;position:relative;overflow:hidden;padding:0 12px;font-size:15px;min-height:46px;white-space:nowrap}#list i{position:absolute;left:0;bottom:0;height:4px;background:var(--hot);width:0}
+#list button[aria-current=step]{background:var(--ink);color:#12363e}
+#play{background:var(--hot);color:#2b1206;font-weight:600;min-width:86px}#play:hover{background:#ffa36b}
+#dock{grid-area:dock;display:grid;grid-template-columns:330px minmax(0,1fr);background:var(--deep);gap:18px;padding:12px 18px 14px}
+.big{display:flex;align-items:center;gap:14px;line-height:1.3;margin-bottom:4px;font-size:15px}.big strong{flex:none;font:600 46px/1 "Barlow Condensed",sans-serif;white-space:nowrap}.big span{color:var(--mute)}
+.row{display:grid;grid-template-columns:14px 116px minmax(0,1fr) 52px;gap:8px;align-items:center;font-size:15px;line-height:1.55}.row i{width:12px;height:12px;border-radius:3px}.row .bar{height:9px;background:#1d4750;border-radius:0 4px 4px 0;overflow:hidden}.row .bar b{display:block;height:100%;border-radius:0 4px 4px 0}.row em{font-style:normal;text-align:right}
+.chart{position:relative}.chart canvas{display:block;width:100%;touch-action:pan-y;cursor:crosshair}.chead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:15px}.chead h2,.chead h3{font-size:20px;margin-right:auto}.chead button{min-height:32px;padding:0 10px;font-size:14px}
+.tip{position:absolute;pointer-events:none;background:#f3efe6;color:#12363e;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:5px;z-index:3;white-space:pre;display:none}
+</style>
+<nav id="steps" aria-label="Cycle stages"><button id="prev" aria-label="Previous stage">Back</button><button id="play">Pause</button><button id="next" aria-label="Next stage">Next</button><div id="list"></div>
+<label class="rng">Speed <select id="speed" style="background:#1d4750;border:0;min-height:40px"><option value="auto">Auto</option><option value="0.25">¼×</option><option value="1">1×</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label></nav>
+<section id="dock">
+<div><div class="big"><strong class="num" id="wnow">0 W</strong><span class="num" id="anow"></span></div><div id="rows" class="num"></div></div>
+<div class="chart"><div class="chead"><h2>Power delivered</h2><div class="seg" id="zoom"><button data-z="stage">This stage</button><button data-z="all" aria-pressed="true">Whole session</button></div></div><canvas id="pc" height="158" role="img" aria-label="Stacked chart of watts used by the house over the session, against the 6,250 watt running and 8,500 watt starting limits"></canvas><div class="tip"></div></div>
+</section></main>
+<style>
+.more{max-width:1240px;margin:0 auto;padding:44px 20px 60px;display:grid;gap:52px}.more h2{font-size:34px;margin-bottom:12px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:40px}
+.lead{max-width:66ch;color:var(--mute);margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:var(--mute);font-size:15px}
+.f{display:grid;grid-template-columns:1fr 110px;gap:8px 14px;align-items:center}.f input,.f select{background:#1d4750;border:0;border-radius:6px;min-height:44px;padding:0 10px;width:100%;text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:8px}ul{padding-left:20px;margin:0;max-width:72ch}li{margin-bottom:7px}.key{display:flex;align-items:center;gap:6px}.key i{width:14px;height:3px}
+.band{background:#0c272d}
+@media(max-width:900px){.app{display:block;height:auto;min-height:0}#stage{height:62svh;min-height:430px}#code{max-height:340px}#log{max-height:240px}#steps{flex-wrap:wrap;position:sticky;bottom:0;z-index:5}#list{order:9;flex:1 0 100%}#dock{grid-template-columns:1fr}.title h1{font-size:26px}.tools button,.rng{min-height:40px;font-size:14px;padding:0 10px}.rng input{width:64px}.more{padding-top:32px}}
+</style>
+<div class="more">
+<section><h2>Try breaking it</h2><p class="lead">These act at the current moment. Start the engine first, then see which protection steps in, and which problem has none.</p>
+<div class="btns"><button data-f="over">Overload it</button><button data-f="reset">Reset the breaker</button><button data-f="oil">Drain the oil</button><button data-f="empty">Run out of gas</button><button data-f="choke">Leave the choke on</button><button data-f="garage">Run it in a closed garage</button><button id="fix">Clear everything</button></div><p id="fmsg" class="watch" style="margin-top:12px;min-height:1.5em"></p></section>
+<section class="chart"><div class="chead"><h2 style="font-size:34px">Volts and engine speed</h2><span class="key"><i style="background:#ff8a45"></i>Volts, % of 240 V</span><span class="key"><i style="background:#3987e5"></i>Speed, % of 3,600 rpm (60 Hz)</span></div><p class="lead">Each motor that starts pulls the volts down for a moment, then the regulator catches up. The speed settles a little lower with every load you add: that small droop is how the governor knows to open the throttle.</p><canvas id="vc" height="240" role="img" aria-label="Line chart of voltage and engine speed as a percentage of nominal"></canvas><div class="tip"></div></section>
+<section class="chart"><h2>Two turns, four strokes, two waves</h2><p class="lead">The gas burns once every two turns, but the rotor makes one full AC wave per turn. The heavy flywheel carries the engine through the three strokes that make no power.</p><canvas id="wc" height="300" role="img" aria-label="Cylinder pressure and the two 120 volt waves over two crank turns"></canvas></section>
+<section class="two">
+<div><h2>Show the flow</h2><p class="lead">Turn each one on or off to follow a single path.</p><div class="btns" id="flows"><button data-o="gas">Air, fuel and exhaust</button><button data-o="cool">Cooling air</button><button data-o="power">Electric current</button><button data-o="heat">Surface heat colors</button></div></div>
+<div><h2>Settings</h2><div class="f" style="grid-template-columns:1fr 200px"><label for="model">Version</label><select id="model"><option value="0">030592</option><option value="1">030728, CO Guard</option></select><label for="run">Minutes at half load</label><input id="run" type="number" min="2" max="60" step="1" value="5"><label for="fill">Gas in the tank, gallons</label><input id="fill" type="number" min="0.1" max="7.5" step="0.1" value="7.5"><label for="price">Gas price, $ per gallon</label><input id="price" type="number" min="0.5" max="15" step=".05" value="3.20"></div></div>
+</section>
+<section class="two"><div><h2 id="ehead">Fuel and running cost</h2><table class="num"><thead><tr><th>Load</th><th>Gal/h</th><th>Hours per tank</th><th>Cost/h</th><th>Cost/kWh</th></tr></thead><tbody id="et"></tbody></table><p class="lead" id="eday" style="margin-top:14px"></p></div>
+<div><h2>Before you run the real one</h2><ul>
+<li><b>Outside only.</b> At least 20 ft from the house, exhaust pointing away from doors and windows. Not in a garage, even with the door open.</li>
+<li><b>CO alarms inside.</b> Carbon monoxide has no smell. CO Guard, where fitted, is a backup.</li>
+<li><b>Never back-feed.</b> Use a transfer switch or interlock fitted by an electrician.</li>
+<li><b>Refuel cold.</b> Engine off, at least 2 minutes to cool, and keep gas off the hot muffler.</li>
+<li><b>Look after it.</b> Check oil every 8 hours. Change it after the first 5 hours, then follow the display or the manual.</li></ul></div></section>
+<section><h2>What is from the manual and what is modeled</h2><ul>
+<li><b>From the manual, parts list and product page:</b> 6,250 W running, 8,500 W starting, 26 A at 240 V, 60 Hz at 3,600 rpm, 420 cc, 7.5 gal tank, 11 hours at half load, the outlets and breakers, the start and stop steps, the part numbers, and each appliance's watts except the space heaters.</li>
+<li><b>Versions:</b> part numbers are from the 030728 parts list. The 030592 looks like the same generator without CO Guard, but check your own panel for the CO Guard label.</li>
+<li><b>Estimated:</b> fuel use away from half load, voltage dips, governor droop, breaker trip time, rotor current, all temperatures, and how fast carbon monoxide builds up. The shut-off level used is 800 ppm, or 400 ppm for ten minutes.</li>
+<li><b>Slowed down:</b> the real engine turns 60 times a second. The model shows under one turn a second unless you move the slider.</li>
+<li><b>Shape:</b> the outside follows product photos and the published size. The inside shows a typical engine and alternator of this kind, the exhaust outlet position is a guess, and nothing here is accurate enough for repairs.</li></ul></section>
+<p><a href="../" style="color:var(--hot)">More home projects</a></p>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./main.js"></script>
+<script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
