@@ -34,7 +34,8 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 <main class="app">
 <section id="stage" aria-label="3D generator. Drag to turn, scroll or pinch to zoom, click a part to read about it.">
 <div id="load">Building the generator…</div><svg id="lines" aria-hidden="true"></svg><div id="labs"></div>
-<div class="title"><h1>Working portable generator</h1><p>Storm Responder 6250, 420 cc. Model version 3</p></div>
+<div class="title"><h1>Working portable generator</h1><p>Storm Responder 6250, 420 cc. Model version 4</p></div>
+<div id="corner"><button id="mini">Pause</button><button id="hide" title="Shortcut: H">Hide menus</button></div>
 <div class="tools">
 <div class="seg" id="views" role="group" aria-label="View"><button data-v="closed">Closed</button><button data-v="cut">Cutaway</button><button data-v="xray">X-ray</button></div>
 <label class="rng">Cut <input type="range" id="cut" min="-5" max="7" step=".1" value="0"></label>
@@ -78,6 +79,9 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 .shead{padding-right:52px}#side{position:relative}#fold{position:absolute;right:14px;top:14px;width:44px;padding:0;display:grid;place-items:center;z-index:2}
 @media(min-width:901px){.folded{grid-template-columns:minmax(0,1fr) 60px}.folded #side{padding:0}.folded #side>:not(#fold){display:none}.folded #fold{right:8px}.folded #fold svg{transform:rotate(180deg)}}
 @media(max-width:900px){#fold svg{transform:rotate(-90deg)}.folded #fold svg{transform:rotate(90deg)}.folded #side>:not(#fold):not(.shead){display:none}}
+#corner{position:absolute;right:16px;top:14px;display:flex;gap:8px;z-index:2}#mini{display:none}@media(max-width:900px){#corner{right:8px;top:10px}#corner button{font-size:14px;padding:0 12px}.title{left:12px;right:124px}.title h1{font-size:23px}.title p{display:none}}
+@media(max-width:900px) and (max-height:500px){#stage{height:300px;min-height:0}#steps{position:static}}
+body.clean{overflow:hidden}.clean #side,.clean #steps,.clean #dock,.clean .more{visibility:hidden}.clean .title,.clean .tools,.clean #labs,.clean #lines{display:none}.clean #stage{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;z-index:9}.clean #mini{display:block}.clean #corner{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}.clean #corner button{background:rgba(10,34,39,.72)}
 </style>
 <div class="more">
 <section><h2>Try breaking it</h2><p class="lead">These act at the current moment. Start the engine first, then see which protection steps in, and which problem has none.</p>
@@ -105,6 +109,6 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 </div>
 <!-- Raise the version number (v3) everywhere in this file with each change, so browsers fetch the new files. -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./sim.js":"./sim.js?v=3","./logic.js":"./logic.js?v=3","./generator.js":"./generator.js?v=3","./effects.js":"./effects.js?v=3","./fluid.js":"./fluid.js?v=3"}}</script>
-<script type="module" src="./main.js?v=3"></script>
+<script type="module" src="./main.js?v=4"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

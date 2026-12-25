@@ -39,7 +39,7 @@ box.prepend(renderer.domElement); renderer.setPixelRatio(Math.min(devicePixelRat
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.localClippingEnabled = true;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#17434c');
 const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .55;
-const cam = new THREE.PerspectiveCamera(34, 1, 1, 400), ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.minDistance = 8; ctl.maxDistance = 190; ctl.maxPolarAngle = 1.75;
+const cam = new THREE.PerspectiveCamera(34, 1, 1, 400), ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.minDistance = 8; ctl.maxDistance = 300; ctl.maxPolarAngle = 1.75;
 const key = new THREE.DirectionalLight('#fff3e2', 2.1); key.position.set(34, 58, 42); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -36, right: 36, top: 46, bottom: -22, near: 10, far: 150 }); key.shadow.bias = -.0006; key.shadow.normalBias = .05; scene.add(key, new THREE.HemisphereLight('#cfe6ea', '#28434a', .75));
 const fill = new THREE.DirectionalLight('#9fd0dc', .7); fill.position.set(-40, 20, 20); scene.add(fill);
 const fireLight = new THREE.PointLight('#ff8b3d', 0, 60, 1.6); fireLight.position.set(0, 17.5, 4.4); scene.add(fireLight);
@@ -63,7 +63,10 @@ function applyView() {
 function explode(k) { for (const id in parts) parts[id].position.copy(parts[id].userData.ex).multiplyScalar(k); const on = k < .02; for (const o of [flow.gas.o, flow.fire.o, flow.air.o, pellets.mesh, pellets.glow, pellets.tube]) o.visible = on; renderer.shadowMap.needsUpdate = true; }
 
 let tween = null;
-function aim(c, t) { const asp = clamp(1.25 / cam.aspect, 1, 1.7), T = new THREE.Vector3(...t), C = new THREE.Vector3(...c).sub(T).multiplyScalar(1.62 * asp).add(T); if (!started || calm) { cam.position.copy(C); ctl.target.copy(T); } else tween = { k: 0, c0: cam.position.clone(), t0: ctl.target.clone(), C, T }; }
+const fit = () => clamp(1.25 / cam.aspect, 1, 2.7); let fitWas = 0; // stand further back on narrow screens
+function refit() { const k = fitWas ? fit() / fitWas : 1; fitWas = fit(); if (k === 1 || st.follow) return; // size() already reframes while following
+  cam.position.sub(ctl.target).multiplyScalar(k).add(ctl.target); if (tween) { tween.C.sub(tween.T).multiplyScalar(k).add(tween.T); tween.c0.sub(tween.t0).multiplyScalar(k).add(tween.t0); } }
+function aim(c, t) { const asp = fit(), T = new THREE.Vector3(...t), C = new THREE.Vector3(...c).sub(T).multiplyScalar(1.62 * asp).add(T); if (!started || calm) { cam.position.copy(C); ctl.target.copy(T); } else tween = { k: 0, c0: cam.position.clone(), t0: ctl.target.clone(), C, T }; }
 ctl.addEventListener('start', () => { tween = null; if (st.follow) { st.follow = false; $('#follow').setAttribute('aria-pressed', false); } });
 
 // ---------- picking ----------
@@ -102,11 +105,16 @@ function enter(k) { cur = k; const s = stages[k]; $('#snum').textContent = `Stag
   const b = $('#list').children[k], L = $('#list'); if (b) L.scrollLeft = b.offsetLeft - L.offsetLeft - L.clientWidth / 2 + b.offsetWidth / 2; if (st.follow) aim(s.cam, s.tgt); mkLabels(); }
 let stopAt = null, cleanT = 0, shown = false;
 function go(k) { k = clamp(k, 0, stages.length - 1); const s = stages[k]; if (!s || s.a === undefined) return; st.t = s.a + (k === stages.length - 1 ? .5 : 0); stopAt = k < stages.length - 1 ? s.b : null; cleanT = 0; if (st.speed === '1' && !shown) { st.speed = 'auto'; $('#speed').value = 'auto'; } shown = true; st.follow = true; $('#follow').setAttribute('aria-pressed', true); cur = -1; const q = sample(st.t); pellets.reset(q.mass, q.flame > .05 ? 1 : 0); flow.settle(q, st.opt, 1.2); play(true); save(); }
-function play(on) { st.playing = on; $('#play').textContent = on ? 'Pause' : 'Play'; }
+function play(on) { st.playing = on; $('#play').textContent = $('#mini').textContent = on ? 'Pause' : 'Play'; }
 $('#play').onclick = () => { if (!st.playing && st.t >= S.dur - 1) return go(0); if (!st.playing) stopAt = null; play(!st.playing); };
 const step = d => { let k = stageAt(st.t); do k += d; while (stages[k] && stages[k].a === undefined); if (stages[k]) go(k); else if (d > 0) go(0); };
 $('#next').onclick = () => step(1); $('#prev').onclick = () => step(-1);
-addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return; if (e.key === ' ') { e.preventDefault(); $('#play').click(); } if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+function fold(v) { $('.app').classList.toggle('folded', v); const b = $('#fold'); b.setAttribute('aria-expanded', !v); b.setAttribute('aria-label', v ? 'Open the side menu' : 'Collapse the side menu'); try { localStorage.setItem('stove-folded', v ? '1' : ''); } catch { } }
+$('#fold').onclick = () => fold(!$('.app').classList.contains('folded')); try { if (localStorage.getItem('stove-folded')) fold(true); } catch { }
+// "Hide menus" leaves only the machine on screen
+const isClean = () => document.body.classList.contains('clean'); function clean(v) { document.body.classList.toggle('clean', v); $('#hide').textContent = v ? 'Show menus' : 'Hide menus'; if (!v) mkLabels(); }
+$('#hide').onclick = () => clean(!isClean()); $('#mini').onclick = () => $('#play').click();
+addEventListener('keydown', e => { if (!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'h' || e.key === 'H' || e.key === 'Escape' && isClean())) return clean(!isClean()); if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return; if (e.key === ' ') { e.preventDefault(); $('#play').click(); } if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
 
 // ---------- controller program and log ----------
 let LOG = [], codeEls = {}, pcWas = null, logWas = -2;
@@ -209,7 +217,7 @@ function frame(dt, draw = true) {
 function size() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); flow.setSize(renderer.domElement.height); if (S) { drawPower(); drawTemps(); } if (st.follow && stages[cur]) { const k = started; started = false; aim(stages[cur].cam, stages[cur].tgt); started = k; } }
 function boot(d) {
   if (d && typeof d.t === 'number') { for (const k of ['t', 'level', 'runMin', 'price', 'view', 'speed', 'events', 'zoom']) if (d[k] !== undefined) st[k] = d[k]; Object.assign(st.watts, d.watts); Object.assign(st.opt, d.opt); }
-  recompute(); if (!d || typeof d.t !== 'number') st.t = stages[6].a + 420; syncForm(); setView(st.view); const s = sample(st.t); size(); hud(s); size(); started = true; pellets.reset(s.mass, s.flame > .05 ? 1 : 0); flow.settle(s, st.opt, 3); play(st.playing); $('#load').remove(); new ResizeObserver(size).observe(box); document.fonts?.ready.then(() => { drawPower(); drawTemps(); mkLabels(); }); requestAnimationFrame(tick);
+  recompute(); if (!d || typeof d.t !== 'number') st.t = stages[6].a + 420; syncForm(); setView(st.view); const s = sample(st.t); size(); hud(s); size(); started = true; pellets.reset(s.mass, s.flame > .05 ? 1 : 0); flow.settle(s, st.opt, 3); play(st.playing); $('#load').remove(); new ResizeObserver(() => { size(); refit(); }).observe(box); document.fonts?.ready.then(() => { drawPower(); drawTemps(); mkLabels(); }); requestAnimationFrame(tick);
 }
 window.__stove = { THREE, st, go, frame, sample, setView, explode, pick, scene, parts, cam, ctl, aim, renderer };
 const hot = window.claude?.hot; hot?.ready ? hot.ready(boot) : boot(hot?.data);

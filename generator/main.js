@@ -42,7 +42,7 @@ box.prepend(renderer.domElement); renderer.setPixelRatio(Math.min(devicePixelRat
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.localClippingEnabled = true;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#17434c');
 const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .6;
-const cam = new THREE.PerspectiveCamera(34, 1, 1, 400), ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.minDistance = 8; ctl.maxDistance = 190; ctl.maxPolarAngle = 1.6;
+const cam = new THREE.PerspectiveCamera(34, 1, 1, 400), ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.minDistance = 8; ctl.maxDistance = 300; ctl.maxPolarAngle = 1.6;
 const key = new THREE.DirectionalLight('#fff3e2', 2.2); key.position.set(26, 58, 40); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -34, right: 34, top: 34, bottom: -26, near: 10, far: 150 }); key.shadow.bias = -.0006; key.shadow.normalBias = .05; scene.add(key, new THREE.HemisphereLight('#cfe6ea', '#28434a', .8));
 const fill = new THREE.DirectionalLight('#9fd0dc', .8); fill.position.set(-40, 24, -20); scene.add(fill);
 const fireLight = new THREE.PointLight('#ffb070', 0, 14, 1.4); fireLight.position.copy(W(CX, 7.3, .6)); scene.add(fireLight);
@@ -68,7 +68,10 @@ function applyView() {
 function explode(k) { for (const id in parts) parts[id].position.copy(parts[id].userData.ex).multiplyScalar(k); flow.visible(k < .02); renderer.shadowMap.needsUpdate = true; }
 
 let tween = null;
-function aim(c, t) { const asp = clamp(1.3 / cam.aspect, 1, 1.75), T = new THREE.Vector3(...t), C = new THREE.Vector3(...c).sub(T).multiplyScalar(1.62 * asp).add(T); if (!started || calm) { cam.position.copy(C); ctl.target.copy(T); } else tween = { k: 0, c0: cam.position.clone(), t0: ctl.target.clone(), C, T }; }
+const fit = () => clamp(1.3 / cam.aspect, 1, 2.7); let fitWas = 0; // stand further back on narrow screens
+function refit() { const k = fitWas ? fit() / fitWas : 1; fitWas = fit(); if (k === 1 || st.follow) return; // size() already reframes while following
+  cam.position.sub(ctl.target).multiplyScalar(k).add(ctl.target); if (tween) { tween.C.sub(tween.T).multiplyScalar(k).add(tween.T); tween.c0.sub(tween.t0).multiplyScalar(k).add(tween.t0); } }
+function aim(c, t) { const asp = fit(), T = new THREE.Vector3(...t), C = new THREE.Vector3(...c).sub(T).multiplyScalar(1.62 * asp).add(T); if (!started || calm) { cam.position.copy(C); ctl.target.copy(T); } else tween = { k: 0, c0: cam.position.clone(), t0: ctl.target.clone(), C, T }; }
 const setFollow = v => { st.follow = v; $('#follow').setAttribute('aria-pressed', v); };
 ctl.addEventListener('start', () => { tween = null; if (st.follow) setFollow(false); });
 
@@ -112,11 +115,14 @@ function enter(k) { const same = k === cur; cur = k; const s = stages[k]; $('#sn
   const b = $('#list').children[k], L = $('#list'); if (b) L.scrollLeft = b.offsetLeft - L.offsetLeft - L.clientWidth / 2 + b.offsetWidth / 2; if (st.follow && !same) { if (!st.lock && +$('#exp').value < .02) setView(s.view); aim(s.cam, s.tgt); } mkLabels(); if (st.zoom === 'stage') charts(); }
 let stopAt = null, shown = false;
 function go(k) { k = clamp(k, 0, stages.length - 1); const s = stages[k]; if (!s || s.a === undefined) return; st.t = s.a; stopAt = k < stages.length - 1 ? s.b : null; if (st.speed === '1' && !shown) { st.speed = 'auto'; $('#speed').value = 'auto'; } shown = true; setFollow(true); cur = -1; flow.settle(sample(st.t), 1.5); play(true); save(); }
-function play(on) { st.playing = on; $('#play').textContent = on ? 'Pause' : 'Play'; }
+function play(on) { st.playing = on; $('#play').textContent = $('#mini').textContent = on ? 'Pause' : 'Play'; }
 $('#play').onclick = () => { if (!st.playing && st.t >= S.dur - .5) return go(0); if (!st.playing) stopAt = null; play(!st.playing); };
 const step = d => { let k = stageAt(st.t); do k += d; while (stages[k] && stages[k].a === undefined); if (stages[k]) go(k); else if (d > 0) go(0); };
 $('#next').onclick = () => step(1); $('#prev').onclick = () => step(-1);
-addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return; if (e.key === ' ') { e.preventDefault(); $('#play').click(); } if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+// "Hide menus" leaves only the machine on screen
+const isClean = () => document.body.classList.contains('clean'); function clean(v) { document.body.classList.toggle('clean', v); $('#hide').textContent = v ? 'Show menus' : 'Hide menus'; if (!v) mkLabels(); }
+$('#hide').onclick = () => clean(!isClean()); $('#mini').onclick = () => $('#play').click();
+addEventListener('keydown', e => { if (!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'h' || e.key === 'H' || e.key === 'Escape' && isClean())) return clean(!isClean()); if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return; if (e.key === ' ') { e.preventDefault(); $('#play').click(); } if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
 
 // ---------- drawn screens ----------
 let lcdWas = '', brdWas = '';
@@ -241,7 +247,7 @@ function size() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h)
 function boot(d) {
   try { st.folded = !!localStorage.getItem('gen-folded'); } catch { }
   if (d && typeof d.t === 'number') { for (const k of ['t', 'cruise', 'price', 'fill', 'guard', 'view', 'folded', 'lock', 'speed', 'rate', 'events', 'zoom']) if (d[k] !== undefined) st[k] = d[k]; Object.assign(st.opt, d.opt); }
-  recompute(); if (!d || typeof d.t !== 'number') st.t = S.T.cruise + 40; syncForm(); fold(st.folded); setView(st.view); size(); hud(sample(st.t)); size(); started = true; flow.settle(sample(st.t), 3); play(st.playing); mkLabels(); $('#load').remove(); new ResizeObserver(size).observe(box); document.fonts?.ready.then(() => { charts(); mkLabels(); lcdWas = brdWas = ''; }); requestAnimationFrame(tick);
+  recompute(); if (!d || typeof d.t !== 'number') st.t = S.T.cruise + 40; syncForm(); fold(st.folded); setView(st.view); size(); hud(sample(st.t)); size(); started = true; flow.settle(sample(st.t), 3); play(st.playing); mkLabels(); $('#load').remove(); new ResizeObserver(() => { size(); refit(); }).observe(box); document.fonts?.ready.then(() => { charts(); mkLabels(); lcdWas = brdWas = ''; }); requestAnimationFrame(tick);
 }
 window.__gen = { THREE, st, go, frame, sample, setView, explode, applyView, pick, scene, parts, cam, ctl, aim, act, renderer, get S() { return S; } };
 const hot = window.claude?.hot; hot?.ready ? hot.ready(boot) : boot(hot?.data);
