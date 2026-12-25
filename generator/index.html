@@ -34,7 +34,7 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 <main class="app">
 <section id="stage" aria-label="3D generator. Drag to turn, scroll or pinch to zoom, click a part to read about it.">
 <div id="load">Building the generator…</div><svg id="lines" aria-hidden="true"></svg><div id="labs"></div>
-<div class="title"><h1>Working portable generator</h1><p>Based on the Storm Responder 6250, 420 cc</p></div>
+<div class="title"><h1>Working portable generator</h1><p>Storm Responder 6250, 420 cc. Model version 3</p></div>
 <div class="tools">
 <div class="seg" id="views" role="group" aria-label="View"><button data-v="closed">Closed</button><button data-v="cut">Cutaway</button><button data-v="xray">X-ray</button></div>
 <label class="rng">Cut <input type="range" id="cut" min="-5" max="7" step=".1" value="0"></label>
@@ -103,7 +103,8 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 <li><b>Shape:</b> the outside follows product photos and the published size. The inside shows a typical engine and alternator of this kind, the exhaust outlet position is a guess, and nothing here is accurate enough for repairs.</li></ul></section>
 <p><a href="../" style="color:var(--hot)">More home projects</a></p>
 </div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./main.js"></script>
+<!-- Raise the version number (v3) everywhere in this file with each change, so browsers fetch the new files. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./sim.js":"./sim.js?v=3","./logic.js":"./logic.js?v=3","./generator.js":"./generator.js?v=3","./effects.js":"./effects.js?v=3","./fluid.js":"./fluid.js?v=3"}}</script>
+<script type="module" src="./main.js?v=3"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
