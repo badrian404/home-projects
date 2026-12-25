@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Working snow blower</title>
+<meta name="description" content="Interactive 3D working model of a 24-inch two-stage snow blower: clearing snow, a stick stuck in the chute, a broken shear bolt, oil change, spark plug and a fuel estimate.">
+<link rel="icon" href="../home/icons/snow-blower.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a2836;--deep:#14202c;--low:#101a24;--btn:#29405a;--btnh:#345071;--ink:#f3f6f9;--mute:#afc0d0;--line:#34495f;--hot:#ff8347;--onhot:#2b1005;--imp:#4d9bf0;--aug:#ee7038;--drv:#d79a1c;--belt:#93a6b8}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}p{margin:0}
+button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{background:var(--btn);border:0;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}button:hover{background:var(--btnh)}button[aria-pressed=true],button[aria-current=true]{background:var(--ink);color:#14202c}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.num{font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template:"chap chap" auto "stage side" minmax(360px,1fr) "nav side" auto "dock side" auto/minmax(0,1fr) 400px;height:100svh;min-height:840px}
+#chap{grid-area:chap;display:flex;gap:6px;padding:8px 14px;background:var(--low);overflow-x:auto;scrollbar-width:none}#chap button{white-space:nowrap;flex:0 0 auto}
+#stage{grid-area:stage;position:relative;overflow:hidden;background:#a8bfd2;touch-action:none}#stage canvas{display:block;width:100%;height:100%}
+.title{position:absolute;left:12px;top:10px;pointer-events:none;color:#14202c;background:rgba(188,207,222,.84);padding:5px 12px 6px;border-radius:6px}.title h1{font-size:32px}.title p{font-size:15px}
+.tools{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}.tools>*{pointer-events:auto}
+.seg{display:flex;background:var(--btn);border-radius:6px;overflow:hidden}.seg button{border-radius:0;background:none;flex:1 0 auto}.seg button:hover{background:var(--btnh)}.seg button[aria-pressed=true]{background:var(--ink)}
+.rng{display:flex;align-items:center;gap:8px;background:var(--btn);border-radius:6px;padding:0 12px;min-height:44px}.rng input{width:90px}input[type=range]{accent-color:var(--hot)}
+.lab{position:absolute;left:0;top:0;font-size:14px;font-weight:500;line-height:1.15;background:#14202c;color:#f3f6f9;padding:3px 8px;border-radius:4px;white-space:nowrap;pointer-events:none;will-change:transform}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lines line{stroke:#14202c;stroke-width:1.5}#lines circle{fill:#14202c}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#a8bfd2;color:#14202c}
+#side{grid-area:side;background:var(--deep);padding:16px 20px;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-height:0}#side h2{font-size:29px}.sub{color:var(--mute);font-size:15px}.watch{color:var(--hot);font-weight:500}
+.tab{flex:1;min-height:0;overflow-y:auto}.tab[hidden],.ctl[hidden]{display:none!important}#tabs{flex:none}
+#slist{list-style:none;margin:0;padding:0;display:grid;gap:4px}#slist button{display:grid;grid-template-columns:26px 1fr;gap:6px;width:100%;text-align:left;background:none;align-items:center;padding:6px 10px;min-height:44px}#slist button:hover{background:var(--btn)}#slist button[aria-current=step]{background:var(--hot);color:var(--onhot);font-weight:600}#slist .done span:first-child{color:var(--hot)}
+.g{display:grid;grid-template-columns:1fr auto;gap:6px 12px}.g b{font-weight:600;text-align:right}#info h3{font-size:22px;margin-bottom:4px}#info .live{color:var(--hot);font-weight:500;margin-top:6px}
+#nav{grid-area:nav;display:flex;gap:8px;padding:9px 14px;background:var(--low);align-items:center}#play{background:var(--hot);color:var(--onhot);font-weight:600;min-width:86px}#play:hover{background:#ffa070}
+#prog{flex:1;display:flex;gap:4px;height:44px;align-items:center}#prog button{flex:1;padding:0;min-height:0;height:26px;background:none;position:relative}#prog button::before,#prog i{content:"";position:absolute;left:0;top:9px;height:8px;border-radius:4px;background:var(--btn);width:100%}#prog i{background:var(--hot);width:0}
+#dock{grid-area:dock;display:grid;grid-template-columns:300px minmax(0,1fr);background:var(--deep);gap:18px;padding:12px 18px 14px}
+.big{display:grid;gap:3px;line-height:1.3;margin-bottom:6px;font-size:15px}.big strong{flex:none;font:600 42px/1 "Barlow Condensed",sans-serif;white-space:nowrap}.big span{color:var(--mute);min-height:1.3em}
+.row{display:grid;grid-template-columns:14px 92px minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:15px;line-height:1.6}.row i{width:12px;height:12px;border-radius:3px}.row .bar{height:9px;background:var(--btn);border-radius:0 4px 4px 0;overflow:hidden}.row .bar b{display:block;height:100%}.row em{font-style:normal;text-align:right}
+.chart{position:relative}.chart canvas{display:block;width:100%;touch-action:pan-y;cursor:crosshair}.chead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:15px}.chead h3{font-size:20px;margin-right:auto}
+.tip{position:absolute;pointer-events:none;background:#f3f6f9;color:#14202c;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:5px;z-index:3;white-space:pre;display:none}
+.ctl{display:grid;gap:12px}.ctl label{display:grid;grid-template-columns:1fr auto;gap:2px 8px}.ctl input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0}.ctl .seg{flex-wrap:wrap}.ctl .seg button{padding:0 8px}#say{color:var(--hot);font-weight:500;min-height:3em}
+.more{max-width:1180px;margin:0 auto;padding:44px 20px 60px;display:grid;gap:52px}.more h2{font-size:34px;margin-bottom:12px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:40px}
+.lead{max-width:66ch;color:var(--mute);margin-bottom:16px}table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:var(--mute);font-size:15px}tr.on td{color:var(--hot);font-weight:600}
+.f{display:grid;grid-template-columns:1fr 120px;gap:8px 14px;align-items:center}.f input,.f select{background:var(--btn);border:0;border-radius:6px;min-height:44px;padding:0 10px;width:100%;text-align:right}
+.ans{font:600 clamp(30px,6vw,44px)/1.1 "Barlow Condensed",sans-serif;margin-bottom:8px}ul{padding-left:20px;margin:0;max-width:74ch}.more li{margin-bottom:8px}.sched td{text-align:left}.sched th{text-align:left}a{color:var(--hot)}
+@media(max-width:900px){.app{display:block;height:auto;min-height:0}#chap{padding:8px 12px}#stage{height:46svh;min-height:330px;position:sticky;top:0;z-index:4}.title h1{font-size:23px}.title p{display:none}.tools{gap:6px;left:8px;right:8px;bottom:8px}.tools button,.rng{min-height:40px;font-size:14px;padding:0 10px}.rng input{width:70px}#follow,#labels{display:none}.lab{font-size:13px}#side{padding:12px 16px 16px;overflow:visible}#side h2{font-size:26px}.tab{overflow:visible}#nav{position:sticky;bottom:0;z-index:3;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom))}#dock{grid-template-columns:1fr;padding:14px 16px}.more{padding-top:32px}#speed{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main class="app">
+<nav id="chap" aria-label="Situations"></nav>
+<section id="stage" aria-label="3D snow blower. Drag to turn, pinch or scroll to zoom, tap a part to read about it.">
+<div id="load">Building the snow blower…</div><svg id="lines" aria-hidden="true"></svg><div id="labs"></div>
+<div class="title"><h1>Working snow blower</h1><p>24-inch two-stage, based on the Husqvarna ST 224 parts list</p></div>
+<div class="tools"><div class="seg" id="views" role="group" aria-label="View"><button data-v="closed">Closed</button><button data-v="cut">Cutaway</button><button data-v="xray">X-ray</button></div>
+<label class="rng">Explode <input type="range" id="exp" min="0" max="1" step=".01" value="0"></label><button id="labels" aria-pressed="false">All labels</button><button id="follow" aria-pressed="true">Follow camera</button></div></section>
+<aside id="side"><div><p class="sub" id="snum"></p><h2 id="stitle"></h2></div><p id="stext"></p><p class="watch" id="swatch"></p>
+<div class="seg" id="tabs" role="group" aria-label="Side panel"><button data-t="steps" aria-pressed="true">Steps</button><button data-t="read">Readings</button><button data-t="part">Part</button></div>
+<div class="tab" id="t-steps"><ol id="slist"></ol>
+<div class="ctl" id="ctl" hidden><p id="say" aria-live="polite"></p>
+<div class="seg" id="cl"><button data-k="drive">Drive lever</button><button data-k="auger">Auger lever</button></div>
+<div class="seg num" id="cg" role="group" aria-label="Speed"></div>
+<div class="seg" id="ct" role="group" aria-label="Snow"><button data-n="0">Powder</button><button data-n="1">Settled</button><button data-n="2">Wet</button><button data-n="3">Plow pile</button></div>
+<label>Snow depth <b class="num" id="v-depth"></b><input type="range" data-c="depth" min="1" max="22" step="1"></label>
+<label>Chute direction <b class="num" id="v-yaw"></b><input type="range" data-c="yaw" min="-95" max="95" step="5"></label>
+<label>Deflector <b class="num" id="v-defl"></b><input type="range" data-c="defl" min="0" max="1" step=".05"></label><button id="refill">Refill the tank</button></div></div>
+<div class="tab" id="t-read" hidden><div class="g num" id="gauges"></div></div>
+<div class="tab" id="t-part" hidden><div id="info"></div></div></aside>
+<nav id="nav" aria-label="Step controls"><button id="prev">Back</button><button id="play">Pause</button><button id="next">Next</button><div id="prog"></div><select id="speed" aria-label="Playback speed" style="background:var(--btn);border:0;border-radius:6px;min-height:44px;padding:0 8px"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></nav>
+<section id="dock"><div><div class="big"><strong class="num" id="big"></strong><span class="num" id="bigs"></span></div><div id="rows" class="num"></div></div>
+<div class="chart"><div class="chead"><h3 id="ctitle"></h3><span class="sub" id="csub"></span></div><canvas id="pc" height="160" role="img"></canvas><div class="tip"></div></div></section></main>
+<div class="more">
+<section class="two"><div><h2>How much gas will your driveway take?</h2><div class="f"><label for="eL">Driveway length, feet</label><input id="eL" type="number" min="5" max="2000" value="50"><label for="eW">Driveway width, feet</label><input id="eW" type="number" min="2" max="200" value="20"><label for="eD">Snow depth, inches</label><input id="eD" type="number" min="1" max="40" value="8"><label for="eT">Kind of snow</label><select id="eT"><option value="0">Powder</option><option value="1" selected>Settled</option><option value="2">Wet</option><option value="3">Plow pile</option></select><label for="eS">Storms like this per winter</label><input id="eS" type="number" min="1" max="60" value="10"><label for="eP">Gas price, $ per gallon</label><input id="eP" type="number" min="0" max="20" step=".05" value="3.25"></div></div>
+<div aria-live="polite"><p class="ans num" id="ans"></p><p class="lead" id="ans2"></p><table class="num"><thead><tr><th>Snow</th><th>Speed</th><th>Minutes</th><th>Gallons</th><th>Cost</th></tr></thead><tbody id="et"></tbody></table></div></section>
+<section class="two"><div><h2>Service schedule</h2><table class="sched"><tbody>
+<tr><th>Before each use</th><td>Oil level, loose bolts, both levers spring back</td></tr><tr><th>Every 5 hours of running</th><td>Check the oil again</td></tr><tr><th>Every 25 hours or yearly</th><td>Change the oil</td></tr><tr><th>Every 50 hours</th><td>Look at both belts</td></tr><tr><th>Each season or 100 hours</th><td>New spark plug</td></tr><tr><th>Often</th><td>Shear bolts tight, tires at 14 to 17 PSI</td></tr></tbody></table></div>
+<div><h2>What to buy</h2><table class="sched"><tbody>
+<tr><th>Shear bolt and lock nut</th><td>588 07 75-01 and 873 80 04-00, 1/4-20 × 1.81 in. One per auger, two on the impeller</td></tr><tr><th>Spark plug</th><td>F6RTC, gap 0.030 in, 13/16 in socket</td></tr><tr><th>Oil</th><td>SAE 5W-30 below 32 °F. Fill to the dipstick mark</td></tr><tr><th>Impeller belt</th><td>501 81 82-01</td></tr><tr><th>Drive belt</th><td>584 21 61-02</td></tr><tr><th>Gas</th><td>Regular unleaded, 10% ethanol or less</td></tr></tbody></table></div></section>
+<section><h2>What is from the manuals and what is modeled</h2><ul>
+<li><b>From the parts list (96191008702):</b> the parts, their numbers and how they fit together, the 208 cc engine fixed at 3,600 rpm, the 2.7 L tank, the 7-tooth pinion and 80-tooth gear, 15 × 5 inch wheels.</li>
+<li><b>From the ST 224 operator's manual and the engine maker's service manual:</b> which lever does what, the starting steps, how to clear the chute, shear bolt positions, service intervals, plug type, gap and tightening.</li>
+<li><b>Oil capacity needs care.</b> One ST 224 manual says 32 oz, another says 16 oz, and the engine maker gives 16 oz in one place and about 20 to 22 oz in another. This model uses 20 oz. On a real machine, start with about 14 oz and go by the dipstick.</li>
+<li><b>Check your version.</b> ST 224s were sold with more than one engine. Some, including the 961930096 sold in the US, are listed with a 1.17 L tank instead of 2.7 L. The model number is on a label at the back of the housing.</li>
+<li><b>Estimated:</b> fuel use, power, throw distance, ground speeds, impeller and auger speed, and the 140 ft-lb breaking force. Fuel is worked out from snow weight, speed and typical small-engine consumption. Treat it as right to within about a third.</li>
+<li><b>Motion:</b> the engine, belts and impeller are slowed about 20 times and the auger about 6 times so you can follow them. Thrown snow flies at about half speed.</li>
+<li><b>Shape:</b> overall size follows the published dimensions, drawings and photos. Inside measurements are approximate, so do not make parts from it. For real repairs, follow the manual for your own machine.</li></ul></section>
+<p><a href="../">More home projects</a></p></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./main.js"></script>
+<script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>

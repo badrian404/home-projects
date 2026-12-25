@@ -3,5 +3,10 @@
     "folder": "pellet-stove",
     "name": "Working pellet stove",
     "description": "A 3D cutaway pellet stove you can step through from cold start to shutdown, with falling pellets, fire, smoke, the controller's steps and live power graphs."
+  },
+  {
+    "folder": "snow-blower",
+    "name": "Working snow blower",
+    "description": "A 3D two-stage snow blower you can run through light and heavy snow, a stick stuck in the chute, a broken shear bolt, an oil change and a new spark plug, with a fuel estimate for your driveway."
   }
 ]

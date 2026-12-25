@@ -5,6 +5,7 @@ Models, notes and builds for things around the house. Live at **https://badrian4
 | Project | What it is |
 |---|---|
 | [pellet-stove](pellet-stove/) ([open it](https://badrian404.github.io/home-projects/pellet-stove/)) | Interactive 3D working model of a cabinet pellet stove, with airflow, controller steps and power graphs |
+| [snow-blower](snow-blower/) ([open it](https://badrian404.github.io/home-projects/snow-blower/)) | Interactive 3D working model of a two-stage snow blower: clearing snow, clogs, shear bolts, oil and spark plug changes, fuel estimate |
 
 ## Adding a project
 
