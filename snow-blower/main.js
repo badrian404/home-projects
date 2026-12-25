@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CHAPTERS, SNOW, MPH, TANK, BREAK, PMAX, DEFAULTS, solve, stateAt, stepAt, trace, estimate, clamp } from './sim.js';
 import { buildMachine, V, CRANK, CYL, IMP, AUG, CHUTE, CHUTE_H, FILL, DRAIN, PLUG, AXLE_Y, SPEED_X, chuteBack, deflAngle } from './machine.js';
-import { SnowField, SnowFlow } from './effects.js';
+import { SnowField, SnowFlow, AugerCake } from './effects.js';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, HPMAX = PMAX * 1.341;
 const st = { ch: 0, t: 0, playing: !calm, speed: 1, view: 'cut', follow: true, labels: false, stopAt: null, used: 0 };
@@ -17,7 +17,8 @@ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(
 const cam = new THREE.PerspectiveCamera(34, 1, 1, 900), ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.minDistance = 9; ctl.maxDistance = 260; ctl.maxPolarAngle = 1.6;
 const key = new THREE.DirectionalLight('#fff1dc', 2.3); key.position.set(52, 86, 46); key.castShadow = true; key.shadow.mapSize.set(1536, 1536); Object.assign(key.shadow.camera, { left: -52, right: 52, top: 52, bottom: -44, near: 10, far: 220 }); key.shadow.bias = -.0008; key.shadow.normalBias = .07; scene.add(key, new THREE.HemisphereLight('#cfe2f5', '#66727d', .55));
 const fill = new THREE.DirectionalLight('#bcd4ea', .6); fill.position.set(-40, 30, -50); scene.add(fill);
-const M = buildMachine(scene), { parts, spin } = M; parts.crankcase.add(spin.oil); parts.head.add(spin.fire); parts.plug.add(spin.spark); const field = new SnowField(scene), flow = new SnowFlow(scene, field);
+const M = buildMachine(scene), { parts, spin } = M; parts.crankcase.add(spin.oil); parts.head.add(spin.fire); parts.plug.add(spin.spark); const field = new SnowField(scene), flow = new SnowFlow(scene, field), cake = new AugerCake(spin), STICKY = [.03, .3, .95, .7];
+const revs = () => C.id === 'plug' ? 3 : 5, AUG_SHOW = .56; // turns per second drawn at full engine speed, and auger turns per impeller turn
 const planeB = new THREE.Plane(new THREE.Vector3(-1, 0, 0), .3), planeE = new THREE.Plane(new THREE.Vector3(0, 0, -1), -.3);
 const sel = new THREE.BoxHelper(parts.housing, '#14202c'); sel.visible = false; scene.add(sel); let picked = null;
 const anchors = {}; for (const k in parts) anchors[k] = new THREE.Box3().setFromObject(parts[k]).getCenter(new THREE.Vector3());
@@ -46,9 +47,9 @@ const A0 = .2, up = V(0, 1, 0), STK = [[V(-2, 1.2, 60), V(1, .05, .3)], [V(-1, 2
 const plugQ = new THREE.Quaternion().setFromUnitVectors(up, CYL), cmpQ = new THREE.Quaternion().setFromAxisAngle(up, -.35), RT = V(.82, 0, -.57), CMP = V(11.4, 24.2, 0);
 const near = (a, b) => b + Math.round((a - b) / 6.2832) * 6.2832;
 function pose(s, r, dt, time) {
-  const f = k => dt ? 1 - Math.exp(-dt * k) : 1; w.crank += (r.rpm / 3600 * 6.2832 * 3 - w.crank) * f(9); w.imp += (r.impRpm / 3600 * 6.2832 * 3 - w.imp) * f(s.jam > .5 ? 40 : 3); w.wheel += (r.mph * 17.6 / 7.5 - w.wheel) * f(5);
+  const f = k => dt ? 1 - Math.exp(-dt * k) : 1; const K = 6.2832 * revs(); w.crank += (r.rpm / 3600 * K - w.crank) * f(9); w.imp += (r.impRpm / 3600 * K - w.imp) * f(s.jam > .5 ? 40 : 3); w.wheel += (r.mph * 17.6 / 7.5 - w.wheel) * f(5);
   sm.drive += (s.drive - sm.drive) * f(8); sm.auger += (s.auger - sm.auger) * f(8); sm.yaw += (s.yaw - sm.yaw) * f(10); sm.defl += (s.defl - sm.defl) * f(10); sm.rub += (SPEED_X(s.gear) - sm.rub) * f(5); sm.gear += (s.gear - sm.gear) * f(5);
-  const dDist = w.wheel * 7.5 * dt; ang.crank += w.crank * dt; ang.imp += w.imp * dt; ang.wheel += w.wheel * dt; ang.dist += dDist; ang.disc += w.crank * dt * 1.1 / 3.95; const wa = w.imp * .32 * dt; ang.shaft += wa; ang.R += wa;
+  const dDist = w.wheel * 7.5 * dt; ang.crank += w.crank * dt; ang.imp += w.imp * dt; ang.wheel += w.wheel * dt; ang.dist += dDist; ang.disc += w.crank * dt * 1.1 / 3.95; const wa = w.imp * AUG_SHOW * dt; ang.shaft += wa; ang.R += wa;
   if (s.shear > .5) {} else if (s.align < .5 && s.ice < 0 || s.shear < .5 && s.jamA === 0 && s.align < .5) { ang.L = ang.R; }
   if (s.align > .01) { for (const k of ['shaft', 'R', 'L']) ang[k] += (near(ang[k], A0) - ang[k]) * (s.align > .99 ? f(6) : f(4)); }
   if (s.align >= 1 && !dt) ang.shaft = ang.R = ang.L = A0;
@@ -81,7 +82,7 @@ function pose(s, r, dt, time) {
   spin.drain.position.copy(DRAIN).add(V(s.drainOut * 2.2, -s.drainOut, -s.drainOut * 3.5)); spin.drain.rotation.z = s.drainOut * 20; spin.pan.visible = s.pan > .01; spin.pan.position.set(DRAIN.x + (1 - s.pan) * 26, 0, DRAIN.z - 1); spin.panOil.position.y = .2 + (s.drainOut > .3 || s.pan < .999 || s.dark < .5 ? (20 - Math.min(20, s.oil)) * .07 : 0); spin.panOil.visible = s.oil < 19.8;
   const bt = spin.bottle; bt.visible = s.bottle > .01; if (bt.visible) { const a = 2.0 * clamp(s.bottle * 1.6 - .6), sp = V(.9 * Math.cos(a) - 8.55 * Math.sin(a), .9 * Math.sin(a) + 8.55 * Math.cos(a), 0); bt.rotation.z = a; bt.position.copy(FILL).add(V(.2, 1.9, 0)).sub(sp).add(V(12, 5, -8).multiplyScalar(1 - clamp(s.bottle * 1.3))); }
   spin.fuel.scale.y = clamp(r.fuelLeft / TANK, .02, 1) * 3; spin.fuel.position.y = 24.1 + spin.fuel.scale.y / 2;
-  const vis = exploded < .02; flow.mesh.visible = flow.mist.o.visible = flow.pack.visible = field.m.visible = vis; field.update(s, ang.dist, dt); if (dt) flow.step(s, r, dt, w.imp, ang.dist, dDist); flow.draw({ ...s, yaw: sm.yaw, defl: sm.defl }, time);
+  cake.set(s.cake); const vis = exploded < .02; flow.mesh.visible = flow.mist.o.visible = flow.pack.visible = field.m.visible = vis; field.update(s, ang.dist, dt); if (dt) flow.step(s, r, dt, w.imp, w.imp * AUG_SHOW, ang.dist, dDist); flow.draw({ ...s, yaw: sm.yaw, defl: sm.defl }, time);
 }
 
 // ---------- readings ----------
@@ -107,7 +108,7 @@ function chapter(i, keep) { st.ch = i; C = CHAPTERS[i]; st.t = 0; cur = -1; st.s
   const pw = !['shear', 'oil', 'plug'].includes(C.id); $('#rows').style.display = pw ? '' : 'none'; $('#ctitle').textContent = { shear: 'Twisting force on the auger', oil: 'Oil in the engine', plug: 'Engine speed' }[C.id] || 'Where the engine\'s power goes'; $('#csub').textContent = C.id === 'snow' ? 'Graph covers a 50-minute job' : C.free ? 'Last 60 seconds. Fuel runs 60 times faster than real time' : '';
   $('#prev').disabled = $('#next').disabled = !!C.free; if (C.id === 'snow') { const m = C.steps.reduce((a, s) => a + s.job, 0); $('#csub').textContent = `${Math.round(m)} minutes of work, ${TR.fuel.at(-1).toFixed(2)} gal in total`; }
   for (const k of ['chute', 'deflector', 'chuteBase', 'hoop', 'rotator', 'beltCover']) parts[k].visible = C.id !== 'plug'; setView(C.view); tab('steps'); if (!keep) { st.follow = true; $('#follow').setAttribute('aria-pressed', true); } play(!calm || !!keep); settle(); draw(); }
-function settle() { [sNow, rNow] = sample(); sm.drive = sNow.drive; sm.auger = sNow.auger; sm.yaw = sNow.yaw; sm.defl = sNow.defl; sm.rub = SPEED_X(sNow.gear); sm.gear = sNow.gear; field.depth = sNow.depth; flow.clear(); if (rNow.tph > 1) for (let i = 0; i < 45; i++) pose(sNow, rNow, 1 / 30, i / 30); else { w.imp = rNow.impRpm / 3600 * 18.85; if (sNow.align >= 1) ang.shaft = ang.L = ang.R = A0; } shadow = 0; }
+function settle() { [sNow, rNow] = sample(); sm.drive = sNow.drive; sm.auger = sNow.auger; sm.yaw = sNow.yaw; sm.defl = sNow.defl; sm.rub = SPEED_X(sNow.gear); sm.gear = sNow.gear; field.depth = sNow.depth; flow.clear(); if (rNow.tph > 1) for (let i = 0; i < 45; i++) pose(sNow, rNow, 1 / 30, i / 30); else { w.imp = rNow.impRpm / 3600 * 6.2832 * revs(); if (sNow.align >= 1) ang.shaft = ang.L = ang.R = A0; } shadow = 0; }
 function enter(k) { cur = k; const s = C.steps[k]; put($('#snum'), C.free ? 'Free play' : `${C.name}, step ${k + 1} of ${C.steps.length}`); put($('#stitle'), s.title); put($('#stext'), s.text); put($('#swatch'), s.watch); $$('#slist button').forEach((b, i) => { i === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.className = i < k ? 'done' : ''; if (i === k && innerWidth > 900) { const p = $('#t-steps'); p.scrollTop = b.offsetTop - p.offsetTop - p.clientHeight / 2; } }); reaim(); mkLabels(); }
 function play(on) { st.playing = on; put($('#play'), on ? 'Pause' : 'Play'); }
 function go(k) { if (C.free || !C.steps[k]) return; st.t = C.steps[k].t0; st.stopAt = null; cur = -1; st.follow = true; $('#follow').setAttribute('aria-pressed', true); settle(); play(true); }
@@ -153,7 +154,7 @@ $$('.f input,.f select').forEach(i => i.oninput = est); est();
 // ---------- loop ----------
 function size() { const W = box.clientWidth, H = box.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); flow.mist.m.uniforms.uH.value = H * renderer.getPixelRatio(); draw(); shadow = 0; } new ResizeObserver(() => { size(); reaim(true); }).observe(box);
 let last = 0, lv = 0, T = 0, frame = 0; function tick(dt, dry) {
-  const run = st.playing ? dt * st.speed : 0; T += run; if (run) { if (C.free) { st.used = Math.min(TANK, st.used + rNow.gph * run / 60); if (st.used >= TANK) user.run = 0; } else { st.t += run; if (st.t >= C.dur) { st.t = C.dur - 1e-3; play(false); } } }
+  const run = st.playing ? dt * st.speed : 0; T += run; if (run) { if (C.free) { const feed = rNow.tph > 1; if (user.auger > .5) user.cake += ((feed ? STICKY[user.type] * Math.min(1, .35 + user.depth / 12) : .05) - user.cake) * (1 - Math.exp(-run * (feed ? .22 : .5))); st.used = Math.min(TANK, st.used + rNow.gph * run / 60); if (st.used >= TANK) user.run = 0; } else { st.t += run; if (st.t >= C.dur) { st.t = C.dur - 1e-3; play(false); } } }
   [sNow, rNow] = sample(); pose(sNow, rNow, run, T); hud(sNow, rNow); if (C.free && run) { lv += run; if (lv > .25) { lv = 0; live.push(rNow.p); if (live.length > 241) live.shift(); draw(); } }
   if (tween) { tween.k = Math.min(1, tween.k + dt / 1.5); const k = tween.k * tween.k * (3 - 2 * tween.k); cam.position.lerpVectors(tween.c0, tween.P, k); ctl.target.lerpVectors(tween.t0, tween.T, k); if (tween.k === 1) tween = null; } ctl.update(dt);
   if (dry) return; cam.updateMatrixWorld(); if (shadow-- <= 0) { renderer.shadowMap.needsUpdate = true; shadow = run ? 2 : 20; } placeLabels(); renderer.render(scene, cam); }

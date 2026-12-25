@@ -20,7 +20,7 @@ export class SnowField {
     if (x < -12.2) return Math.max(full, lawnR) || -.2; if (x > -12 + 24 * this.bite) return -.2; if (full < .3) return -.2; const face = 26.3 + .9 * noise(x * .5, w * .7); return z > face ? full : -.2; }
   update(s, dist, dt) {
     const k = dt ? 1 - Math.exp(-dt * 3) : 1; this.depth += (s.depth - this.depth) * k; this.bite = s.bite; const key = [this.depth.toFixed(2), dist.toFixed(1), s.bite].join(); if (key === this.last) return; this.last = key;
-    let q = 0; for (const z of this.zs) for (const x of this.xs) { this.pos[q] = x; this.pos[q + 1] = this.h(x, z, dist); this.pos[q + 2] = z; q += 3; } this.g.attributes.position.needsUpdate = true; this.g.computeVertexNormals(); this.tex.offset.y = dist / 90;
+    let q = 0; for (const z of this.zs) for (const x of this.xs) { this.pos[q] = x; this.pos[q + 1] = this.h(x, z, dist); this.pos[q + 2] = z; q += 3; } this.g.attributes.position.needsUpdate = true; this.g.computeVertexNormals(); this.tex.offset.y = -dist / 90;
   }
 }
 
@@ -46,12 +46,12 @@ export class SnowFlow {
     const dx = Math.sin(yaw), dz = Math.cos(yaw); let u, y; if (h <= CHUTE_H) { u = chuteBack(Math.max(0, h)) + back; y = h; } else { const a = deflAngle(defl), k = h - CHUTE_H, sa = Math.sin(a), ca = Math.cos(a); u = chuteBack(CHUTE_H) + sa * k + ca * back; y = CHUTE_H + ca * k - sa * back; }
     return V(CHUTE.x + dx * u + dz * w, CHUTE.y + y, CHUTE.z + dz * u - dx * w); }
   mistAdd(p, v, s, a, c = [1, 1, 1], life = 1.4) { const m = this.ml[this.mi = (this.mi + 1) % this.ml.length]; m.p.copy(p); m.v.copy(v); m.s = s; m.a = a; m.c = c; m.t = 0; m.life = life; }
-  step(s, r, dt, spinImp, dist, dDist) {
+  step(s, r, dt, spinImp, spinAug, dist, dDist) {
     const yaw = s.yaw * Math.PI / 180, size = [.27, .36, .5, .58][s.type], rate = clamp(r.tph / 55, 0, 1.25) * 520 * (r.impRpm > 300 ? 1 : 0); this.acc += rate * dt; const L = this.L;
     while (this.acc > 1) { this.acc--; if (L.length >= this.N) continue; const lo = -11.3, hi = Math.min(-12 + 24 * s.bite, s.shear ? -1 : 99, 11.3); L.push({ k: 0, u: 0, x0: lo + R() * (hi - lo), y0: R() * s.depth, a: 1.2 + R() * .9, r: 3.6 + R() * 2, z: R(), w: R() * 2 - 1, b: .25 + R() * R() * 2.2, s: size * (.55 + R() * .9), q: R() * 6, p: V(0, 0, 0), v: V(0, 0, 0) }); }
     const on = r.impRpm > 200, stuck = s.jam > .5, wI = Math.max(3, spinImp);
     for (let i = L.length - 1; i >= 0; i--) { const p = L[i];
-      if (p.k === 0) { if (on) p.u += dt / (.55 + Math.abs(p.x0) * .075); const u = p.u, a = p.a + u * 5.2, xi = p.x0 * (1 - .82 * clamp(u * 1.15)), e = clamp(u * 4), ay = AUG.y + p.r * Math.cos(a), az = AUG.z + p.r * Math.sin(a), t = clamp((u - .72) / .28); p.p.set(xi * (1 - t) + t * p.w * 2.5, (p.y0 * (1 - e) + ay * e) * (1 - t) + (IMP.y - 2.4 + p.w) * t, ((27 + p.z) * (1 - e) + az * e) * (1 - t) + 13.4 * t); if (p.p.y < .3) p.p.y = .3; if (u >= 1) { p.k = 1; p.th = Math.atan2(p.p.y - IMP.y, p.p.x); if (p.th > 0) p.th -= 6.283; p.rr = Math.hypot(p.p.x, p.p.y - IMP.y); p.zz = 10 + p.z * 2.9; } }
+      if (p.k === 0) { if (on) { p.u += dt / (.5 + Math.abs(p.x0) * .07); p.a += spinAug * dt; } const u = p.u, a = p.a, xi = p.x0 * (1 - .82 * clamp(u * 1.15)), e = clamp(u * 4), ay = AUG.y + p.r * Math.cos(a), az = AUG.z + p.r * Math.sin(a), t = clamp((u - .72) / .28); p.p.set(xi * (1 - t) + t * p.w * 2.5, (p.y0 * (1 - e) + ay * e) * (1 - t) + (IMP.y - 2.4 + p.w) * t, ((27 + p.z) * (1 - e) + az * e) * (1 - t) + 13.4 * t); if (p.p.y < .3) p.p.y = .3; if (u >= 1) { p.k = 1; p.th = Math.atan2(p.p.y - IMP.y, p.p.x); if (p.th > 0) p.th -= 6.283; p.rr = Math.hypot(p.p.x, p.p.y - IMP.y); p.zz = 10 + p.z * 2.9; } }
       else if (p.k === 1) { if (on) { p.th += wI * dt; p.rr += (5.5 - p.b * .6 - p.rr) * Math.min(1, dt * 7); } p.p.set(p.rr * Math.cos(p.th), IMP.y + p.rr * Math.sin(p.th), p.p.z + (p.zz - p.p.z) * Math.min(1, dt * 9)); if (p.th > .15 + p.b * .12) { p.k = 2; p.p.y += R() * dt * 90; p.h = p.p.y - CHUTE.y; p.h0 = p.h; p.f = p.p.clone(); } }
       else if (p.k === 2) { if (!stuck) p.h += dt * (95 + p.h * 3); const t = clamp((p.h - p.h0) / (1 - p.h0)), c = this.chutePoint(Math.max(p.h, .01), p.b, p.w * 2.5, yaw, s.defl); if (p.h < 1) { p.p.set(p.f.x + (c.x - p.f.x) * t * t, CHUTE.y + p.h, p.f.z + (c.z - p.f.z) * t * t); } else p.p.copy(c); if (p.h > CHUTE_H + DEFL_L) { p.k = 3; const el = r.elev + (R() - .5) * .16, v = (r.throwV * 39.37 || 400) * (.82 + R() * .3), y2 = yaw + (R() - .5) * .16; p.v.set(Math.sin(y2) * Math.cos(el) * v, Math.sin(el) * v, Math.cos(y2) * Math.cos(el) * v); p.p.addScaledVector(p.v, R() * dt * SLOW); if (R() < .35) this.mistAdd(p.p, p.v.clone().multiplyScalar(.3), 7 + R() * 7, [.32, .2, .1, .12][s.type]); } if (stuck && R() < dt * 2) L.splice(i, 1); }
       else if (p.k === 3) { const d = dt * SLOW, sp = p.v.length(), dr = [.0024, .0013, .0015, .0014][s.type]; p.v.multiplyScalar(Math.max(0, 1 - dr * sp * d)); p.v.y -= G * d; p.p.addScaledVector(p.v, d); p.p.z -= dDist; const gh = Math.max(0, this.field.h(p.p.x, p.p.z, dist)); if (p.p.y < gh + .1) { p.p.y = gh + .1; p.k = 4; p.u = 0; if (R() < .1) this.mistAdd(p.p, V(0, 8, 0), 9, .16); } }
@@ -67,4 +67,16 @@ export class SnowFlow {
     const bar = (m, on, a, b, w) => { m.visible = on; if (!on) return; m.position.copy(a).lerp(b, .5); m.scale.set(w, a.distanceTo(b), w); m.quaternion.setFromUnitVectors(V(0, -1, 0), b.clone().sub(a).normalize()); }; const wob = 1 + .14 * Math.sin(time * 23);
     bar(this.drain, s.flow > .5, DRAIN.clone().add(V(0, -.1, -.1)), V(DRAIN.x, .5, DRAIN.z - 1.1), wob); bar(this.pour, s.pour > .5, FILL.clone().add(V(.1, 1.7, 0)), FILL.clone().add(V(-.1, -.6, 0)), wob);
   }
+}
+
+/** Wet snow that sticks to the auger ribbons, spokes and tube. Turns with each auger. */
+export class AugerCake {
+  constructor(spin) {
+    const mat = new THREE.MeshStandardMaterial({ color: '#f2f7fc', roughness: .95, emissive: '#8fa9c0', emissiveIntensity: .12 }), geo = new THREE.IcosahedronGeometry(1, 1), o = new THREE.Object3D(); this.o = o; this.last = -1;
+    this.sides = [['augL', 1, 0], ['augR', -1, 1.1]].map(([id, s, phase]) => { const N = 330, x0 = 2.4, x1 = 11.4, k = 1.45 * 2 * Math.PI / (x1 - x0), L = []; // same helix as the ribbon in machine.js
+      for (let i = 0; i < N; i++) { const kind = i % 10, e = R(); let x, a, r, z; if (kind < 7) { x = x0 + (x1 - x0) * R(); a = phase + k * (x - x0) - .06 - R() * .2; r = 3.7 + R() * 1.9; z = .42 + R() * .5; } else if (kind < 9) { const q = Math.floor(R() * 6); x = x0 + .25 + (x1 - x0 - .5) * q / 5 + (R() - .5) * .9; a = phase + k * (x0 + .25 + (x1 - x0 - .5) * q / 5 - x0) - .12; r = 1.2 + R() * 2.8; z = .35 + R() * .42; } else { x = x0 + .8 + (x1 - x0 - 1) * R(); if (Math.abs(x - 4.2) < 1) x += 2; a = R() * 6.28; r = .95; z = .35 + R() * .35; }
+        L.push({ x: s * x, a, r, z, t: e * .7, f: .6 + R() * .3 }); }
+      const m = new THREE.InstancedMesh(geo, mat, N); m.frustumCulled = false; m.receiveShadow = true; spin[id].add(m); return { m, L }; });
+  }
+  set(c) { if (Math.abs(c - this.last) < .008) return; this.last = c; const o = this.o; for (const { m, L } of this.sides) { m.visible = c > .01; L.forEach((p, i) => { const g = clamp((c - p.t) * 3.3); o.position.set(p.x, p.r * Math.cos(p.a), p.r * Math.sin(p.a)); o.rotation.set(p.a, 0, 0); o.scale.set(p.z * p.f * g + 1e-4, p.z * g + 1e-4, p.z * g + 1e-4); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; } }
 }
