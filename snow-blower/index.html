@@ -37,6 +37,12 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 .f{display:grid;grid-template-columns:1fr 120px;gap:8px 14px;align-items:center}.f input,.f select{background:var(--btn);border:0;border-radius:6px;min-height:44px;padding:0 10px;width:100%;text-align:right}
 .ans{font:600 clamp(30px,6vw,44px)/1.1 "Barlow Condensed",sans-serif;margin-bottom:8px}ul{padding-left:20px;margin:0;max-width:74ch}.more li{margin-bottom:8px}.sched td{text-align:left}.sched th{text-align:left}a{color:var(--hot)}
 @media(max-width:900px){.app{display:block;height:auto;min-height:0}#chap{padding:8px 12px}#stage{height:46svh;min-height:330px;position:sticky;top:0;z-index:4}.title h1{font-size:23px}.title p{display:none}.tools{gap:6px;left:8px;right:8px;bottom:8px}.tools button,.rng{min-height:40px;font-size:14px;padding:0 10px}.rng input{width:70px}#follow,#labels{display:none}.lab{font-size:13px}#side{padding:12px 16px 16px;overflow:visible}#side h2{font-size:26px}.tab{overflow:visible}#nav{position:sticky;bottom:0;z-index:3;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom))}#dock{grid-template-columns:1fr;padding:14px 16px}.more{padding-top:32px}#speed{display:none}}
+.shead{padding-right:52px}#side{position:relative}#fold{position:absolute;right:14px;top:14px;width:44px;padding:0;display:grid;place-items:center;z-index:2}
+#corner{position:absolute;right:12px;top:10px;display:flex;gap:8px;z-index:2}#mini{display:none}
+@media(min-width:901px){.folded{grid-template-columns:minmax(0,1fr) 60px}.folded #side{padding:0}.folded #side>:not(#fold){display:none}.folded #fold{right:8px}.folded #fold svg{transform:rotate(180deg)}}
+@media(max-width:900px){#fold svg{transform:rotate(-90deg)}.folded #fold svg{transform:rotate(90deg)}.folded #side>:not(#fold):not(.shead){display:none}#corner{right:8px;top:8px}#corner button{min-height:44px;font-size:14px;padding:0 12px}}
+@media(max-width:900px) and (max-height:500px){#stage,#nav{position:relative}}
+body.clean{overflow:hidden}.clean .app{display:block;height:100dvh;min-height:0}.clean #chap,.clean #side,.clean #nav,.clean #dock,.clean .more,.clean .title,.clean .tools,.clean #labs,.clean #lines{display:none}.clean #stage{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;z-index:9}.clean #mini{display:block}.clean #corner{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}.clean #corner button{background:rgba(20,32,44,.72)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <main class="app">
@@ -44,9 +50,10 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 <section id="stage" aria-label="3D snow blower. Drag to turn, pinch or scroll to zoom, tap a part to read about it.">
 <div id="load">Building the snow blower…</div><svg id="lines" aria-hidden="true"></svg><div id="labs"></div>
 <div class="title"><h1>Working snow blower</h1><p>24-inch two-stage, based on the Husqvarna ST 224 parts list</p></div>
+<div id="corner"><button id="mini">Pause</button><button id="hide" title="Shortcut: H">Hide menus</button></div>
 <div class="tools"><div class="seg" id="views" role="group" aria-label="View"><button data-v="closed">Closed</button><button data-v="cut">Cutaway</button><button data-v="xray">X-ray</button></div>
 <label class="rng">Explode <input type="range" id="exp" min="0" max="1" step=".01" value="0"></label><button id="labels" aria-pressed="false">All labels</button><button id="follow" aria-pressed="true">Follow camera</button></div></section>
-<aside id="side"><div><p class="sub" id="snum"></p><h2 id="stitle"></h2></div><p id="stext"></p><p class="watch" id="swatch"></p>
+<aside id="side"><button id="fold" aria-expanded="true" aria-controls="side" aria-label="Collapse the side menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="shead"><p class="sub" id="snum"></p><h2 id="stitle"></h2></div><p id="stext"></p><p class="watch" id="swatch"></p>
 <div class="seg" id="tabs" role="group" aria-label="Side panel"><button data-t="steps" aria-pressed="true">Steps</button><button data-t="read">Readings</button><button data-t="part">Part</button></div>
 <div class="tab" id="t-steps"><ol id="slist"></ol>
 <div class="ctl" id="ctl" hidden><p id="say" aria-live="polite"></p>
@@ -78,6 +85,6 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 <li><b>Shape:</b> overall size follows the published dimensions, drawings and photos. Inside measurements are approximate, so do not make parts from it. For real repairs, follow the manual for your own machine.</li></ul></section>
 <p><a href="../">More home projects</a></p></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./main.js?v=3"></script>
+<script type="module" src="./main.js?v=4"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
