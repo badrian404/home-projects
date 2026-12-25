@@ -1,6 +1,6 @@
 // Snow: the uncut field, the pieces moving through the machine, the plume, and the oil streams.
 import * as THREE from 'three';
-import { V, AUG, IMP, CHUTE, CHUTE_H, DEFL_L, DRAIN, FILL, MUFF, chuteBack, deflAngle } from './machine.js';
+import { V, AUG, IMP, CHUTE, CHUTE_H, DEFL_L, DRAIN, FILL, MUFF, chuteBack, deflAngle } from './machine.js?v=3';
 const R = Math.random, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
@@ -8,19 +8,26 @@ const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i,
 export class SnowField {
   constructor(scene) {
     const xs = [-420, -260]; for (let x = -150; x < -30; x += 12) xs.push(x); for (let x = -30; x < -12.5; x += 2.2) xs.push(x); xs.push(-12.35, -12.1); for (let x = -10.8; x < 11; x += 1.2) xs.push(x); xs.push(12.1, 12.35, 20, 37, 39, 42, 46, 54, 70, 100, 150, 260, 420);
-    const zs = [-420, -260]; for (let z = -150; z < -40; z += 12) zs.push(z); for (let z = -40; z < 24; z += 4) zs.push(z); for (let z = 24; z < 32; z += .8) zs.push(z); for (let z = 32; z < 80; z += 4) zs.push(z); for (let z = 80; z <= 190; z += 11) zs.push(z); zs.push(260, 430);
+    this.D = 4; this.slide = []; for (let z = -160; z <= 252; z += this.D) this.slide.push(z); this.band = []; for (let z = 25.6; z < 29; z += .4) this.band.push(z); this.ends = [-420, -260, 340, 700]; const zs = Array(this.slide.length + this.band.length + this.ends.length).fill(0);
     this.xs = xs; this.zs = zs; const n = xs.length * zs.length, idx = []; this.pos = new Float32Array(n * 3); for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) { const a = j * xs.length + i, b = a + 1, c = a + xs.length, d = c + 1; idx.push(a, c, b, b, c, d); }
-    const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setIndex(idx); this.m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#d3dfeb', roughness: .95, side: THREE.DoubleSide })); this.m.receiveShadow = true; this.m.frustumCulled = false; scene.add(this.m); this.depth = 0; this.bite = 1; this.last = '';
+    const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); this.uv = new Float32Array(n * 2); g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2)); g.setIndex(idx);
+    { const c = document.createElement('canvas'); c.width = c.height = 512; const q = c.getContext('2d'); q.fillStyle = '#f4f7fa'; q.fillRect(0, 0, 512, 512); const dab = (n, r0, r1, col) => { for (let i = 0; i < n; i++) { const r = r0 + R() * r1, x = R() * 512, y = R() * 512; q.fillStyle = col(); for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { q.beginPath(); q.ellipse(x + ox, y + oy, r, r * .7, 0, 0, 7); q.fill(); } } }; dab(150, 8, 20, () => `rgba(150,178,205,${.05 + R() * .07})`); dab(420, 1.2, 3, () => `rgba(120,150,182,${.18 + R() * .25})`); this.stex = new THREE.CanvasTexture(c); this.stex.colorSpace = THREE.SRGBColorSpace; this.stex.wrapS = this.stex.wrapT = THREE.RepeatWrapping; this.stex.anisotropy = 4; }
+    this.m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: this.stex, color: '#d8e3ee', roughness: .95, side: THREE.DoubleSide })); this.m.receiveShadow = true; this.m.frustumCulled = false; scene.add(this.m); this.depth = 0; this.gap = 0; this.bite = 1; this.last = '';
     const c = document.createElement('canvas'); c.width = c.height = 512; const q = c.getContext('2d'); q.fillStyle = '#5d656c'; q.fillRect(0, 0, 512, 512); for (let i = 0; i < 9000; i++) { const v = 70 + R() * 70; q.fillStyle = `rgba(${v},${v + 6},${v + 12},.5)`; q.fillRect(R() * 512, R() * 512, 1 + R() * 2.5, 1 + R() * 2.5); } for (let i = 0; i < 60; i++) { q.fillStyle = `rgba(235,242,248,${.1 + R() * .25})`; q.beginPath(); q.ellipse(R() * 512, R() * 512, 2 + R() * 7, 2 + R() * 4, R() * 3, 0, 7); q.fill(); }
+    q.fillStyle = '#3d444a'; q.fillRect(0, 250, 512, 5); // a joint across the driveway every 90 inches
+    this.stakes = Array.from({ length: 7 }, () => { const g = new THREE.Group(), or = new THREE.MeshStandardMaterial({ color: '#ff6a1a', roughness: .5 }), wh = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .4 }); const a = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 30, 10), or), b = new THREE.Mesh(new THREE.CylinderGeometry(.52, .52, 4, 10), wh); a.position.y = 15; b.position.y = 25; a.castShadow = true; g.add(a, b); scene.add(g); return g; });
     this.tex = new THREE.CanvasTexture(c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.wrapS = this.tex.wrapT = THREE.RepeatWrapping; this.tex.repeat.set(10, 10); this.tex.anisotropy = 4; const p = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ map: this.tex, roughness: .95 })); p.rotation.x = -Math.PI / 2; p.receiveShadow = true; scene.add(p);
   }
   h(x, z, dist) { // height of the snow at a point beside or ahead of the machine
     const w = z + dist, lawn = 5 + 2.5 * noise(x * .05, w * .05), full = this.depth * (1 + .22 * (noise(x * .16 + 9, w * .16) - .5));
     if (x > 38) return Math.max(lawn, full) * clamp((x - 38) / 6); if (x > 12.2) return -.2; const lawnR = x < -58 ? lawn * clamp((-58 - x) / 6) : 0;
-    if (x < -12.2) return Math.max(full, lawnR) || -.2; if (x > -12 + 24 * this.bite) return -.2; if (full < .3) return -.2; const face = 26.3 + .9 * noise(x * .5, w * .7); return z > face ? full : -.2; }
+    if (x < -12.2) return Math.max(full, lawnR) || -.2; if (x > -12 + 24 * this.bite) return -.2; if (full < .3) return -.2; const face = this.gap + 26.3 + .9 * noise(x * .5, w * .7); return z > face ? full : -.2; }
   update(s, dist, dt) {
-    const k = dt ? 1 - Math.exp(-dt * 3) : 1; this.depth += (s.depth - this.depth) * k; this.bite = s.bite; const key = [this.depth.toFixed(2), dist.toFixed(1), s.bite].join(); if (key === this.last) return; this.last = key;
-    let q = 0; for (const z of this.zs) for (const x of this.xs) { this.pos[q] = x; this.pos[q + 1] = this.h(x, z, dist); this.pos[q + 2] = z; q += 3; } this.g.attributes.position.needsUpdate = true; this.g.computeVertexNormals(); this.tex.offset.y = -dist / 90;
+    const k = dt ? 1 - Math.exp(-dt * 3) : 1; this.depth += (s.depth - this.depth) * k; this.bite = s.bite; this.gap = s.gap; const key = [this.depth.toFixed(2), dist.toFixed(2), s.bite, s.gap.toFixed(2)].join(); if (key === this.last) return; this.last = key;
+    // Rows ride along with the snow, so the surface keeps its shape while it slides past. Only the band at the cut face stays with the machine.
+    const off = ((dist % this.D) + this.D) % this.D, zs = this.zs; let j = 0; for (const z of this.slide) zs[j++] = z - off; for (const z of this.band) zs[j++] = z + s.gap; for (const z of this.ends) zs[j++] = z; zs.sort((a, b) => a - b);
+    let q = 0, u = 0; const T = 72, wrap = dist % (T * 1000); for (const z of zs) for (const x of this.xs) { this.pos[q] = x; this.pos[q + 1] = this.h(x, z, dist); this.pos[q + 2] = z; q += 3; this.uv[u++] = x / T; this.uv[u++] = (z + wrap) / T; } this.g.attributes.position.needsUpdate = this.g.attributes.uv.needsUpdate = true; this.g.computeVertexNormals(); this.tex.offset.y = -dist / 90;
+    this.stakes.forEach((o, i) => { const P = 72, L = P * this.stakes.length, w = i * P - dist; o.position.set(-34, 0, ((w + 170) % L + L) % L - 170); });
   }
 }
 
@@ -58,7 +65,7 @@ export class SnowFlow {
       else { p.u += dt; p.p.z -= dDist; if (p.u > 1.6) { L.splice(i, 1); continue; } }
     }
     this.puffAcc += dt * (s.run > .5 ? 7 + r.load * 9 : 0); while (this.puffAcc > 1) { this.puffAcc--; const c = s.foul ? [.2, .2, .21] : [.86, .89, .92]; this.mistAdd(MUFF.clone().add(V(0, .3, .4)), V(4 + R() * 6, 9 + R() * 8, 14 + R() * 8), 3, s.foul ? .5 : .2, c, 1.6); }
-    for (const m of this.ml) if (m.life > 0) { m.t += dt; if (m.t > m.life) { m.life = 0; continue; } m.p.addScaledVector(m.v, dt); m.v.multiplyScalar(1 - 1.2 * dt); m.p.z -= dDist * .5; }
+    for (const m of this.ml) if (m.life > 0) { m.t += dt; if (m.t > m.life) { m.life = 0; continue; } m.p.addScaledVector(m.v, dt); m.v.multiplyScalar(1 - 1.2 * dt); m.p.z -= dDist; }
   }
   draw(s, time) {
     const o = this.o, L = this.L, n = L.length; for (let i = 0; i < n; i++) { const p = L[i]; o.position.copy(p.p); o.rotation.set(p.q + time, p.q * 2, 0); o.scale.setScalar(p.k === 4 ? p.s * (1 - p.u / 1.7) : p.s); o.updateMatrix(); this.mesh.setMatrixAt(i, o.matrix); } this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true;

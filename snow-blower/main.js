@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CHAPTERS, SNOW, MPH, TANK, BREAK, PMAX, DEFAULTS, solve, stateAt, stepAt, trace, estimate, clamp } from './sim.js';
-import { buildMachine, V, CRANK, CYL, IMP, AUG, CHUTE, CHUTE_H, FILL, DRAIN, PLUG, AXLE_Y, SPEED_X, chuteBack, deflAngle } from './machine.js';
-import { SnowField, SnowFlow, AugerCake } from './effects.js';
+import { CHAPTERS, SNOW, MPH, TANK, BREAK, PMAX, DEFAULTS, solve, stateAt, stepAt, trace, estimate, clamp } from './sim.js?v=3';
+import { buildMachine, V, CRANK, CYL, IMP, AUG, CHUTE, CHUTE_H, FILL, DRAIN, PLUG, AXLE_Y, SPEED_X, chuteBack, deflAngle } from './machine.js?v=3';
+import { SnowField, SnowFlow, AugerCake } from './effects.js?v=3';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, HPMAX = PMAX * 1.341;
 const st = { ch: 0, t: 0, playing: !calm, speed: 1, view: 'cut', follow: true, labels: false, stopAt: null, used: 0 };
@@ -18,7 +18,7 @@ const cam = new THREE.PerspectiveCamera(34, 1, 1, 900), ctl = new OrbitControls(
 const key = new THREE.DirectionalLight('#fff1dc', 2.3); key.position.set(52, 86, 46); key.castShadow = true; key.shadow.mapSize.set(1536, 1536); Object.assign(key.shadow.camera, { left: -52, right: 52, top: 52, bottom: -44, near: 10, far: 220 }); key.shadow.bias = -.0008; key.shadow.normalBias = .07; scene.add(key, new THREE.HemisphereLight('#cfe2f5', '#66727d', .55));
 const fill = new THREE.DirectionalLight('#bcd4ea', .6); fill.position.set(-40, 30, -50); scene.add(fill);
 const M = buildMachine(scene), { parts, spin } = M; parts.crankcase.add(spin.oil); parts.head.add(spin.fire); parts.plug.add(spin.spark); const field = new SnowField(scene), flow = new SnowFlow(scene, field), cake = new AugerCake(spin), STICKY = [.03, .3, .95, .7];
-const revs = () => C.id === 'plug' ? 3 : 5, AUG_SHOW = .56; // turns per second drawn at full engine speed, and auger turns per impeller turn
+const revs = () => C.id === 'plug' ? 3 : 5, AUG_SHOW = .56, GROUND = .5; // turns per second drawn at full engine speed, and auger turns per impeller turn
 const planeB = new THREE.Plane(new THREE.Vector3(-1, 0, 0), .3), planeE = new THREE.Plane(new THREE.Vector3(0, 0, -1), -.3);
 const sel = new THREE.BoxHelper(parts.housing, '#14202c'); sel.visible = false; scene.add(sel); let picked = null;
 const anchors = {}; for (const k in parts) anchors[k] = new THREE.Box3().setFromObject(parts[k]).getCenter(new THREE.Vector3());
@@ -47,9 +47,9 @@ const A0 = .2, up = V(0, 1, 0), STK = [[V(-2, 1.2, 60), V(1, .05, .3)], [V(-1, 2
 const plugQ = new THREE.Quaternion().setFromUnitVectors(up, CYL), cmpQ = new THREE.Quaternion().setFromAxisAngle(up, -.35), RT = V(.82, 0, -.57), CMP = V(11.4, 24.2, 0);
 const near = (a, b) => b + Math.round((a - b) / 6.2832) * 6.2832;
 function pose(s, r, dt, time) {
-  const f = k => dt ? 1 - Math.exp(-dt * k) : 1; const K = 6.2832 * revs(); w.crank += (r.rpm / 3600 * K - w.crank) * f(9); w.imp += (r.impRpm / 3600 * K - w.imp) * f(s.jam > .5 ? 40 : 3); w.wheel += (r.mph * 17.6 / 7.5 - w.wheel) * f(5);
+  const f = k => dt ? 1 - Math.exp(-dt * k) : 1; const K = 6.2832 * revs(); w.crank += (r.rpm / 3600 * K - w.crank) * f(9); w.imp += (r.impRpm / 3600 * K - w.imp) * f(s.jam > .5 ? 40 : 3); w.wheel += (r.mph * 17.6 * GROUND / 7.5 - w.wheel) * f(5);
   sm.drive += (s.drive - sm.drive) * f(8); sm.auger += (s.auger - sm.auger) * f(8); sm.yaw += (s.yaw - sm.yaw) * f(10); sm.defl += (s.defl - sm.defl) * f(10); sm.rub += (SPEED_X(s.gear) - sm.rub) * f(5); sm.gear += (s.gear - sm.gear) * f(5);
-  const dDist = w.wheel * 7.5 * dt; ang.crank += w.crank * dt; ang.imp += w.imp * dt; ang.wheel += w.wheel * dt; ang.dist += dDist; ang.disc += w.crank * dt * 1.1 / 3.95; const wa = w.imp * AUG_SHOW * dt; ang.shaft += wa; ang.R += wa;
+  const dDist = w.wheel * 7.5 * dt; ang.crank += w.crank * dt; ang.imp += w.imp * dt; ang.wheel += w.wheel * dt; ang.dist += dDist; ang.disc += w.crank * dt * 1.1 / 3.95; if (C.free && dt) user.gap = clamp(s.gap - dDist, 0, 420); const wa = w.imp * AUG_SHOW * dt; ang.shaft += wa; ang.R += wa;
   if (s.shear > .5) {} else if (s.align < .5 && s.ice < 0 || s.shear < .5 && s.jamA === 0 && s.align < .5) { ang.L = ang.R; }
   if (s.align > .01) { for (const k of ['shaft', 'R', 'L']) ang[k] += (near(ang[k], A0) - ang[k]) * (s.align > .99 ? f(6) : f(4)); }
   if (s.align >= 1 && !dt) ang.shaft = ang.R = ang.L = A0;
@@ -82,7 +82,7 @@ function pose(s, r, dt, time) {
   spin.drain.position.copy(DRAIN).add(V(s.drainOut * 2.2, -s.drainOut, -s.drainOut * 3.5)); spin.drain.rotation.z = s.drainOut * 20; spin.pan.visible = s.pan > .01; spin.pan.position.set(DRAIN.x + (1 - s.pan) * 26, 0, DRAIN.z - 1); spin.panOil.position.y = .2 + (s.drainOut > .3 || s.pan < .999 || s.dark < .5 ? (20 - Math.min(20, s.oil)) * .07 : 0); spin.panOil.visible = s.oil < 19.8;
   const bt = spin.bottle; bt.visible = s.bottle > .01; if (bt.visible) { const a = 2.0 * clamp(s.bottle * 1.6 - .6), sp = V(.9 * Math.cos(a) - 8.55 * Math.sin(a), .9 * Math.sin(a) + 8.55 * Math.cos(a), 0); bt.rotation.z = a; bt.position.copy(FILL).add(V(.2, 1.9, 0)).sub(sp).add(V(12, 5, -8).multiplyScalar(1 - clamp(s.bottle * 1.3))); }
   spin.fuel.scale.y = clamp(r.fuelLeft / TANK, .02, 1) * 3; spin.fuel.position.y = 24.1 + spin.fuel.scale.y / 2;
-  cake.set(s.cake); const vis = exploded < .02; flow.mesh.visible = flow.mist.o.visible = flow.pack.visible = field.m.visible = vis; field.update(s, ang.dist, dt); if (dt) flow.step(s, r, dt, w.imp, w.imp * AUG_SHOW, ang.dist, dDist); flow.draw({ ...s, yaw: sm.yaw, defl: sm.defl }, time);
+  cake.set(s.cake); const vis = exploded < .02; flow.mesh.visible = flow.mist.o.visible = flow.pack.visible = field.m.visible = vis; for (const o of field.stakes) o.visible = vis; field.update(s, ang.dist, dt); if (dt) flow.step(s, r, dt, w.imp, w.imp * AUG_SHOW, ang.dist, dDist); flow.draw({ ...s, yaw: sm.yaw, defl: sm.defl }, time);
 }
 
 // ---------- readings ----------
@@ -95,13 +95,13 @@ function hud(s, r) {
   const u = { ...s, ...r, gearName: s.drive > .5 ? gearName(s.gear) : gearName(s.gear) + ', lever released', dir: dirName(sm.yaw) };
   const [b, bs] = C.id === 'shear' ? [Math.round(r.augTq) + ' ft-lb', s.shear ? 'Bolt broken. The left auger is not driven' : `on the auger. The bolt breaks near ${BREAK}`] : C.id === 'oil' ? [s.oil.toFixed(0) + ' oz', s.oil < 1 ? 'Empty. Never start it like this' : s.dark > .5 ? 'Used oil' : s.oil < 19 ? 'Clean oil, below FULL' : 'Clean oil, at FULL'] : C.id === 'plug' ? [Math.round(r.rpm).toLocaleString('en-US') + ' rpm', r.rpm < 1 ? 'Engine off' : s.foul ? 'Misfiring' : 'Running evenly'] : [r.gph.toFixed(2) + ' gal/h', `Engine load ${Math.round(r.load * 100)}%, ${r.fuelLeft.toFixed(2)} gal left`];
   put($('#big'), b); put($('#bigs'), bs); for (const [k] of ROWS) { put($('#w-' + k), r.p[k].toFixed(1) + ' hp'); $('#b-' + k).style.width = clamp(r.p[k] / HPMAX) * 100 + '%'; }
-  const rows = [['Engine speed', Math.round(r.rpm).toLocaleString('en-US') + ' rpm'], ['Engine load', Math.round(r.load * 100) + '%'], ['Fuel flow', r.gph.toFixed(2) + ' gal/h'], ['Fuel left', r.fuelLeft.toFixed(2) + ' gal'], ['At this rate, tank lasts', r.gph ? (r.fuelLeft / r.gph).toFixed(1) + ' h' : 'Engine off'], ['Impeller', Math.round(r.impRpm).toLocaleString('en-US') + ' rpm'], ['Auger', Math.round(r.augRpm) + ' rpm'], ['Ground speed', Math.abs(r.mph).toFixed(1) + ' mph'], ['Snow moved', Math.round(r.tph) + ' tons/h'], ['Throw distance', r.throwFt ? Math.round(r.throwFt) + ' ft' : 'None'], ['Chute', dirName(sm.yaw)], ['Oil', s.oil.toFixed(0) + ' oz'], ['Safety key', s.key > .5 ? 'In' : 'Out'], ['Spark plug boot', s.boot > .5 ? 'On' : 'Off']];
+  const rows = [['Engine speed', Math.round(r.rpm).toLocaleString('en-US') + ' rpm'], ['Engine load', Math.round(r.load * 100) + '%'], ['Fuel flow', r.gph.toFixed(2) + ' gal/h'], ['Fuel left', r.fuelLeft.toFixed(2) + ' gal'], ['At this rate, tank lasts', r.gph ? (r.fuelLeft / r.gph).toFixed(1) + ' h' : 'Engine off'], ['Impeller', Math.round(r.impRpm).toLocaleString('en-US') + ' rpm'], ['Auger', Math.round(r.augRpm) + ' rpm'], ['Ground speed', Math.abs(r.mph).toFixed(1) + ' mph' + (r.mph > .05 ? ' forward' : r.mph < -.05 ? ' in reverse' : '')], ['Snow moved', Math.round(r.tph) + ' tons/h'], ['Throw distance', r.throwFt ? Math.round(r.throwFt) + ' ft' : 'None'], ['Chute', dirName(sm.yaw)], ['Oil', s.oil.toFixed(0) + ' oz'], ['Safety key', s.key > .5 ? 'In' : 'Out'], ['Spark plug boot', s.boot > .5 ? 'On' : 'Off']];
   const g = $('#gauges'); if (!g.children.length) g.innerHTML = rows.map(() => '<span></span><b></b>').join(''); if (!$('#t-read').hidden) rows.forEach((q, i) => { put(g.children[i * 2], q[0]); put(g.children[i * 2 + 1], q[1]); });
   if (picked) { const l = $('#info .live'); if (l) put(l, parts[picked].userData.live(u)); sel.setFromObject(parts[picked]); }
   const k = C.free ? 0 : stepAt(C, st.t); if (k !== cur) enter(k); if (!C.free) [...$('#prog').children].forEach((e, i) => e.firstChild.style.width = clamp((st.t - C.steps[i].t0) / C.steps[i].dur) * 100 + '%');
   if (C.free) say(s, r); head();
 }
-function say(s, r) { put($('#say'), s.auger < .5 && s.drive < .5 ? 'Both levers are up. Squeeze one to begin.' : s.auger < .5 ? 'The auger is off, so the machine just pushes snow.' : s.drive < .5 ? 'The auger is turning, but nothing is feeding it. Squeeze the drive lever.' : s.gear < 0 ? 'Backing up. Look behind you.' : r.demand > 1.35 ? `Far too much. The engine is dragged down to ${Math.round(r.rpm / 50) * 50} rpm and close to stalling. Slow down.` : r.bog ? 'Overloaded: engine speed is sagging and the throw gets shorter. Pick a lower speed.' : r.demand > .85 ? 'Working hard, but coping. This is about the limit.' : r.demand < .4 ? 'Easy going. You could go faster.' : 'Good pace for this snow.'); }
+function say(s, r) { put($('#say'), s.auger < .5 && s.drive < .5 ? 'Both levers are up. Squeeze one to begin.' : s.auger < .5 ? 'The auger is off, so the machine just pushes snow.' : s.drive < .5 ? 'The auger is turning, but nothing is feeding it. Squeeze the drive lever.' : s.gear < 0 ? 'Backing away from the snow. Look behind you.' : s.gap > .5 ? 'Driving forward to the snow.' : r.demand > 1.35 ? `Far too much. The engine is dragged down to ${Math.round(r.rpm / 50) * 50} rpm and close to stalling. Slow down.` : r.bog ? 'Overloaded: engine speed is sagging and the throw gets shorter. Pick a lower speed.' : r.demand > .85 ? 'Working hard, but coping. This is about the limit.' : r.demand < .4 ? 'Easy going. You could go faster.' : 'Good pace for this snow.'); }
 
 function chapter(i, keep) { st.ch = i; C = CHAPTERS[i]; st.t = 0; cur = -1; st.stopAt = null; st.used = 0; live.length = 0; TR = C.free ? null : trace(C); flow.clear(); field.depth = C.base.depth || 0; [...$('#chap').children].forEach((b, k) => { b.setAttribute('aria-current', k === i); if (k === i && started) $('#chap').scrollLeft = b.offsetLeft - 60; });
   ang.shaft = ang.L = ang.R; $('#slist').innerHTML = C.free ? '' : C.steps.map((s, k) => `<li><button data-i="${k}"><span class="num">${k + 1}</span><span>${s.title}</span></button></li>`).join(''); $('#prog').innerHTML = C.free ? '' : C.steps.map((s, k) => `<button data-i="${k}" aria-label="Step ${k + 1}: ${s.title}"><i></i></button>`).join(''); $('#ctl').hidden = !C.free; put($('#tabs button'), C.free ? 'Controls' : 'Steps');

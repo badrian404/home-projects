@@ -14,7 +14,7 @@ const THROW_DEG = d => 48 - 42 * d;
 /** Everything the gauges show, worked out from the lever positions and the snow. */
 export function solve(s) {
   const sn = SNOW[s.type], on = s.auger > .5 && s.run > .05, jam = s.jam > .5, mps = s.drive > .5 && s.run > .05 ? MPH[s.gear] * .447 : 0;
-  const depth = Math.min(s.depth, INTAKE), feed = on && !jam && s.gear > 0 ? sn.rho * (WIDTH * .0254) * s.bite * (depth * .0254) * mps * (s.shear ? .55 : 1) : 0;
+  const depth = Math.min(s.depth, INTAKE), feed = on && !jam && s.gear > 0 && !(s.gap > .5) ? sn.rho * (WIDTH * .0254) * s.bite * (depth * .0254) * mps * (s.shear ? .55 : 1) : 0;
   let mdot = feed; const tip0 = 3600 * IMP_RATIO / 60 * Math.PI * .3048;
   const need = r => { const tip = tip0 * r; return { imp: mdot * .5 * tip * tip * 1.25 / 1000 + (on && !jam ? .14 * r * r : 0), aug: mdot * sn.cut / 1000 * (1 + .3 * s.cake) + (on && !jam ? .06 : 0) + s.jamA * .9, drv: mps ? .05 + .09 * mps / .27 * (.6 + .4 * Math.min(1, depth / 10)) : 0, belt: jam && on ? 2.3 : on ? .16 : .04 }; };
   const sum = q => q.imp + q.aug + q.drv + q.belt, cap = r => PMAX * Math.min(1, r * 1.05); let r = 1;
@@ -29,7 +29,7 @@ export function solve(s) {
   return { rpm, load: run ? (demand > 1 ? 1 : load) : 0, demand: run ? demand : 0, p, hp: p.imp + p.aug + p.drv + p.belt, gph: kg / KG_GAL, impRpm, augRpm: impRpm * AUG_RATIO, mph: mps / .447 * (rpm / 3600 || 0) * (s.gear < 0 ? -1 : 1), wheelRpm: mps / .447 * 1056 / (Math.PI * 15), discRpm: rpm / 3.6 / 1.0 * .8, tph: mdot * 3.968, throwFt: mdot > 0 ? throwFt : 0, throwV: v, elev: el, augTq: s.shear ? base * .5 : Math.min(BREAK + 5, base + s.jamA * 125), bog: demand > 1.02 };
 }
 
-export const DEFAULTS = { run: 0, key: 1, boot: 1, choke: 0, prime: 0, crank: 0, cord: 0, auger: 0, drive: 0, gear: 1, depth: 0, type: 1, bite: 1, yaw: -35, defl: .12, jam: 0, pack: 0, stick: -1, tool: 0, stab: 0, shear: 0, jamA: 0, ice: -1, align: 0, peek: 0, bits: 0, fresh: 0, nut: 0, punch: 0, oil: 20, dark: 0, drainOut: 0, pan: 0, flow: 0, dip: 0, bottle: 0, pour: 0, plugOut: 0, wrench: 0, isNew: 1, compare: 0, foul: 0, cake: 0 };
+export const DEFAULTS = { run: 0, key: 1, boot: 1, choke: 0, prime: 0, crank: 0, cord: 0, auger: 0, drive: 0, gear: 1, depth: 0, type: 1, bite: 1, yaw: -35, defl: .12, jam: 0, pack: 0, stick: -1, tool: 0, stab: 0, shear: 0, jamA: 0, ice: -1, align: 0, peek: 0, bits: 0, fresh: 0, nut: 0, punch: 0, oil: 20, dark: 0, drainOut: 0, pan: 0, flow: 0, dip: 0, bottle: 0, pour: 0, plugOut: 0, wrench: 0, isNew: 1, compare: 0, foul: 0, cake: 0, gap: 0 };
 const S = (title, text, watch, dur, job, focus, cam, tgt, a) => ({ title, text, watch, dur, job, focus, cam, tgt, a });
 const SIDE = [92, 50, 66], ST = [0, 16, 4];
 
