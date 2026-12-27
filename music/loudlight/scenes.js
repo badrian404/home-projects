@@ -1,6 +1,6 @@
 // The visuals. add(id, name, blurb, camera, own sliders, build). Each slider is also a shader uniform with the same name.
 import * as T from 'three';
-import { VS, RAY, COMMON } from './glsl.js';
+import { VS, RAY, COMMON } from './glsl.js?v=2';
 export const scenes = [];
 const add = (id, name, blurb, cam, params, make) => scenes.push({ id, name, blurb, cam, make,
   params: params.map(([k, label, min, max, def, step, rebuild]) => ({ k, label, min, max, def, step: step || (max - min) / 100, rebuild })) });
@@ -44,17 +44,17 @@ export function kit(U, P, q) {
   };
 }
 const LIT = `varying vec3 vC,vNm,vV;varying float vG;`;
-const SOLID = LIT + `void main(){vec3 n=normalize(vNm);if(!gl_FrontFacing)n=-n;vec3 v=normalize(vV);float f=pow(1.-max(0.,dot(n,v)),2.5);
- float d=.35+.65*max(0.,dot(n,normalize(vec3(.4,.8,.5))));vec3 h=normalize(v+vec3(.4,.8,.5));gl_FragColor=vec4(vC*(d*.55+vG)+vC*f*1.1+pow(max(0.,dot(n,h)),40.)*.5,1.);}`;
+const SOLID = LIT + `void main(){vec3 n=normalize(vNm);if(!gl_FrontFacing)n=-n;vec3 v=normalize(vV);float f=pw(1.-max(0.,dot(n,v)),2.5);
+ float d=.35+.65*max(0.,dot(n,normalize(vec3(.4,.8,.5))));vec3 h=normalize(v+vec3(.4,.8,.5));gl_FragColor=vec4(vC*(d*.55+vG)+vC*f*1.1+pw(max(0.,dot(n,h)),40.)*.5,1.);}`;
 
 // ---- 1 ----
 add('pulse-star', 'Pulse Star', 'A living star whose surface boils with the melody and throws dust on every beat.', { d: 6, p: .2, s: .12 },
   [['pSpike', 'Spikes', 0, 2, 1], ['pRough', 'Surface detail', .5, 4, 1.6], ['pDust', 'Dust', 0, 2, 1]], k => {
     k.stars();
     k.mesh(new T.IcosahedronGeometry(1.5, Math.round(48 * k.q)), `varying vec3 vP,vV;varying float vH;
-      float hgt(vec3 d){float n=vn(d*pRough*2.+uTime*.35)-.5,m=vn(d*pRough*5.-uTime*.5);float b=band(abs(d.y)*.75+.05*m);return n*(.35+.6*uBass)*pSpike+pow(m,3.)*b*1.5*pSpike+uBass*.22;}
+      float hgt(vec3 d){float n=vn(d*pRough*2.+uTime*.35)-.5,m=vn(d*pRough*5.-uTime*.5);float b=band(abs(d.y)*.75+.05*m);return n*(.35+.6*uBass)*pSpike+pw(m,3.)*b*1.5*pSpike+uBass*.22;}
       void main(){vec3 d=normalize(position);float h=hgt(d);vP=d*(1.5+h);vH=h;vec4 m=view(vP);vP=m.xyz;vV=-m.xyz;gl_Position=projectionMatrix*m;}`,
-      `varying vec3 vP,vV;varying float vH;void main(){vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));float f=pow(1.-abs(dot(n,normalize(vV))),2.);
+      `varying vec3 vP,vV;varying float vH;void main(){vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));float f=pw(1.-abs(dot(n,normalize(vV))),2.);
       vec3 c=pal(vH*.55+uTime*.02);gl_FragColor=vec4(c*(.12+smoothstep(.1,.9,vH)*1.3)+pal(vH*.55+.25)*f*(.8+uBeat*.8),1.);}`);
     k.dots(Math.round(9000 * k.q), `varying vec3 vC;void main(){vec3 d=normalize(aR.xyz-.5);float a=fract(aR.w+uFlow*.09);float r=1.7+a*3.6+uBeat*.25*(1.-a);
       d.xz*=rot(a*1.5+uTime*.1);vec4 m=view(d*r);gl_Position=projectionMatrix*m;gl_PointSize=px(.035,m.z)*(1.+2.*hist(aR.x,a*.5));vC=pal(aR.y*.3+a*.5)*(1.-a)*smoothstep(0.,.1,a)*pDust*(.25+1.4*hist(aR.x,a*.5));}`);
@@ -75,7 +75,7 @@ add('neon-skyline', 'Neon Skyline', 'Fly down a night avenue where each tower is
       gl_FragColor=vec4((vec3(.008,.01,.02)+c*m*on*(.35+1.2*vB)+c*edge*(.3+1.8*vB))*vF,1.);}`, { u: { uTrav: k.trav } });
     const pl = new T.PlaneGeometry(120, 130); pl.rotateX(-Math.PI / 2); pl.translate(0, 0, -55);
     k.mesh(pl, 'varying vec3 vP;void main(){vP=position;gl_Position=proj(position);}', `uniform float uTrav;varying vec3 vP;void main(){float z=vP.z-uTrav;float f=exp(vP.z*.028);
-      float dash=step(.5,fract(z*.25))*smoothstep(.09,.05,abs(vP.x));float side=smoothstep(.08,.02,abs(abs(vP.x)-1.8));float wv=pow(hist(.1,clamp(-vP.z*.012,0.,1.)),2.);
+      float dash=step(.5,fract(z*.25))*smoothstep(.09,.05,abs(vP.x));float side=smoothstep(.08,.02,abs(abs(vP.x)-1.8));float wv=pw(hist(.1,clamp(-vP.z*.012,0.,1.)),2.);
       gl_FragColor=vec4((pal(.1)*dash*.8+pal(.4)*side*(.5+2.*wv)+pal(.55)*wv*.12*smoothstep(2.,0.,abs(vP.x)))*f,1.);}`, { u: { uTrav: k.trav } });
     k.stars(900, 90);
     return dt => { k.trav.value += dt * k.v('pSpeed') * (4 + 9 * k.U.uBass.value); };
@@ -84,10 +84,10 @@ add('neon-skyline', 'Neon Skyline', 'Fly down a night avenue where each tower is
 add('sound-canyon', 'Sound Canyon', 'The last few seconds of music become mountains rolling toward you under a striped sun.', { fly: 1, y: 2.6, p: -.1 },
   [['pTall', 'Mountain height', .2, 3, 1.2], ['pValley', 'Valley width', 0, 1, .35], ['pGrid', 'Grid glow', .2, 2, 1]], k => {
     const g = new T.PlaneGeometry(1, 1, Math.round(150 * k.q), Math.round(170 * k.q));
-    k.mesh(g, `varying vec2 vU;varying float vH;varying float vA;float hh(vec2 u){float x=abs(u.x*2.-1.);return hist(pow(x,.8)*.9,u.y)*smoothstep(pValley*.6,pValley*.6+.45,x)*(.4+x)*10.*pTall+vn(vec3(x*14.,u.y*18.+uRow*20.,1.))*.35*x*pTall;}
+    k.mesh(g, `varying vec2 vU;varying float vH;varying float vA;float hh(vec2 u){float x=abs(u.x*2.-1.);return hist(pw(x,.8)*.9,u.y)*smoothstep(pValley*.6,pValley*.6+.45,x)*(.4+x)*10.*pTall+vn(vec3(x*14.,u.y*18.+uRow*20.,1.))*.35*x*pTall;}
       void main(){vU=uv;vH=hh(uv);vA=uv.y;gl_Position=proj(vec3((uv.x-.5)*44.,vH,3.-uv.y*50.));}`,
       `varying vec2 vU;varying float vH;varying float vA;void main(){vec2 g=vec2(vU.x*70.,(vU.y-uRow*1.015)*80.);vec2 w=fwidth(g);vec2 a=abs(fract(g-.5)-.5)/max(w,1e-4);float l=1.-min(min(a.x,a.y),1.);
-      l*=1.-smoothstep(.3,.9,max(w.x,w.y))*.8;vec3 c=pal(vH*.09+.05);float f=pow(1.-vA,1.3);gl_FragColor=vec4((c*l*pGrid*(.35+vH*.35)+c*smoothstep(.5,5.,vH)*.14+vec3(.006,.004,.014))*f,1.);}`);
+      l*=1.-smoothstep(.3,.9,max(w.x,w.y))*.8;vec3 c=pal(vH*.09+.05);float f=pw(1.-vA,1.3);gl_FragColor=vec4((c*l*pGrid*(.35+vH*.35)+c*smoothstep(.5,5.,vH)*.14+vec3(.006,.004,.014))*f,1.);}`);
     const s = new T.PlaneGeometry(26, 26); s.translate(0, 7, -56);
     k.mesh(s, 'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=proj(position);}', `varying vec2 vU;void main(){float r=length(vU)/(.72+.1*uBass+.03*uBeat);float d=smoothstep(1.,.985,r);
       float bar=smoothstep(.0,.06,abs(fract(vU.y*7.-uTime*.15)-.5)-.24*clamp(.35-vU.y,0.,1.));vec3 c=mix(pal(.0),pal(.22),vU.y*.5+.5);gl_FragColor=vec4(c*d*bar*1.1+c*.35*exp(-max(0.,r-1.)*7.)*(1.-d)*(.4+uBass),1.);}`, { add: 1, order: -2, depth: true });
@@ -101,7 +101,7 @@ add('warp-tunnel', 'Warp Tunnel', 'A bending tube of light that swells with the 
       float r=2.3-b*1.1+uBass*.25*sin(z*.6-uFlow*3.);vec2 c=pBend*vec2(sin(z*.11+uTrav*.13)-sin(uTrav*.13),cos(z*.09+uTrav*.1)-cos(uTrav*.1))*z*.075;vU=vec2(uv.x,z);gl_Position=proj(vec3(cos(a)*r+c.x,sin(a)*r+c.y,1.5-z));}`,
       `uniform float uTrav;varying vec2 vU;varying float vB;void main(){float n=floor(pCells);vec2 p=vec2((vU.x+vU.y*.012*pTwist+uTime*.01)*n,vU.y*n*.09+uTrav*.7);p.x+=.5*mod(floor(p.y),2.);vec2 f=fract(p)-.5,i=floor(p);
       i.x=mod(i.x,n);float h=h21(i);float d=max(abs(f.x),abs(f.y));float line=smoothstep(.40,.47,d);float fill=smoothstep(.42,.3,d)*step(.55,h)*band(h);
-      vec3 c=pal(vU.y*.018+h*.12-uTime*.03);float fog=exp(-vU.y*.045)*smoothstep(0.,2.5,vU.y);gl_FragColor=vec4((c*line*(.18+1.6*vB)+pal(h*.5+vU.y*.02)*fill*1.3+c*.03)*fog+pal(.1)*pow(vU.y/60.,3.)*(.15+uBass),1.);}`, { u: { uTrav: e }, side: T.DoubleSide });
+      vec3 c=pal(vU.y*.018+h*.12-uTime*.03);float fog=exp(-vU.y*.045)*smoothstep(0.,2.5,vU.y);gl_FragColor=vec4((c*line*(.18+1.6*vB)+pal(h*.5+vU.y*.02)*fill*1.3+c*.03)*fog+pal(.1)*pw(vU.y/60.,3.)*(.15+uBass),1.);}`, { u: { uTrav: e }, side: T.DoubleSide });
     k.dots(1400, `uniform float uTrav;varying vec3 vC;void main(){float z=mod(aR.x*60.-uTrav*3.5,60.);float a=aR.y*TAU;vec2 c=pBend*vec2(sin(z*.11+uTrav*.13)-sin(uTrav*.13),cos(z*.09+uTrav*.1)-cos(uTrav*.1))*z*.075;
       vec4 m=view(vec3(vec2(cos(a),sin(a))*(.4+aR.z)+c,1.5-z));gl_Position=projectionMatrix*m;gl_PointSize=px(.03+.05*uTreb,m.z);vC=pal(aR.w)*exp(-z*.05)*(.3+uTreb*2.);}`, 0, { u: { uTrav: e } });
     return dt => { e.value += dt * k.v('pSpeed') * (1.2 + 4 * k.U.uBass.value + k.U.uBeat.value); };
@@ -110,8 +110,8 @@ add('warp-tunnel', 'Warp Tunnel', 'A bending tube of light that swells with the 
 add('spiral-galaxy', 'Spiral Galaxy', 'Tens of thousands of stars; every beat sends a shock wave out through the arms.', { d: 8, p: .55, s: .06 },
   [['pArms', 'Arms', 1, 8, 3, 1], ['pTwist', 'Winding', 0, 2, .75], ['pSpin', 'Swirl speed', 0, 3, 1], ['pLift', 'Shock wave', 0, 3, 1]], k => {
     k.stars(900, 70);
-    k.dots(Math.round(42000 * k.q), `varying vec3 vC;void main(){float r=pow(aR.x,.65)*5.5+.05;float arm=floor(aR.y*pArms);float sp=(aR.z-.5)*(aR.w-.5)*5.5;float a=(arm+sp*.35)/pArms*TAU+pow(r,.8)*pTwist*1.6-uFlow*pSpin*.14;
-      float e=hist(.08,r*.06),b=hist(r/5.6,r*.02);vec3 p=vec3(cos(a)*r,(aR.w-.5)*(aR.z-.5)*(1.6*exp(-r*.6)+.35),sin(a)*r);p.y+=pow(e,2.)*pLift*.9*sin(r*1.5+aR.w*2.)*(.5+aR.z);p*=1.+e*.05;
+    k.dots(Math.round(42000 * k.q), `varying vec3 vC;void main(){float r=pw(aR.x,.65)*5.5+.05;float arm=floor(aR.y*pArms);float sp=(aR.z-.5)*(aR.w-.5)*5.5;float a=(arm+sp*.35)/pArms*TAU+pw(r,.8)*pTwist*1.6-uFlow*pSpin*.14;
+      float e=hist(.08,r*.06),b=hist(r/5.6,r*.02);vec3 p=vec3(cos(a)*r,(aR.w-.5)*(aR.z-.5)*(1.6*exp(-r*.6)+.35),sin(a)*r);p.y+=pw(e,2.)*pLift*.9*sin(r*1.5+aR.w*2.)*(.5+aR.z);p*=1.+e*.05;
       vec4 m=view(p);gl_Position=projectionMatrix*m;gl_PointSize=px(.02+.03*aR.w*aR.w+.03*b,m.z)+.6;vC=mix(vec3(1.,.85,.65),pal(r*.11+aR.y*.08),smoothstep(0.,1.4,r))*(.10+.75*b+.5*e*pLift)*(.4+aR.w);}`);
     k.dots(300, `varying vec3 vC;void main(){vec3 d=normalize(aR.xyz-.5)*aR.w*.7*(1.+uBass*.5);vec4 m=view(d*vec3(1.,.6,1.));gl_Position=projectionMatrix*m;gl_PointSize=px(.5,m.z);vC=vec3(1.,.8,.55)*.018*(1.+2.*uBass);}`);
   });
@@ -122,10 +122,10 @@ add('liquid-chrome', 'Liquid Chrome', 'Mirror-bright drops that split and merge,
     k.march(`uniform vec4 uB[10];float map(vec3 p){float d=9.;for(int i=0;i<10;i++){if(float(i)>=pDrops)break;float s=length(p-uB[i].xyz)-uB[i].w;float h=clamp(.5+.5*(s-d)/pMelt,0.,1.);d=mix(s,d,h)-pMelt*h*(1.-h);}
       return d+pRip*.03*sin(p.x*9.+uTime*2.)*sin(p.y*9.-uTime*1.5)*sin(p.z*9.)*(.3+3.*uTreb+uMid);}
       vec3 env(vec3 r){float a=r.y*.5+.5;float s=smoothstep(.45,.5,abs(fract(r.y*2.5+r.x*.7+uTime*.05)-.5)+.12*vn(r*3.));float b=band(abs(atan(r.x,r.z))/PI);
-      vec3 c=pal(a*.6+.1*r.x)*(.12+.5*a*a);c+=pal(a*.8+.3)*s*(.35+2.*b);c+=vec3(1.)*pow(max(0.,dot(r,normalize(vec3(.4,.9,.3)))),30.)*1.3;return c;}
+      vec3 c=pal(a*.6+.1*r.x)*(.12+.5*a*a);c+=pal(a*.8+.3)*s*(.35+2.*b);c+=vec3(1.)*pw(max(0.,dot(r,normalize(vec3(.4,.9,.3)))),30.)*1.3;return c;}
       void main(){vec3 ro=uCamP,rd=ray();float t=max(0.,length(ro)-3.6),d=1.;float g=0.;for(int i=0;i<64;i++){d=map(ro+rd*t);g+=exp(-max(d,0.)*5.)*.02;if(d<.004||t>14.)break;t+=d*.8;}
       vec3 c=pal(rd.y*.3+.6)*.008*(1.+uBass*2.);if(d<.02){vec3 p=ro+rd*t;vec2 e=vec2(.006,0);vec3 n=normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));
-      float f=pow(1.-max(0.,dot(n,-rd)),4.);c=env(reflect(rd,n))*(.75+.6*f)+pal(.2+n.y*.2)*f*.6;}else c+=pal(.15)*g*(.25+.9*uBass);gl_FragColor=vec4(c,1.);}`, { u: { uB: B } });
+      float f=pw(1.-max(0.,dot(n,-rd)),4.);c=env(reflect(rd,n))*(.75+.6*f)+pal(.2+n.y*.2)*f*.6;}else c+=pal(.15)*g*(.25+.9*uBass);gl_FragColor=vec4(c,1.);}`, { u: { uB: B } });
     return (dt, a) => { const t = k.U.uTime.value; B.value.forEach((v, i) => { const b = a.bands[Math.min(62, 2 + i * 6)], r = i ? .62 + .7 * a.bass + .2 * Math.sin(i * 2.1) + .6 * b : 0, p = t * (.35 + i * .045) + i * 2.4;
       v.set(Math.cos(p) * r * 1.2, Math.sin(p * 1.3 + i) * r, Math.sin(p) * r * 1.2, i ? .26 + .42 * b : .55 + .5 * a.bass); }); };
   });
@@ -138,10 +138,10 @@ add('crystal-geode', 'Crystal Geode', 'Hundreds of crystals grow out of the dark
     k.many(m, n, `varying vec3 vC,vNm,vV;varying float vY,vG;void main(){vec3 d=sph(aI,${n}.);float x=abs(d.y*.6+.4*sin(atan(d.z,d.x)*2.))*.9;float b=band(x+aR.x*.05);
       float w=(.05+.09*aR.y)*pThick,l=(.35+aR.z*.6+b*2.6)*pLen;mat3 f=face(normalize(d+(aR.xyz-.5)*.25));vec3 p=d*.95+f*(position*vec3(w,l,w));vY=position.y;vG=b;
       vec4 mv=view(p);vV=-mv.xyz;vNm=normalMatrix*(f*normal);vC=pal(x*.7+aR.w*.1+uTime*.015);gl_Position=projectionMatrix*mv;}`,
-      `varying vec3 vC,vNm,vV;varying float vY,vG;void main(){vec3 n=normalize(vNm),v=normalize(vV);if(dot(n,v)<0.)n=-n;float f=pow(1.-dot(n,v),2.);float s=pow(max(0.,dot(reflect(-v,n),normalize(vec3(.3,.8,.5)))),24.);
+      `varying vec3 vC,vNm,vV;varying float vY,vG;void main(){vec3 n=normalize(vNm),v=normalize(vV);if(dot(n,v)<0.)n=-n;float f=pw(1.-dot(n,v),2.);float s=pw(max(0.,dot(reflect(-v,n),normalize(vec3(.3,.8,.5)))),24.);
       gl_FragColor=vec4(vC*(.06+.35*max(0.,n.y*.6+.4)*(.4+vY*.6)+f*.7+smoothstep(.55,1.25,vY)*(.15+2.2*vG))+s*.9,1.);}`);
     k.mesh(new T.IcosahedronGeometry(.98, 3), LIT + 'void main(){vec4 m=view(position);vV=-m.xyz;vNm=normalMatrix*normal;vC=pal(.1)*.25;vG=uBass;gl_Position=projectionMatrix*m;}', SOLID);
-    k.dots(1200, `varying vec3 vC;void main(){vec3 d=normalize(aR.xyz-.5)*(1.5+aR.w*4.);d.xz*=rot(uTime*.05*(1.+aR.x));d.y+=sin(uTime*.4+aR.y*20.)*.2;vec4 m=view(d);gl_Position=projectionMatrix*m;gl_PointSize=px(.05,m.z);vC=pal(aR.x)*(.08+2.*pow(band(.5+aR.y*.45),2.));}`);
+    k.dots(1200, `varying vec3 vC;void main(){vec3 d=normalize(aR.xyz-.5)*(1.5+aR.w*4.);d.xz*=rot(uTime*.05*(1.+aR.x));d.y+=sin(uTime*.4+aR.y*20.)*.2;vec4 m=view(d);gl_Position=projectionMatrix*m;gl_PointSize=px(.05,m.z);vC=pal(aR.x)*(.08+2.*pw(band(.5+aR.y*.45),2.));}`);
   });
 // ---- 8 ----
 add('aurora-ribbons', 'Aurora Ribbons', 'Curtains of light shaped by the sound wave itself, trailing back through time.', { d: 7.5, p: .1, s: .08, swing: .6, y: .6 },
@@ -149,7 +149,7 @@ add('aurora-ribbons', 'Aurora Ribbons', 'Curtains of light shaped by the sound w
     const n = k.v('pNum'), g = new T.PlaneGeometry(1, 1, Math.round(240 * k.q), 8); k.stars(1000);
     k.many(g, n, `varying vec2 vU;varying float vB,vI;void main(){float i=aI/${n}.;vI=i;vU=uv;float x=uv.x*2.-1.;float t=uTime*.35;float fade=1.-x*x;float b=hist(uv.x*.9,i*.35);vB=b;
       vec3 p=vec3(x*6.5,0.,(i-.5)*5.);p.z+=sin(x*2.2+t+i*5.)*.9;p.y=sin(x*1.6-t*1.2+i*3.)*.7+(wav(uv.x)*(1.-i*.6)+(b-.2)*.9)*pAmp*fade;p.y+=(uv.y-.25)*pTall*(.5+1.6*b)*(1.+.4*vn(vec3(x*7.,i*9.,t*2.)));gl_Position=proj(p);}`,
-      `varying vec2 vU;varying float vB,vI;void main(){float e=smoothstep(0.,.12,vU.x)*smoothstep(1.,.88,vU.x);float y=clamp(vU.y,0.,1.);float ray=.55+.45*vn(vec3(vU.x*90.,vI*30.,uTime));float a=pow(max(0.,1.-y),2.2)*smoothstep(0.,.03,y)*ray+exp(-pow((y-.03)*40.,2.))*1.2;
+      `varying vec2 vU;varying float vB,vI;void main(){float e=smoothstep(0.,.12,vU.x)*smoothstep(1.,.88,vU.x);float y=clamp(vU.y,0.,1.);float ray=.55+.45*vn(vec3(vU.x*90.,vI*30.,uTime));float a=pw(max(0.,1.-y),2.2)*smoothstep(0.,.03,y)*ray+exp(-pw((y-.03)*40.,2.))*1.2;
       gl_FragColor=vec4(pal(vI*.45+y*.25+vU.x*.15)*a*e*(.07+.75*vB),1.);}`, { add: 1 });
   });
 // ---- 9 ----
@@ -160,7 +160,7 @@ add('ring-reactor', 'Ring Reactor', 'Spinning equalizer rings around a core that
       vec3 p=position*vec3(.055+rad*.018,l,.09+.05*b);vec3 n=normal;p.y+=rad;p.xy*=rot(a);n.xy*=rot(a);float s=(mod(r,2.)*2.-1.)*uFlow*pSpin*.25;p.xy*=rot(s);n.xy*=rot(s);
       p.yz*=rot(PI*.5+pTilt*sin(uTime*.3+r*1.1));n.yz*=rot(PI*.5+pTilt*sin(uTime*.3+r*1.1));p.xz*=rot(pTilt*r*.4);n.xz*=rot(pTilt*r*.4);vec4 m=view(p);vV=-m.xyz;vNm=normalMatrix*n;vC=pal(r*.09+x*.25);vG=.1+1.5*b;gl_Position=projectionMatrix*m;}`, SOLID);
     k.mesh(new T.IcosahedronGeometry(.75, 24), `varying vec3 vP,vNm,vV;void main(){vec3 d=normalize(position);vP=d;vec4 m=view(d*(.62+.3*uBass+.12*uBeat+.12*vn(d*4.+uTime)));vV=-m.xyz;vNm=normalMatrix*d;gl_Position=projectionMatrix*m;}`,
-      `varying vec3 vP,vNm,vV;void main(){float n=fbm(vP*3.+uTime*.6);float f=1.-max(0.,dot(normalize(vNm),normalize(vV)));gl_FragColor=vec4(pal(n*.5)*(pow(n*1.7,4.)*(.5+1.6*uBass+uBeat)+f*f*.8),1.);}`);
+      `varying vec3 vP,vNm,vV;void main(){float n=fbm(vP*3.+uTime*.6);float f=1.-max(0.,dot(normalize(vNm),normalize(vV)));gl_FragColor=vec4(pal(n*.5)*(pw(n*1.7,4.)*(.5+1.6*uBass+uBeat)+f*f*.8),1.);}`);
   });
 // ---- 10 ----
 add('fractal-temple', 'Fractal Temple', 'Drift through an endless folding cathedral whose geometry shifts with the chords.', { fly: 1, y: 0, p: 0 },
@@ -171,7 +171,7 @@ add('fractal-temple', 'Fractal Temple', 'Drift through an endless folding cathed
       void main(){vec3 ro=vec3(.09*sin(uTime*.2),.09*cos(uTime*.23),-uTrav);vec3 rd=ray();rd.xy*=rot(uTime*.05);float t=.02;vec2 h=vec2(1.);float g=0.,st=0.;for(int i=0;i<80;i++){h=map(ro+rd*t);g+=exp(-h.x*60.)*.012*exp(-t*.5);if(h.x<.0008*(1.+t)||t>9.)break;t+=h.x*.9;st+=1.;}
       vec3 c=vec3(0.);float f=exp(-t*.55);if(t<9.){vec3 p=ro+rd*t;vec2 e=vec2(.0012*(1.+t),0);vec3 n=normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x)+1e-6);
       float ao=clamp(map(p+n*.06).x/.06,0.,1.)*.7+.3*(1.-st/80.);float w=hist(.1,clamp(t*.12,0.,1.));float lamp=max(0.,dot(n,-rd))/(1.+t*t*1.5);vec3 b=pal(h.y*.17+p.z*.05);c=b*(.04+lamp*.34)*ao;
-      float seam=smoothstep(.35,.0,ao);c+=pal(h.y*.17+.35)*seam*(.12+1.5*w)*pGlow;c+=pal(.6+p.z*.05)*w*w*.5*ao*pGlow*step(1.5,h.y)*band(.2+h.y*.16);c+=b*pow(1.-abs(dot(n,rd)),5.)*.2;}
+      float seam=smoothstep(.35,.0,ao);c+=pal(h.y*.17+.35)*seam*(.12+1.5*w)*pGlow;c+=pal(.6+p.z*.05)*w*w*.5*ao*pGlow*step(1.5,h.y)*band(.2+h.y*.16);c+=b*pw(1.-abs(dot(n,rd)),5.)*.2;}
       gl_FragColor=vec4(c*f*1.5+pal(.15)*g*pGlow*(.15+1.*uBass)+pal(.1)*(1.-f)*uBass*.05,1.);}`, { u: { uTrav: e } });
     return dt => { e.value = (e.value + dt * k.v('pSpeed') * (.08 + .3 * k.U.uBass.value)) % 200; };
   });
@@ -181,7 +181,7 @@ add('firework-orchestra', 'Firework Orchestra', 'Beats launch shells. Low notes 
     const N = 26, S = Math.round(420 * k.q), A = { value: Array.from({ length: N }, () => new T.Vector4(0, 0, 0, -99)) }, D = { value: Array.from({ length: N }, () => new T.Vector4()) }, clk = { value: 0 };
     k.stars(1200, 80); let at = 0, wait = 0;
     k.dots(N * S, `uniform vec4 uA[${N}],uD[${N}];uniform float uClk;varying vec3 vC;void main(){int b=int(floor(aI/${S}.));float j=mod(aI,${S}.);vec4 A=uA[b],D=uD[b];float t=uClk-A.w;vec3 p;float a=0.;float sz=.09;
-      if(t<.7){float l=j/${S}.*.35;float u=clamp(t/.7-l,0.,1.);p=mix(vec3(A.x*.6,-6.,A.z*.6),A.xyz,1.-pow(1.-u,2.));p.xz+=(aR.xy-.5)*.12*l*3.;a=j<60.?(1.-l*3.)*.35*step(l,t/.7):0.;vC=vec3(1.,.75,.45)*a;}
+      if(t<.7){float l=j/${S}.*.35;float u=clamp(t/.7-l,0.,1.);p=mix(vec3(A.x*.6,-6.,A.z*.6),A.xyz,1.-pw(1.-u,2.));p.xz+=(aR.xy-.5)*.12*l*3.;a=j<60.?(1.-l*3.)*.35*step(l,t/.7):0.;vC=vec3(1.,.75,.45)*a;}
       else{t-=.7;vec3 d=sph(j,${S}.);if(D.y>.66)d=normalize(vec3(cos(j*2.4),.12*sin(j),sin(j*2.4))),d.xy*=rot(D.w*3.),d.yz*=rot(D.w*7.);else if(D.y>.33)d*=.55+.45*step(.5,fract(j*.5));float dr=1.-exp(-t*2.4);p=A.xyz+d*(aR.x*.15+.9)*D.x*pSize*dr*3.1;p.y-=pFall*(.35*t*t+.1*t);
       float life=1.-smoothstep(.9+D.z,2.1+D.z+aR.y*.6,t);a=life*(1.-pTwk*.5*step(.5,fract(aR.z*9.+t*(5.+aR.w*7.))));vC=mix(vec3(1.),pal(D.w+aR.y*.07+t*.05),smoothstep(0.,.25,t))*a*(.6+.7*exp(-t*3.));sz*=.7+D.x*.3;}
       vec4 m=view(p);gl_Position=a<=.001?vec4(9.,9.,9.,1.):projectionMatrix*m;gl_PointSize=px(sz,m.z);}`, 0, { u: { uA: A, uD: D, uClk: clk } });
@@ -201,8 +201,8 @@ add('jellyfish-deep', 'Jellyfish Deep', 'Glowing jellyfish swim on the bass and 
       float sq(float i,float y){return 1.+pPulse*(.12+.4*uBass)*sin(phs(i)-y*1.6);}`;
     k.many(bell, n, HEAD + `varying vec3 vNm,vV,vP;varying float vI,vB;void main(){float y=1.-position.y;vec3 p=position;float s=sq(aI,y);p.xz*=mix(1.,s,smoothstep(0.,1.2,y));p.y*=.85/mix(1.,s,.5);float a=atan(position.z,position.x);p*=1.+.035*sin(a*12.)*smoothstep(.6,1.3,y);
       vI=aI;vB=band(fract(aI*.37)*.7);vP=position;vec4 m=view(home(aI)+p*siz(aI));vV=-m.xyz;vNm=normalMatrix*normal;gl_Position=projectionMatrix*m;}`,
-      `varying vec3 vNm,vV,vP;varying float vI,vB;void main(){float f=1.-abs(dot(normalize(vNm),normalize(vV)));float a=atan(vP.z,vP.x);float rib=pow(abs(cos(a*6.)),18.)*smoothstep(1.,.2,vP.y);float core=smoothstep(.55,1.,vP.y);float dots=smoothstep(.75,.95,vn(vP*9.+vI));
-      gl_FragColor=vec4(pal(vI*.13+.1*vP.y)*(pow(f,2.2)*.75+rib*(.1+.6*vB)+core*.1+dots*vB*.8+.03)*(.55+1.1*vB+.4*uBeat),1.);}`, { add: 1 });
+      `varying vec3 vNm,vV,vP;varying float vI,vB;void main(){float f=1.-abs(dot(normalize(vNm),normalize(vV)));float a=atan(vP.z,vP.x);float rib=pw(abs(cos(a*6.)),18.)*smoothstep(1.,.2,vP.y);float core=smoothstep(.55,1.,vP.y);float dots=smoothstep(.75,.95,vn(vP*9.+vI));
+      gl_FragColor=vec4(pal(vI*.13+.1*vP.y)*(pw(f,2.2)*.75+rib*(.1+.6*vB)+core*.1+dots*vB*.8+.03)*(.55+1.1*vB+.4*uBeat),1.);}`, { add: 1 });
     const per = 12 * 56;
     k.dots(n * per, HEAD + `varying vec3 vC;void main(){float i=floor(aI/${per}.),j=mod(aI,${per}.),t=floor(j/56.),u=mod(j,56.)/56.;float S=siz(i);float a=t/12.*TAU+i;float mid=step(9.,t);float R=mix(.93,.22,mid)*sq(i,1.4+u*2.);float len=(1.6+h11(t+i*9.)*1.6)*pTent*(1.+mid*.2);
       vec3 p=vec3(cos(a)*R*(1.-u*.35),-.22-u*len,sin(a)*R*(1.-u*.35));float w=u*(.25+.35*uMid);p.x+=sin(u*5.-phs(i)+t)*w;p.z+=cos(u*4.3-phs(i)*.9+t*2.)*w;float b=hist(fract(i*.37)*.7+.05,u*.35);
@@ -212,12 +212,12 @@ add('jellyfish-deep', 'Jellyfish Deep', 'Glowing jellyfish swim on the bass and 
 // ---- 13 ----
 add('black-hole', 'Black Hole', 'Light bends around the dark while the music burns in the disk.', { d: 11, p: .16, s: .05, min: .05, glow: .35 },
   [['pBend', 'Light bending', 0, 1.6, 1], ['pWide', 'Disk width', .4, 2, 1], ['pSpin', 'Disk speed', 0, 3, 1], ['pHeat', 'Disk brightness', .2, 3, 1]], k => {
-    k.march(`vec3 sky(vec3 d){vec3 c=vec3(0.);vec3 q=d*90.;vec3 i=floor(q);float h=h31(i);c+=smoothstep(.45,.0,length(fract(q)-.5))*step(.985,h)*(.5+1.5*band(fract(h*777.)))*vec3(.8,.9,1.);float n=fbm(d*2.5+4.);return c+pal(n*.7)*pow(n,5.)*.22*(.6+uLevel);}
+    k.march(`vec3 sky(vec3 d){vec3 c=vec3(0.);vec3 q=d*90.;vec3 i=floor(q);float h=h31(i);c+=smoothstep(.45,.0,length(fract(q)-.5))*step(.985,h)*(.5+1.5*band(fract(h*777.)))*vec3(.8,.9,1.);float n=fbm(d*2.5+4.);return c+pal(n*.7)*pw(n,5.)*.22*(.6+uLevel);}
       void main(){vec3 p=uCamP,v=ray();vec3 c=vec3(0.);float a=1.;vec3 h=cross(p,v);float h2=dot(h,h);float eat=0.;float t0=max(0.,-dot(p,v)-11.);p+=v*t0;
-      for(int i=0;i<110;i++){float r=length(p);if(r<1.){eat=1.;break;}if(r>14.&&dot(p,v)>0.)break;float st=.05+.085*r*smoothstep(.0,.5,abs(p.y)+.12*r);vec3 op=p;v+=-1.5*pBend*h2*p/pow(r,5.)*st;p+=v*st;
-      if(op.y*p.y<0.){vec3 q=mix(op,p,op.y/(op.y-p.y));float R=length(q.xz),o=2.3+3.6*pWide;if(R>2.2&&R<o){float x=(R-2.2)/(o-2.2);float an=atan(q.z,q.x);float w=uFlow*pSpin*2.2/pow(R,1.1);float n=.55*vn(vec3(R*5.,cos(an+w)*4.,sin(an+w)*4.))+.45*vn(vec3(R*16.,cos(an+w*1.1)*9.,sin(an+w*1.1)*9.));
-      float b=hist(x*.85,x*.12);float dop=1.+.65*dot(normalize(vec3(-q.z,0.,q.x)),-normalize(v));float e=smoothstep(0.,.06,x)*pow(1.-x,1.3);float den=clamp(e*(n*1.7-.25+b*.5),0.,1.);
-      c+=a*mix(pal(x*.5+n*.12),vec3(1.,.92,.8),pow(1.-x,6.)*.7)*den*(.12+1.3*b+.3*uBeat*(1.-x))*dop*dop*pHeat;a*=1.-den*.75;}}if(a<.03)break;}
+      for(int i=0;i<110;i++){float r=length(p);if(r<1.){eat=1.;break;}if(r>14.&&dot(p,v)>0.)break;float st=.05+.085*r*smoothstep(.0,.5,abs(p.y)+.12*r);vec3 op=p;v+=-1.5*pBend*h2*p/pw(r,5.)*st;p+=v*st;
+      if(op.y*p.y<0.){vec3 q=mix(op,p,op.y/(op.y-p.y));float R=length(q.xz),o=2.3+3.6*pWide;if(R>2.2&&R<o){float x=(R-2.2)/(o-2.2);float an=atan(q.z,q.x);float w=uFlow*pSpin*2.2/pw(R,1.1);float n=.55*vn(vec3(R*5.,cos(an+w)*4.,sin(an+w)*4.))+.45*vn(vec3(R*16.,cos(an+w*1.1)*9.,sin(an+w*1.1)*9.));
+      float b=hist(x*.85,x*.12);float dop=1.+.65*dot(normalize(vec3(-q.z,0.,q.x)),-normalize(v));float e=smoothstep(0.,.06,x)*pw(1.-x,1.3);float den=clamp(e*(n*1.7-.25+b*.5),0.,1.);
+      c+=a*mix(pal(x*.5+n*.12),vec3(1.,.92,.8),pw(1.-x,6.)*.7)*den*(.12+1.3*b+.3*uBeat*(1.-x))*dop*dop*pHeat;a*=1.-den*.75;}}if(a<.03)break;}
       if(eat<.5)c+=a*sky(normalize(v));gl_FragColor=vec4(c,1.);}`);
   });
 // ---- 14 ----
@@ -227,8 +227,8 @@ add('dna-helix', 'Living Helix', 'Two strands of music twisted together; each ru
     k.many(new T.SphereGeometry(1, 20, 14), n * 2 * H, LIT + `void main(){float h=floor(aI/${n * 2}.),j=mod(aI,${n * 2}.),s=mod(j,2.),u=floor(j*.5)/${n}.;${at}a+=s*PI;float b=band(abs(u*2.-1.)*.9);vec3 p=c+vec3(cos(a),0.,sin(a))*w+position*(.09+.2*b)*pBall;
       vec4 m=view(p);vV=-m.xyz;vNm=normalMatrix*normal;vC=pal(u*.6+s*.33+h*.2);vG=.12+1.5*b;gl_Position=projectionMatrix*m;}`, SOLID);
     k.many(new T.BoxGeometry(1, 1, 1, 24), n * H, `varying vec3 vC;varying float vX;void main(){float h=floor(aI/${n}.),u=mod(aI,${n}.)/${n}.;${at}float b=band(abs(u*2.-1.)*.9);float x=position.x*2.;vX=x;vec3 d=vec3(cos(a),0.,sin(a));vec3 p=c+d*x*w+vec3(0.,position.y*.05+wav(x*.5+.5)*.25*b,0.)+cross(d,vec3(0,1,0))*position.z*.05;
-      vC=mix(pal(u*.6+h*.2+.33),pal(u*.6+h*.2),x*.5+.5)*(.1+1.7*b*b);gl_Position=proj(p);}`, `varying vec3 vC;varying float vX;void main(){gl_FragColor=vec4(vC*(.6+.9*pow(abs(sin(vX*9.-uTime*5.)),6.)),1.);}`);
-    k.dots(2600, `varying vec3 vC;void main(){float y=fract(aR.x+uTime*.03*(1.+aR.y));float a=aR.z*TAU+y*9.;float r=pWide*(1.5+aR.w*2.2);vec4 m=view(vec3(cos(a)*r,(y-.5)*14.,sin(a)*r));gl_Position=projectionMatrix*m;gl_PointSize=px(.04,m.z);vC=pal(y+aR.y*.2)*(.08+1.3*pow(band(aR.w),2.));}`);
+      vC=mix(pal(u*.6+h*.2+.33),pal(u*.6+h*.2),x*.5+.5)*(.1+1.7*b*b);gl_Position=proj(p);}`, `varying vec3 vC;varying float vX;void main(){gl_FragColor=vec4(vC*(.6+.9*pw(abs(sin(vX*9.-uTime*5.)),6.)),1.);}`);
+    k.dots(2600, `varying vec3 vC;void main(){float y=fract(aR.x+uTime*.03*(1.+aR.y));float a=aR.z*TAU+y*9.;float r=pWide*(1.5+aR.w*2.2);vec4 m=view(vec3(cos(a)*r,(y-.5)*14.,sin(a)*r));gl_Position=projectionMatrix*m;gl_PointSize=px(.04,m.z);vC=pal(y+aR.y*.2)*(.08+1.3*pw(band(aR.w),2.));}`);
   });
 // ---- 15 ----
 add('cube-storm', 'Cube Storm', 'A block of cubes that breathes, spins and bursts apart on the drop.', { d: 12, p: .35, s: .12 },
@@ -248,7 +248,7 @@ add('strange-attractor', 'Strange Attractor', 'Chaos theory as jewellery: one en
     let x = .1, y = 0, z = 0; const fit = (a, i, s, cx, cy, cz) => { a[i * 3] = (x - cx) * s; a[i * 3 + 1] = (z - cz) * s; a[i * 3 + 2] = (y - cy) * s; };
     for (let i = -500; i < n; i++) { const h = .011, dx = (z - .7) * x - 3.5 * y, dy = 3.5 * x + (z - .7) * y, dz = .6 + .95 * z - z * z * z / 3 - (x * x + y * y) * (1 + .25 * z) + .1 * z * x * x * x; x += dx * h; y += dy * h; z += dz * h; if (i >= 0) fit(A, i, 1.75, 0, 0, .65); }
     x = 1; y = 1; z = 20; for (let i = -500; i < n; i++) { const h = .0045, dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - 8 / 3 * z; x += dx * h; y += dy * h; z += dz * h; if (i >= 0) fit(B, i, .105, 0, 0, 25); }
-    const m = k.dots(n, `attribute vec3 aB;varying vec3 vC;void main(){float t=aI/${n}.;float mo=clamp(pMorph+.25*uMid*pMorph,0.,1.);vec3 p=mix(position,aB,smoothstep(0.,1.,mo));float s=fract(t*38.-uFlow*pRun*.35);float b=band(s*.9);float pulse=pow(1.-s,3.);
+    const m = k.dots(n, `attribute vec3 aB;varying vec3 vC;void main(){float t=aI/${n}.;float mo=clamp(pMorph+.25*uMid*pMorph,0.,1.);vec3 p=mix(position,aB,smoothstep(0.,1.,mo));float s=fract(t*38.-uFlow*pRun*.35);float b=band(s*.9);float pulse=pw(1.-s,3.);
       p+=(aR.xyz-.5)*(.02+.28*uTreb*pFuzz*b)+normalize(p+.01)*uBass*.25*pFuzz*sin(t*400.);vec4 mv=view(p);gl_Position=projectionMatrix*mv;gl_PointSize=px((.02+.035*b)*pDot,mv.z)+.5;vC=pal(t*3.+length(p)*.12)*(.05+.4*pulse+.95*b*b);}`, 0, { pos: A });
     m.geometry.setAttribute('aB', new T.BufferAttribute(B, 3)); k.stars(700);
   });
@@ -258,33 +258,33 @@ add('tesla-globe', 'Tesla Globe', 'Lightning crawls over the inside of a glass g
     const n = k.v('pBolts'), C = `vec3 bolt(float u,float i,float sub){float e=floor(uFlow*(.8+h11(i)))+i*17.;vec3 d=normalize(mix(h13(e)-.5,h13(e+1.)-.5,smoothstep(.0,1.,fract(uFlow*(.8+h11(i))))));vec3 p=d*mix(.32,2.02,u);float t=floor(uTime*18.)*3.1+i*9.+sub*31.;float w=sin(u*PI)*pJag*(.16+.35*uTreb+.15*sub);
       p+=(vec3(vn(vec3(u*6.,t,i)),vn(vec3(u*6.,i,t+9.)),vn(vec3(t+5.,u*6.,i)))-.5)*w*2.4;p+=(vec3(vn(vec3(u*24.,t,i)),vn(vec3(u*24.,i,t+9.)),vn(vec3(t+5.,u*24.,i)))-.5)*w*.6;return p;}`;
     k.many(k.strip(80), n * 3, C + `varying float vS,vU,vB;varying vec3 vC;void main(){float i=floor(aI/3.),s=mod(aI,3.);float b=band(i/${n}.*.9);vB=(b+.12)*(s<.5?1.:.45);vU=position.x;vS=position.y;vC=pal(i/${n}.*.5+.1*s);gl_Position=ribbon(bolt(vU,i,s),bolt(vU+.012,i,s),vS,(.028+.05*b)*pFat*(s<.5?1.:.6));}`,
-      `varying float vS,vU,vB;varying vec3 vC;void main(){float d=abs(vS);gl_FragColor=vec4((vC*pow(max(0.,1.-d),2.)*1.1+vec3(1.)*smoothstep(.3,.0,d)*.9)*vB*1.7*smoothstep(0.,.05,vU),1.);}`, { add: 1 });
+      `varying float vS,vU,vB;varying vec3 vC;void main(){float d=abs(vS);gl_FragColor=vec4((vC*pw(max(0.,1.-d),2.)*1.1+vec3(1.)*smoothstep(.3,.0,d)*.9)*vB*1.7*smoothstep(0.,.05,vU),1.);}`, { add: 1 });
     k.mesh(new T.SphereGeometry(2.08, 64, 48), `varying vec3 vNm,vV,vP;void main(){vP=normalize(position);vec4 m=view(position);vV=-m.xyz;vNm=normalMatrix*normal;gl_Position=projectionMatrix*m;}`,
-      `varying vec3 vNm,vV,vP;void main(){float f=1.-abs(dot(normalize(vNm),normalize(vV)));float n=fbm(vP*4.+uTime*.3);gl_FragColor=vec4(pal(.1+n*.3)*(pow(f,3.)*.55*(.6+uBass)+pow(n,3.)*.35*uLevel)+vec3(1.)*pow(max(0.,dot(normalize(vNm),normalize(vec3(-.5,.7,.6)))),60.)*.25,1.);}`, { add: 1, side: T.FrontSide });
+      `varying vec3 vNm,vV,vP;void main(){float f=1.-abs(dot(normalize(vNm),normalize(vV)));float n=fbm(vP*4.+uTime*.3);gl_FragColor=vec4(pal(.1+n*.3)*(pw(f,3.)*.55*(.6+uBass)+pw(n,3.)*.35*uLevel)+vec3(1.)*pw(max(0.,dot(normalize(vNm),normalize(vec3(-.5,.7,.6)))),60.)*.25,1.);}`, { add: 1, side: T.FrontSide });
     k.mesh(new T.SphereGeometry(.3, 32, 24), LIT + 'void main(){vec4 m=view(position*(1.+uBass*.6));vV=-m.xyz;vNm=normalMatrix*normal;vC=pal(.1);vG=.5+2.*uBass;gl_Position=projectionMatrix*m;}', SOLID); k.stars(900);
   });
 // ---- 18 ----
 add('moonlit-sea', 'Moonlit Sea', 'Swells rise with the bass, ripples follow the melody and fireflies answer the high notes.', { fly: 1, y: 2.1, p: -.04 },
   [['pSwell', 'Swell', 0, 3, 1], ['pChop', 'Chop', 0, 3, 1], ['pFly', 'Fireflies', 0, 3, 1]], k => {
     const g = new T.PlaneGeometry(1, 1, Math.round(190 * k.q), Math.round(190 * k.q));
-    k.mesh(g, `varying vec3 vP,vW;varying float vH;float hh(vec2 p){float d=length(p-vec2(0.,-22.));float h=(sin(p.x*.35+uFlow*.9)+sin(p.y*.42-uFlow*1.1+p.x*.12))*(.12+.55*uBass)*pSwell;h+=(vn(vec3(p*.9,uTime*.8))-.5)*(.5+1.3*uMid)*pChop;h+=(hist(.12+.3*fract(d*.01),d*.022)-.15)*sin(d*1.3-uFlow*3.)*.7*pSwell*exp(-d*.02);return h;}
+    k.mesh(g, `varying vec3 vP,vW;varying float vH;float hh(vec2 p){float d=length(p-vec2(0.,-22.));float h=(sin(p.x*.35+uFlow*.9)+sin(p.y*.42-uFlow*1.1+p.x*.12))*(.12+.55*uBass)*pSwell;h+=(vn(vec3(p*.9,uTime*.8))-.5)*(.5+1.3*uMid)*pChop;h+=(hist(.12+.3*fract(d*.01),d*.022)-.15)*sin(d*1.3-uFlow*3.)*.7*pSwell*exp(-d*.02);return h*mix(.3,1.,smoothstep(1.,12.,length(p)));}
       void main(){float v=uv.y*uv.y;vec2 q=vec2((uv.x-.5)*(16.+v*110.),4.-v*64.);vH=hh(q);vW=vec3(q.x,vH,q.y);float e=.15+v;vP=normalize(vec3(vH-hh(q+vec2(e,0)),e,vH-hh(q+vec2(0,e))));gl_Position=proj(vW);}`,
-      `varying vec3 vP,vW;varying float vH;void main(){vec3 n=normalize(vP);n.xz+=(vec2(vn(vec3(vW.xz*3.5,uTime*1.4)),vn(vec3(vW.zx*3.5,uTime*1.4+9.)))-.5)*.35;n=normalize(n);vec3 v=normalize(vec3(0.,2.1,0.)-vW);float f=pow(1.-max(0.,dot(n,v)),4.);
-      vec3 l=normalize(vec3(0.,9.,-60.));float s=pow(max(0.,dot(reflect(-v,n),l)),70.);vec3 c=pal(.55)*.02+pal(.45+vH*.12)*f*.28+pal(.08)*s*(1.3+2.*uBass)+pal(.3+vH*.2)*smoothstep(.25,1.4,vH)*.45;gl_FragColor=vec4(c*exp(vW.z*.016),1.);}`);
+      `varying vec3 vP,vW;varying float vH;void main(){vec3 n=normalize(vP);n.xz+=(vec2(vn(vec3(vW.xz*3.5,uTime*1.4)),vn(vec3(vW.zx*3.5,uTime*1.4+9.)))-.5)*.35;n=normalize(n);vec3 v=normalize(vec3(0.,2.1,0.)-vW);float f=pw(1.-max(0.,dot(n,v)),4.);
+      vec3 l=normalize(vec3(0.,9.,-60.));float s=pw(max(0.,dot(reflect(-v,n),l)),70.);vec3 c=pal(.55)*.02+pal(.45+vH*.12)*f*.28+pal(.08)*s*(1.3+2.*uBass)+pal(.3+vH*.2)*smoothstep(.25,1.4,vH)*.45;gl_FragColor=vec4(c*exp(vW.z*.016),1.);}`);
     const s = new T.PlaneGeometry(40, 40); s.translate(0, 13, -66);
     k.mesh(s, 'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=proj(position);}', `varying vec2 vU;void main(){float r=length(vU);float a=atan(vU.x,vU.y);float R=.3+.02*uBass;float cr=fbm(vec3(vU*9.,2.));float disc=smoothstep(R,R-.01,r);float b=band(abs(a)/PI*.9);float cor=smoothstep(R+.03+b*.42,R+.02,r)*(1.-disc)*step(.35,abs(fract(a*14.)-.5)+.2);
       gl_FragColor=vec4(pal(.08)*disc*(.45+.7*cr)+pal(.08+b*.3)*cor*(.2+b)*.8+pal(.1)*.10*exp(-r*3.)*(1.+2.*uBass)*smoothstep(1.,.6,r),1.);}`, { add: 1, order: -2 });
-    k.dots(420, `varying vec3 vC;void main(){vec3 p=vec3((aR.x-.5)*26.,.6+aR.y*4.,-1.-aR.z*24.);float t=uTime*(.3+aR.w*.5);p+=vec3(sin(t+aR.y*30.),sin(t*1.3+aR.x*30.)*.5,cos(t*.8+aR.z*30.))*1.1;vec4 m=view(p);gl_Position=projectionMatrix*m;float b=band(.5+aR.w*.45);gl_PointSize=px(.10+.18*b,m.z);vC=pal(.18+aR.x*.15)*(.06+1.8*b)*pFly;}`); k.stars(1200, 90);
+    k.dots(420, `varying vec3 vC;void main(){vec3 p=vec3((aR.x-.5)*26.,.6+aR.y*4.,-4.-aR.z*22.);float t=uTime*(.3+aR.w*.5);p+=vec3(sin(t+aR.y*30.),sin(t*1.3+aR.x*30.)*.5,cos(t*.8+aR.z*30.))*1.1;vec4 m=view(p);gl_Position=projectionMatrix*m;float b=band(.5+aR.w*.45);gl_PointSize=px(.10+.18*b,m.z);vC=pal(.18+aR.x*.15)*(.06+1.8*b)*pFly;}`); k.stars(1200, 90);
   });
 // ---- 19 ----
 add('lotus-mandala', 'Lotus Mandala', 'A flower with layer upon layer of glowing petals that open as the music fills out.', { d: 8, p: .85, s: .05 },
   [['pOpen', 'Open', 0, 1.5, .6], ['pSpin', 'Layer spin', -2, 2, .5], ['pFat', 'Petal width', .3, 2, 1], ['pPet', 'Petals per layer', 5, 28, 14, 1, 1]], k => {
     const n = k.v('pPet'), L = 8, g = new T.PlaneGeometry(1, 1, 10, 22); g.translate(0, .5, 0);
-    k.many(g, n * L, `varying vec2 vU;varying float vB,vL;void main(){float l=floor(aI/${n}.),j=mod(aI,${n}.);vL=l/${L}.;vU=uv;float b=band(vL*.85+.03);vB=b;float y=uv.y;float w=sin(pow(y,.75)*PI)*.42*pFat*(.6+vL);float len=(.7+l*.42)*(1.+.45*b);float bend=(1.55-vL*1.25)-pOpen*.6-b*.75*vL-.12*sin(uTime*.5+l);
+    k.many(g, n * L, `varying vec2 vU;varying float vB,vL;void main(){float l=floor(aI/${n}.),j=mod(aI,${n}.);vL=l/${L}.;vU=uv;float b=band(vL*.85+.03);vB=b;float y=uv.y;float w=sin(pw(y,.75)*PI)*.42*pFat*(.6+vL);float len=(.7+l*.42)*(1.+.45*b);float bend=(1.55-vL*1.25)-pOpen*.6-b*.75*vL-.12*sin(uTime*.5+l);
       float th=bend+y*(.3-.9*vL*pOpen);vec3 p=vec3(position.x*w*(1.+l*.18),0.,0.);p.y=sin(th)*y*len;p.z=cos(th)*y*len+.12;p.y+=abs(position.x)*w*.5-.25;float a=(j+.5*mod(l,2.))/${n}.*TAU+uFlow*pSpin*.2*(mod(l,2.)*2.-1.);p.xz*=rot(a);gl_Position=proj(p);}`,
-      `varying vec2 vU;varying float vB,vL;void main(){float x=abs(vU.x*2.-1.);float e=smoothstep(.72,.98,x)+smoothstep(.9,1.,vU.y);float vein=pow(abs(sin(x*14.+vU.y*3.)),14.)*.35+exp(-x*18.)*.6;float run=pow(.5+.5*sin(vU.y*7.-uFlow*4.+vL*6.),4.);
+      `varying vec2 vU;varying float vB,vL;void main(){float x=abs(vU.x*2.-1.);float e=smoothstep(.72,.98,x)+smoothstep(.9,1.,vU.y);float vein=pw(abs(sin(x*14.+vU.y*3.)),14.)*.35+exp(-x*18.)*.6;float run=pw(.5+.5*sin(vU.y*7.-uFlow*4.+vL*6.),4.);
       gl_FragColor=vec4(pal(vL*.55+vU.y*.2)*(.018+e*(.12+.75*vB)+vein*run*(.06+.9*vB)+.12*vB*vU.y)*(1.-.3*vL),1.);}`, { add: 1 });
-    k.dots(2600, `varying vec3 vC;void main(){float t=fract(aR.x+uFlow*.05);float a=aR.y*TAU+t*3.;float r=.15+t*(1.+aR.z*3.5);vec4 m=view(vec3(cos(a)*r,t*3.2*(.5+aR.w)-.1,sin(a)*r));gl_Position=projectionMatrix*m;gl_PointSize=px(.045,m.z);vC=pal(t*.6)*(1.-t)*(.05+1.6*pow(hist(aR.z,t*.4),2.));}`); k.stars(700);
+    k.dots(2600, `varying vec3 vC;void main(){float t=fract(aR.x+uFlow*.05);float a=aR.y*TAU+t*3.;float r=.15+t*(1.+aR.z*3.5);vec4 m=view(vec3(cos(a)*r,t*3.2*(.5+aR.w)-.1,sin(a)*r));gl_Position=projectionMatrix*m;gl_PointSize=px(.045,m.z);vC=pal(t*.6)*(1.-t)*(.05+1.6*pw(hist(aR.z,t*.4),2.));}`); k.stars(700);
   });
 // ---- 20 ----
 add('laser-arena', 'Laser Arena', 'A full stage show: sweeping beams, haze, speaker stacks and new light cues on the beat.', { d: 15, p: .1, s: .04, y: 2.2, swing: .5 },
@@ -294,7 +294,7 @@ add('laser-arena', 'Laser Arena', 'A full stage show: sweeping beams, haze, spea
       if(m<3.)return vec3(s*pFan*(.3+.7*abs(a))*sin(t*.8),.55+.4*sin(i*9.+t),1.);if(m<4.)return vec3(-a*pFan*1.8,.8+.3*cos(t*2.),.4);if(m<5.)return vec3(sin(i*40.+t)*pFan,.7,cos(i*23.-t)*.7+.5);return vec3(a*.3+sin(t)*pFan,.8,.8+.5*cos(t*1.3));}
       void main(){float i=aI/${n - 1}.,s=mod(aI,2.)*2.-1.;float b=band(abs(i*2.-1.)*.85);vec3 o=vec3((i-.5)*13.,s>0.?.4:5.6,-3.5+s*.3);vec3 d=normalize(mix(aim(uOld,i,s),aim(uCue,i,s),uMix));if(s<0.)d.y=-d.y*.8;float len=22.;float u=position.x;vU=u;vS=position.y;vB=b;vC=pal(floor(i*5.)*.11+uCue*.17);
       gl_Position=ribbon(o+d*len*u,o+d*len*(u+.02),vS,(.035+u*.22)*pFat);}`,
-      `varying float vU,vS,vB;varying vec3 vC;void main(){float d=abs(vS);float h=mix(1.,.45+1.1*vn(vec3(vU*26.-uTime*1.2,vS*1.5,uTime*.5)),min(1.,pHaze));gl_FragColor=vec4((vC*pow(max(0.,1.-d),2.)+vec3(.8)*smoothstep(.25,.0,d)*exp(-vU*7.))*h*pow(max(0.,1.-vU),1.8)*(.05+1.25*vB*vB+.18*uBeat),1.);}`, { add: 1, u: { uCue: cue, uOld: old, uMix: mix } });
+      `varying float vU,vS,vB;varying vec3 vC;void main(){float d=abs(vS);float h=mix(1.,.45+1.1*vn(vec3(vU*26.-uTime*1.2,vS*1.5,uTime*.5)),min(1.,pHaze));gl_FragColor=vec4((vC*pw(max(0.,1.-d),2.)+vec3(.8)*smoothstep(.25,.0,d)*exp(-vU*7.))*h*pw(max(0.,1.-vU),1.8)*(.05+1.25*vB*vB+.18*uBeat),1.);}`, { add: 1, u: { uCue: cue, uOld: old, uMix: mix } });
     const f = new T.PlaneGeometry(44, 34); f.rotateX(-Math.PI / 2); f.translate(0, 0, 4);
     k.mesh(f, 'varying vec3 vP;void main(){vP=position;gl_Position=proj(position);}', `varying vec3 vP;void main(){vec2 g=abs(fract(vP.xz*.7)-.5)/fwidth(vP.xz*.7);float l=1.-min(min(g.x,g.y),1.);float d=length(vP.xz-vec2(0.,-3.));float w=hist(.1,d*.035);float n=fbm(vec3(vP.xz*.4,uTime*.2));gl_FragColor=vec4(pal(d*.03)*(l*(.06+w*w*1.2)+n*w*.08*pHaze)*exp(-d*.09),1.);}`);
     k.many(new T.BoxGeometry(1, 1, 1), 24, `varying vec3 vP,vNm;varying float vI,vB;void main(){float s=aI<12.?-1.:1.,j=mod(aI,12.);float r=floor(j/2.),c=mod(j,2.);vI=aI;vB=band(r*.12+c*.03);vP=position;vNm=normal;gl_Position=proj(vec3(s*(8.2+c*1.65),.55+r*1.05,-3.6)+position*vec3(1.55,.98,1.2));}`,
@@ -310,20 +310,20 @@ add('neon-knot', 'Neon Knot', 'An endless knotted tube with the last few seconds
     let a = k.v('pA'), c = k.v('pC'); const gcd = (x, y) => y ? gcd(y, x % y) : x; if (gcd(a, c) > 1) c++; if (gcd(a, c) > 1) c++;
     const g = new T.TorusKnotGeometry(1.75, .34, Math.round(520 * k.q), 28, a, c); k.stars();
     k.mesh(g, `varying vec3 vNm,vV;varying vec2 vU;varying float vB;void main(){vU=uv;float x=abs(uv.x*2.-1.);float b=hist(abs(uv.y*2.-1.)*.55+.03,x*.6);vB=b;vec3 p=position+normal*(-.34+.34*pFat*(.5+1.25*b));vec4 m=view(p*(1.+.05*uBass));vV=-m.xyz;vNm=normalMatrix*normal;gl_Position=projectionMatrix*m;}`,
-      `varying vec3 vNm,vV;varying vec2 vU;varying float vB;void main(){vec3 n=normalize(vNm),v=normalize(vV);float f=pow(1.-max(0.,dot(n,v)),2.);float s=smoothstep(.35,.5,abs(fract(vU.x*pStripe*4.-uFlow*.5+vU.y)-.5));float w=smoothstep(.44,.5,abs(fract(vU.y*8.)-.5));vec3 c=pal(vU.x*1.0+vU.y*.15);
-      gl_FragColor=vec4(c*(.03+s*(.12+1.4*vB)+w*.18)+pal(vU.x+.35)*f*(.6+.8*vB)+pow(max(0.,dot(reflect(-v,n),normalize(vec3(.4,.8,.4)))),30.)*.6,1.);}`);
-    k.dots(3000, `varying vec3 vC;void main(){vec3 d=normalize(aR.xyz-.5);float r=2.4+aR.w*3.;d.xz*=rot(uTime*.12/r*4.);vec4 m=view(d*r*(1.+.1*uBeat));gl_Position=projectionMatrix*m;gl_PointSize=px(.035,m.z);vC=pal(aR.x)*(.05+1.6*pow(band(aR.y),2.));}`);
+      `varying vec3 vNm,vV;varying vec2 vU;varying float vB;void main(){vec3 n=normalize(vNm),v=normalize(vV);float f=pw(1.-max(0.,dot(n,v)),2.);float s=smoothstep(.35,.5,abs(fract(vU.x*pStripe*4.-uFlow*.5+vU.y)-.5));float w=smoothstep(.44,.5,abs(fract(vU.y*8.)-.5));vec3 c=pal(vU.x*1.0+vU.y*.15);
+      gl_FragColor=vec4(c*(.03+s*(.12+1.4*vB)+w*.18)+pal(vU.x+.35)*f*(.6+.8*vB)+pw(max(0.,dot(reflect(-v,n),normalize(vec3(.4,.8,.4)))),30.)*.6,1.);}`);
+    k.dots(3000, `varying vec3 vC;void main(){vec3 d=normalize(aR.xyz-.5);float r=2.4+aR.w*3.;d.xz*=rot(uTime*.12/r*4.);vec4 m=view(d*r*(1.+.1*uBeat));gl_Position=projectionMatrix*m;gl_PointSize=px(.035,m.z);vC=pal(aR.x)*(.05+1.6*pw(band(aR.y),2.));}`);
   });
 // ---- 22 ----
 add('planet-parade', 'Planet Parade', 'A toy solar system: bass drives the sun, and each planet is a note range with its own orbit.', { d: 13, p: .42, s: .05 },
   [['pOrb', 'Orbit speed', 0, 4, 1], ['pBig', 'Planet size', .3, 2.5, 1], ['pTilt', 'Orbit tilt', 0, 1, .15], ['pNum', 'Planets', 3, 14, 9, 1, 1]], k => {
-    const n = k.v('pNum'), O = `vec3 orb(float i,float a){float r=1.9+i*.62;vec3 p=vec3(cos(a),0.,sin(a))*r;p.yz*=rot(pTilt*sin(i*2.3));p.xy*=rot(pTilt*cos(i*1.7));return p;}float ang(float i){return i*2.4+uFlow*pOrb*1.4/pow(1.+i*.45,1.2);}float bnd(float i){return band(i/${n}.*.88+.04);}`; k.stars(2000, 70);
+    const n = k.v('pNum'), O = `vec3 orb(float i,float a){float r=1.9+i*.62;vec3 p=vec3(cos(a),0.,sin(a))*r;p.yz*=rot(pTilt*sin(i*2.3));p.xy*=rot(pTilt*cos(i*1.7));return p;}float ang(float i){return i*2.4+uFlow*pOrb*1.4/pw(1.+i*.45,1.2);}float bnd(float i){return band(i/${n}.*.88+.04);}`; k.stars(2000, 70);
     k.many(new T.SphereGeometry(1, 48, 32), n, O + LIT + `varying vec3 vP;varying float vI;void main(){float b=bnd(aI);vI=aI;float s=(.2+.18*aR.x+.4*b)*pBig;vec3 c=orb(aI,ang(aI));vP=position;vP.xz*=rot(uTime*.5);vec4 m=view(c+position*s);vV=normalMatrix*normalize(-c);vNm=normalMatrix*normal;vG=b;vC=pal(aI*.11+.1);gl_Position=projectionMatrix*m;}`,
       LIT + `varying vec3 vP;varying float vI;void main(){float n=fbm(vec3(vP.x*1.5,vP.y*(4.+mod(vI,4.)*3.),vP.z*1.5)+vI*7.);float l=max(0.,dot(normalize(vNm),normalize(vV)));gl_FragColor=vec4(mix(vC,pal(vI*.11+.35),smoothstep(.35,.65,n))*(.03+l*(.75+1.5*vG)*(.5+n))+vC*vG*vG*.4,1.);}`);
     k.many(k.strip(220), n, O + `varying float vU,vS,vB;varying vec3 vC;void main(){float i=aI,u=position.x;float a=ang(i)-u*TAU;float w=wav(fract(u*4.))*.12*bnd(i);vec3 p=orb(i,a),q=orb(i,a-.03);p.y+=w;q.y+=w;vU=u;vS=position.y;vB=bnd(i);vC=pal(i*.11+.1);gl_Position=ribbon(p,q,vS,.018+.03*vB*(1.-u));}`,
-      `varying float vU,vS,vB;varying vec3 vC;void main(){gl_FragColor=vec4(vC*(1.-abs(vS))*(.10+pow(max(0.,1.-vU),4.)*(.3+2.*vB)),1.);}`, { add: 1 });
+      `varying float vU,vS,vB;varying vec3 vC;void main(){gl_FragColor=vec4(vC*(1.-abs(vS))*(.10+pw(max(0.,1.-vU),4.)*(.3+2.*vB)),1.);}`, { add: 1 });
     k.mesh(new T.IcosahedronGeometry(1, 30), `varying vec3 vP,vNm,vV;void main(){vec3 d=normalize(position);vP=d;vec4 m=view(d*(.72+.34*uBass+.08*uBeat));vV=-m.xyz;vNm=normalMatrix*d;gl_Position=projectionMatrix*m;}`,
-      `varying vec3 vP,vNm,vV;void main(){float n=fbm(vP*3.5+uTime*.25);float f=max(0.,dot(normalize(vNm),normalize(vV)));gl_FragColor=vec4(mix(pal(.02),pal(.14),n*1.4)*(.35+pow(n*1.6,3.)*(.7+1.2*uBass))*(.5+.5*f)+pal(.05)*pow(1.-f,3.)*1.1,1.);}`);
+      `varying vec3 vP,vNm,vV;void main(){float n=fbm(vP*3.5+uTime*.25);float f=max(0.,dot(normalize(vNm),normalize(vV)));gl_FragColor=vec4(mix(pal(.02),pal(.14),n*1.4)*(.35+pw(n*1.6,3.)*(.7+1.2*uBass))*(.5+.5*f)+pal(.05)*pw(1.-f,3.)*1.1,1.);}`);
     const c = new T.PlaneGeometry(7, 7); k.mesh(c, 'varying vec2 vU;void main(){vU=uv*2.-1.;vec4 m=view(vec3(0.));m.xy+=position.xy;gl_Position=projectionMatrix*m;}', `varying vec2 vU;void main(){float r=length(vU);float a=atan(vU.x,vU.y);float b=band(abs(a)/PI*.8);gl_FragColor=vec4(pal(.05)*max(0.,exp(-r*4.5)-.011)*(.35+1.2*b+uBass*.6)*smoothstep(1.,.7,r),1.);}`, { add: 1 });
   });
 // ---- 23 ----
@@ -332,7 +332,7 @@ add('storm-cloud', 'Storm Cloud', 'A real volume of glowing gas with lightning d
     const s = { value: new T.Vector3() }; k.stars(1200);
     k.march(`uniform vec3 uS;float den(vec3 p){float r=length(p*vec3(1.,1.35,1.))/pSize;vec3 q=p;q.xz*=rot(uTime*.06+r*.3);float n=fbm(q*pTurb*1.15+vec3(0.,-uTime*.12,uFlow*.12));return clamp((n*1.9-.62-r*.27+uBass*.22)*pDen*1.6,0.,1.);}
       void main(){vec3 ro=uCamP,rd=ray();float b=dot(ro,rd),R=2.9*pSize;float h=b*b-dot(ro,ro)+R*R;vec3 c=vec3(0.);float a=1.;if(h>0.){h=sqrt(h);float t=max(0.,-b-h),e=-b+h;float st=(e-t)/40.;t+=st*h21(gl_FragCoord.xy+fract(uTime)*61.);for(int i=0;i<40;i++){vec3 p=ro+rd*t;float d=den(p);if(d>.01){float r=length(p);float sh=clamp((d-den(p+normalize(vec3(.4,.9,.3))*.28))*2.2+.35,0.,1.);
-      vec3 l=pal(r*.16+.05)*(.10+.55*sh)+pal(r*.2+.4)*pow(band(r/3.*.85),1.6)*1.1*exp(-r*.4)+pal(.1)*exp(-r*1.8)*(.3+1.3*uBass);float dl=length(p-uS);l+=mix(vec3(1.),pal(.3),.4)*uBeat*uBeat*pFlash*2.6*exp(-dl*2.2);float k=1.-exp(-d*st*4.2);c+=a*k*l;a*=1.-k;if(a<.03)break;}t+=st;}}
+      vec3 l=pal(r*.16+.05)*(.10+.55*sh)+pal(r*.2+.4)*pw(band(r/3.*.85),1.6)*1.1*exp(-r*.4)+pal(.1)*exp(-r*1.8)*(.3+1.3*uBass);float dl=length(p-uS);l+=mix(vec3(1.),pal(.3),.4)*uBeat*uBeat*pFlash*2.6*exp(-dl*2.2);float k=1.-exp(-d*st*4.2);c+=a*k*l;a*=1.-k;if(a<.03)break;}t+=st;}}
       gl_FragColor=vec4(c,1.);}`, { add: 1, u: { uS: s } });
     return (dt, a) => { if (a.hit) s.value.set((Math.random() - .5) * 3, (Math.random() - .5) * 2, (Math.random() - .5) * 3); };
   });
@@ -342,7 +342,7 @@ add('tesseract', 'Tesseract', 'Nested four-dimensional cubes turning through a d
     const n = k.v('pNest'), E = []; for (let a = 0; a < 16; a++) for (let d = 0; d < 4; d++) if (!(a >> d & 1)) E.push([a, a | 1 << d]);
     const m = k.many(k.strip(14), 32 * n, `attribute vec4 aA,aB;varying float vU,vS,vB,vW,vC;vec4 v4;vec3 pj(vec4 v,float c){float t=uFlow*pSpin*.55-c*pLag*.5;v.xw*=rot(t);v.yz*=rot(t*.7);v.zw*=rot(t*.45+uMid*.5);v.xy*=rot(t*.3);v4=v;float s=1.35+c*.10;return v.xyz*s*2.4/(3.3-v.w*(1.+.25*uBass));}
       void main(){float c=floor(aI/32.);float e=mod(aI,32.);float u=position.x;float b=hist(e/32.*.85,c*.035);vec4 q=mix(aA,aB,u),q2=mix(aA,aB,u+.02);float bow=sin(u*PI)*b*.14;q*=1.+bow;q2*=1.+sin((u+.02)*PI)*b*.14;vec3 p=pj(q,c),p2=pj(q2,c);vW=v4.w;vU=u;vS=position.y;vB=b;vC=c/${n}.;gl_Position=ribbon(p,p2,vS,(.03+.06*b)*pFat*(1.-.5*vC));}`,
-      `varying float vU,vS,vB,vW,vC;void main(){float d=abs(vS);float run=pow(.5+.5*sin(vU*TAU-uFlow*5.),8.);gl_FragColor=vec4((pal(vW*.22+vC*.4+.2)*pow(max(0.,1.-d),1.5)+vec3(.7)*smoothstep(.25,0.,d)*vB)*(.14+1.3*vB+.4*run*vB)*(1.-vC*.8),1.);}`, { add: 1 });
+      `varying float vU,vS,vB,vW,vC;void main(){float d=abs(vS);float run=pw(.5+.5*sin(vU*TAU-uFlow*5.),8.);gl_FragColor=vec4((pal(vW*.22+vC*.4+.2)*pw(max(0.,1.-d),1.5)+vec3(.7)*smoothstep(.25,0.,d)*vB)*(.14+1.3*vB+.4*run*vB)*(1.-vC*.8),1.);}`, { add: 1 });
     const A = new Float32Array(32 * n * 4), B = A.slice(), pt = (v, o, arr) => { for (let d = 0; d < 4; d++) arr[o + d] = (v >> d & 1) * 2 - 1; };
     for (let i = 0; i < 32 * n; i++) { pt(E[i % 32][0], i * 4, A); pt(E[i % 32][1], i * 4, B); }
     m.geometry.setAttribute('aA', new T.InstancedBufferAttribute(A, 4)); m.geometry.setAttribute('aB', new T.InstancedBufferAttribute(B, 4));

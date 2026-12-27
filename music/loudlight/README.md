@@ -28,4 +28,6 @@ Settings stay in the browser. Add `#black-hole` or another visual's id to the ad
 - `main.js`: renderer, effects, camera, options and controls.
 - `shots/<id>.webp`: list pictures, 320x200.
 
+When you change a `.js` or `.css` file, raise the `?v=` number in `index.html`, `main.js` and `scenes.js` so browsers don't mix old and new files.
+
 `?test` in the address exposes `window.LL` for automated checks.

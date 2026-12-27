@@ -5,8 +5,8 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Sound, BANDS, ROWS, WAVE } from './audio.js';
-import { scenes, kit } from './scenes.js';
+import { Sound, BANDS, ROWS, WAVE } from './audio.js?v=2';
+import { scenes, kit } from './scenes.js?v=2';
 
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
@@ -60,7 +60,11 @@ const fx = new ShaderPass(new T.ShaderMaterial({
     void main(){vec2 p=(vUv-.5)*vec2(uAsp,1.);float r=length(p);p*=1.+(1.-uFade)*.35;p=fold(p);vec2 d=p*uAb*.012*(.3+r);vec3 c=uAb<.01?tex(p):vec3(tex(p+d).r,tex(p).g,tex(p-d).b);
     c=c*uBr*(1.-.28*r*r)+uFl*(1.-r*.6);gl_FragColor=vec4(max(c,0.)*uFade*uFade,1.);}`
 }));
-comp.addPass(new RenderPass(stage, cam)); comp.addPass(after); comp.addPass(bloom); comp.addPass(fx); comp.addPass(new OutputPass());
+// One broken pixel (NaN or infinity) would be spread into big white blocks by the glow and kept by the trails, so drop them first.
+const clean = new ShaderPass(new T.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `uniform sampler2D tDiffuse;varying vec2 vUv;float ok(float x){return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u?0.:clamp(x,0.,40.);}
+    void main(){vec4 c=texture2D(tDiffuse,vUv);gl_FragColor=vec4(ok(c.r),ok(c.g),ok(c.b),1.);}` }));
+comp.addPass(new RenderPass(stage, cam)); comp.addPass(clean); comp.addPass(after); comp.addPass(bloom); comp.addPass(fx); comp.addPass(new OutputPass());
 
 let scale = 1; const scaleFor = {};
 function size() {

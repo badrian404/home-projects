@@ -4,6 +4,8 @@ uniform float uTime,uFlow,uBass,uMid,uTreb,uLevel,uBeat,uRow,uPx,uHue,uKick;
 uniform sampler2D uSpec,uHist,uWave,uPal;
 #define PI 3.14159265
 #define TAU 6.2831853
+// pow() of a slightly negative number is undefined and some graphics cards return a broken pixel, so use pw().
+float pw(float a,float b){return pow(max(a,0.),b);}
 float band(float x){return texture2D(uSpec,vec2(clamp(x,.008,.992),.5)).r;}
 float hist(float x,float age){return texture2D(uHist,vec2(clamp(x,.008,.992),uRow-clamp(age,0.,1.)*.985)).r;}
 float wav(float x){return texture2D(uWave,vec2(clamp(x,.002,.998),.5)).r;}
