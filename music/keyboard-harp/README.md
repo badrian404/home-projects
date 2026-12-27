@@ -6,9 +6,11 @@ Live at https://badrian404.github.io/home-projects/music/keyboard-harp/
 
 ## Play
 
-- Left hand (`1`-`5` down to `Z`-`B`): chords. Two keys in one column give sus4, major 7 or minor 7; the top three rows together give diminished. Rows from the top are major, minor, seventh and second seventh, in the same order as the NeoHarp.
-- Right hand (`6`-`=` down to `N`-`/`): strings, tuned to the chord. Slide along a row to strum.
-- Arrow keys change key and octave. Space silences the strings.
+- Chords use 9 columns and 4 rows, in the same order as the NeoHarp: major, minor, seventh and second seventh from the top (`1`-`9`, `Q`-`O`, `A`-`L`, `Z`-`.`). In the key of C the columns run from F to C sharp.
+- Counting rows from the top, holding 1 + 2 in one column gives sus4, 1 + 3 major 7, 2 + 3 minor 7 and 1 + 2 + 3 diminished.
+- Strings: drag across the harp, press Space to strum them all, or use the leftover keys (`/`, `;`, `'`, `P`, `[`, `]`, `0`, `-`, `=`) or the number pad. Backspace silences them.
+- Computer keyboard > "5 chord columns and strum keys" splits the keyboard in two instead, with four rows of strings on the right (`6`-`=` down to `N`-`/`).
+- Arrow keys change key and octave.
 
 ## MIDI in
 

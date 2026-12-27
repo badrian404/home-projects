@@ -32,9 +32,10 @@ button.primary{background:var(--brass);color:#241a06;border-color:var(--brass);f
 #chords .key{border-bottom:4px solid var(--c);cursor:pointer;font-size:17px}
 #chords .key.sel{background:var(--c);color:#10201f}#chords .key.sel small{color:#10201f}
 #chords .key.down{transform:translateY(2px)}
-#tones .key{min-height:44px;font-size:14px}
+#tones{flex:1}#tones .key{min-height:44px;font-size:14px}
 #tones .key.down{background:var(--brass);color:#241a06}#tones .key.down small{color:#241a06}
-canvas{width:100%;height:230px;display:block;touch-action:none;cursor:crosshair;margin-bottom:10px}
+canvas{width:100%;height:290px;display:block;touch-action:none;cursor:crosshair}
+.harp{grid-column:1/-1}.inst.wide{grid-template-columns:minmax(0,1fr)}.inst.wide #toneBox{display:none}.inst.wide #chords{grid-template-rows:repeat(4,58px)}
 .now{display:flex;gap:18px 34px;align-items:center;flex-wrap:wrap;margin:18px 0}
 #name{font-size:54px;line-height:1;font-weight:700;min-width:170px;color:var(--brass)}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -60,7 +61,7 @@ li{margin:5px 0}
 .steps{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
 .steps button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#241a06}
 #stepText{max-width:78ch;min-height:92px;margin:0}
-@media(max-width:860px){.inst{grid-template-columns:minmax(0,1fr)}.side{padding:10px}.key small{font-size:11px}#name{font-size:42px}}
+@media(max-width:860px){.inst{grid-template-columns:minmax(0,1fr)}.side{padding:10px}.key small{font-size:11px}#name{font-size:42px}#chords,.inst.wide .row{gap:4px}.inst.wide #chords .key{font-size:13px;padding:4px 0}}
 </style>
 </head>
 <body><main>
@@ -75,20 +76,23 @@ li{margin:5px 0}
 <button id="lang"></button>
 </header>
 
-<div class="inst">
-<section class="side"><h2>Left hand: choose a chord</h2>
+<div class="inst" id="inst">
+<section class="side"><h2>Choose a chord</h2>
 <p>Hold two keys in the same column for richer chords.</p>
 <div id="chords" class="rows"></div></section>
-<section class="side"><h2>Right hand: strum</h2>
-<p>Slide along a row of keys, or drag across the strings. Each row up is an octave higher.</p>
-<canvas id="cv" aria-label="Harp strings, drag across to strum"></canvas>
+<section class="side" id="toneBox"><h2>Strum keys</h2>
+<p>Slide along a row of keys. Each row up is an octave higher.</p>
 <div id="tones" class="rows"></div></section>
+<section class="side harp"><h2>Harp strings</h2>
+<p>Drag across the strings, or press Space to strum them all. <span id="legend">The keys marked under a string play it too. N means the number pad.</span></p>
+<canvas id="cv" aria-label="Harp strings, drag across to strum"></canvas></section>
 </div>
 
 <div class="now"><div id="name"></div><table><thead><tr><th>Note</th><th>Frequency</th><th>Ratio to root</th><th>Piano tuning vs. pure ratio</th></tr></thead><tbody id="sci"></tbody></table></div>
 
 <div class="set">
 <label>Key (← →)<select id="key"></select></label>
+<label>Computer keyboard<select id="cols"><option value="9">9 chord columns</option><option value="5">5 chord columns and strum keys</option></select></label>
 <label>Octave (↑ ↓)<select id="oct"><option value="-1">Lower</option><option value="0">Normal</option><option value="1">Higher</option></select></label>
 <label>Chord keys play<select id="mode"><option value="full">Chord and bass</option><option value="bass">Bass only</option><option value="arp">Arpeggio</option><option value="none">Nothing, just tune the strings</option></select></label>
 <label>Strum keys play<select id="tone"><option value="one">One string each</option><option value="sweep">A six-string guitar strum</option></select></label>
@@ -117,7 +121,7 @@ li{margin:5px 0}
 <details><summary>Chord combinations</summary><ul>
 <li>Number row: major. Second row: the related minor. Third row: seventh. Bottom row: the seventh that leads into the minor chord one column to the left.</li>
 <li>Rows 1 + 2: sus4. Rows 1 + 3: major 7. Rows 2 + 3: minor 7. Rows 1 + 2 + 3: diminished, on the minor chord’s root.</li>
-<li>The strings stay tuned to the last chord, so you can let go. Space silences the strings.</li>
+<li>The strings stay tuned to the last chord, so you can let go. Space strums them all, and Backspace silences them.</li>
 </ul></details>
 <details><summary>Playing from a MIDI keyboard or another program</summary><ul>
 <li>Press Connect MIDI. A single keyboard is picked for you; otherwise choose it under MIDI in. Notes from another program can come in through a virtual port.</li>
@@ -134,15 +138,15 @@ li{margin:5px 0}
 "use strict";
 const $=id=>document.getElementById(id);
 /* ---------- settings ---------- */
-const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,lang:"",outName:"",inName:null,inMode:"one",split:60};
+const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,cols:9,lang:"",outName:"",inName:null,inMode:"one",split:60};
 try{Object.assign(S,JSON.parse(localStorage.getItem("kbharp")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("kbharp",JSON.stringify(S))}catch(e){}};
 /* ---------- languages: English text is the key ---------- */
 const PL={
 "Keyboard Harp":"Harfa klawiaturowa","Play chords and harp strings from a computer keyboard, and send them to music software as MIDI.":"Graj akordy i struny harfy na klawiaturze komputera i wysyłaj je przez MIDI do programów muzycznych.",
 "MIDI in":"Wejście MIDI","MIDI out":"Wyjście MIDI","Send test note":"Wyślij nutę testową","Connect MIDI":"Połącz MIDI","Stop all notes":"Wycisz wszystko",
-"Left hand: choose a chord":"Lewa ręka: wybierz akord","Hold two keys in the same column for richer chords.":"Przytrzymaj dwa klawisze w jednej kolumnie, aby uzyskać bogatszy akord.",
-"Right hand: strum":"Prawa ręka: graj na strunach","Slide along a row of keys, or drag across the strings. Each row up is an octave higher.":"Przesuń palcem po rzędzie klawiszy albo przeciągnij myszą po strunach. Każdy wyższy rząd brzmi o oktawę wyżej.",
+"Choose a chord":"Wybierz akord","Strum keys":"Klawisze strun","Computer keyboard":"Klawiatura komputera","9 chord columns":"9 kolumn akordów","5 chord columns and strum keys":"5 kolumn akordów i klawisze strun","Hold two keys in the same column for richer chords.":"Przytrzymaj dwa klawisze w jednej kolumnie, aby uzyskać bogatszy akord.",
+"Slide along a row of keys. Each row up is an octave higher.":"Przesuń palcem po rzędzie klawiszy. Każdy wyższy rząd brzmi o oktawę wyżej.","Drag across the strings, or press Space to strum them all.":"Przeciągnij myszą po strunach albo naciśnij spację, aby zagrać na wszystkich.","The keys marked under a string play it too. N means the number pad.":"Klawisze podpisane pod struną też na niej grają. N oznacza klawiaturę numeryczną.",
 "Harp strings, drag across to strum":"Struny harfy, przeciągnij po nich, aby zagrać","Last MIDI message":"Ostatni komunikat MIDI",
 "Note":"Nuta","Frequency":"Częstotliwość","Ratio to root":"Stosunek do prymy","Piano tuning vs. pure ratio":"Strój fortepianu a czysty stosunek","exact":"dokładnie",
 "Key (← →)":"Tonacja (← →)","Octave (↑ ↓)":"Oktawa (↑ ↓)","Lower":"Niższa","Normal":"Normalna","Higher":"Wyższa",
@@ -152,13 +156,13 @@ const PL={
 "Strings start at":"Struny zaczynają się od","C4 (middle C)":"C4 (środkowe C)","Keep chord playing after release":"Podtrzymuj akord po puszczeniu klawisza","Built-in sound":"Wbudowany dźwięk",
 "How it works":"Jak to działa","Pause":"Wstrzymaj","Play":"Odtwórz","tunes":"stroi",
 "Signal flow: the left hand picks a chord, which tunes the strings. The right hand strums them. The note engine sends each note to the built-in sound and through a virtual MIDI port to a music program.":"Droga sygnału: lewa ręka wybiera akord, który stroi struny. Prawa ręka na nich gra. Sterownik nut wysyła każdą nutę do wbudowanego dźwięku i przez wirtualny port MIDI do programu muzycznego.",
-"Left hand":"Lewa ręka","Keys 1–5 down to Z–B,":"Klawisze od 1–5 do Z–B","or low MIDI notes":"lub niskie nuty MIDI","Right hand":"Prawa ręka","Keys 6–= down to N–/,":"Klawisze od 6–= do N–/,","mouse, or high notes":"mysz lub wysokie nuty",
+"Left hand":"Lewa ręka","Chord keys,":"Klawisze akordów","or low MIDI notes":"lub niskie nuty MIDI","Right hand":"Prawa ręka","Strum keys, Space,":"Klawisze strun, spacja,","mouse, or high notes":"mysz lub wysokie nuty",
 "Chord picker":"Wybór akordu","Notes that fit together":"Nuty, które pasują","Harp strings":"Struny harfy","Tuned to the chord":"Nastrojone do akordu","Note engine":"Sterownik nut","Starts and stops notes":"Zaczyna i kończy nuty",
 "A plucked string,":"Szarpnięta struna,","worked out in the page":"obliczana na stronie","Virtual MIDI port":"Wirtualny port MIDI","A cable in software":"Kabel w programie","Music program":"Program muzyczny","Plays the notes with":"Gra te nuty dowolnym","any instrument you like":"instrumentem","Not connected":"Niepodłączony",
 "1. Pick a chord":"1. Wybierz akord","2. Strings retune":"2. Struny się stroją","3. Strum":"3. Zagraj","4. Make a message":"4. Powstaje komunikat","5. Cross the port":"5. Przez port","6. Hear it":"6. Słychać dźwięk",
-"Your left hand chooses the harmony. Press 3, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6.":"Lewa ręka wybiera harmonię. Naciśnij na przykład klawisz 3, a usłyszysz akord C-dur, czyli nuty C, E i G. Dobrze brzmią razem, bo ich częstotliwości są bliskie prostemu stosunkowi 4 : 5 : 6.",
+"Your left hand chooses the harmony. Choose C, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6.":"Lewa ręka wybiera harmonię. Wybierz na przykład C, a usłyszysz akord C-dur, czyli nuty C, E i G. Dobrze brzmią razem, bo ich częstotliwości są bliskie prostemu stosunkowi 4 : 5 : 6.",
 "The chord resets every string at once. For C major they become C, E, G, then C, E, G again an octave higher, where each frequency doubles. There is no string for a wrong note.":"Akord przestraja od razu wszystkie struny. Dla C-dur są to C, E, G, a potem znowu C, E, G o oktawę wyżej, gdzie każda częstotliwość jest dwa razy większa. Struny z fałszywą nutą po prostu nie ma.",
-"Your right hand plays the strings. With C major, N is the lowest string, C3, which vibrates about 131 times a second. Slide along the row and the notes run upward like a real harp.":"Prawa ręka gra na strunach. Przy C-dur klawisz N to najniższa struna, C3, która drga około 131 razy na sekundę. Przesuń palcem po rzędzie, a nuty popłyną w górę jak na prawdziwej harfie.",
+"Your right hand plays the strings. With C major, the lowest string is C3, which vibrates about 131 times a second. Slide across them and the notes run upward like a real harp.":"Prawa ręka gra na strunach. Przy C-dur najniższa struna to C3, która drga około 131 razy na sekundę. Przesuń po nich, a nuty popłyną w górę jak na prawdziwej harfie.",
 "Each note becomes a MIDI message of three numbers. 144, 48, 96 means: start a note on channel 1, make it note 48 (C3), at loudness 96 out of 127. When the note ends, a message starting with 128 stops it. The message holds instructions, not sound.":"Każda nuta staje się komunikatem MIDI złożonym z trzech liczb. 144, 48, 96 oznacza: zacznij nutę na kanale 1, niech to będzie nuta 48 (C3), z głośnością 96 na 127. Na koniec nutę zatrzymuje komunikat zaczynający się od 128. Komunikat zawiera polecenia, a nie dźwięk.",
 "The virtual port carries messages from this page to another program, as a cable would from a real keyboard. Harp, chords and bass use channels 1, 2 and 3, so each can have its own instrument.":"Wirtualny port przenosi komunikaty z tej strony do innego programu, tak jak kabel z prawdziwego keyboardu. Harfa, akordy i bas używają kanałów 1, 2 i 3, więc każde z nich może mieć własny instrument.",
 "The built-in sound starts with a short burst of noise and repeats it, smoothing it a little each time, much as a plucked string settles. A music program uses its own instruments, from piano to full orchestra.":"Wbudowany dźwięk zaczyna się od krótkiego szumu, który się powtarza i za każdym razem trochę wygładza, podobnie jak uspokaja się szarpnięta struna. Program muzyczny używa własnych instrumentów, od fortepianu po całą orkiestrę.",
@@ -172,7 +176,7 @@ const PL={
 "Chord combinations":"Łączenie klawiszy akordów",
 "Number row: major. Second row: the related minor. Third row: seventh. Bottom row: the seventh that leads into the minor chord one column to the left.":"Rząd cyfr: akordy durowe. Drugi rząd: pokrewne akordy molowe. Trzeci rząd: akordy septymowe. Dolny rząd: akordy septymowe prowadzące do akordu molowego w kolumnie po lewej.",
 "Rows 1 + 2: sus4. Rows 1 + 3: major 7. Rows 2 + 3: minor 7. Rows 1 + 2 + 3: diminished, on the minor chord’s root.":"Rzędy 1 + 2: sus4. Rzędy 1 + 3: maj7. Rzędy 2 + 3: m7. Rzędy 1 + 2 + 3: akord zmniejszony od prymy akordu molowego.",
-"The strings stay tuned to the last chord, so you can let go. Space silences the strings.":"Struny pozostają nastrojone do ostatniego akordu, więc możesz puścić klawisz. Spacja ucisza struny. Nazwy nut są polskie: H to angielskie B, a B♭ to polskie B.",
+"The strings stay tuned to the last chord, so you can let go. Space strums them all, and Backspace silences them.":"Struny pozostają nastrojone do ostatniego akordu, więc możesz puścić klawisz. Spacja gra na wszystkich, a Backspace je ucisza. Nazwy nut są polskie: H to angielskie B, a B♭ to polskie B.",
 "Playing from a MIDI keyboard or another program":"Granie z keyboardu MIDI lub innego programu",
 "Press Connect MIDI. A single keyboard is picked for you; otherwise choose it under MIDI in. Notes from another program can come in through a virtual port.":"Naciśnij Połącz MIDI. Jeśli podłączony jest jeden keyboard, wybierze się sam. W przeciwnym razie wskaż go jako wejście MIDI. Nuty z innego programu mogą docierać przez wirtualny port.",
 "<b>One-finger chords:</b> below the split, one key gives the chord that fits your key. Add a second key above it to swap major and minor, or two more for a seventh.":"<b>Akordy jednym palcem:</b> poniżej miejsca, od którego zaczynają się struny, jeden klawisz daje akord pasujący do tonacji. Dodaj drugi klawisz powyżej, aby zamienić dur na moll lub odwrotnie, albo dwa kolejne, aby uzyskać akord septymowy.",
@@ -204,11 +208,20 @@ const nm=f=>{const i=f+1,a=Math.floor(i/7);const l="FCGDAEB"[mod(i,7)];return (L
 const Q={maj:{s:"",t:[0,4,1]},min:{s:"m",t:[0,-3,1]},7:{s:"7",t:[0,4,1,-2]},maj7:{s:"maj7",t:[0,4,1,5]},m7:{s:"m7",t:[0,-3,1,-2]},sus4:{s:"sus4",t:[0,-1,1]},dim:{s:"dim",t:[0,-3,-6]},aug:{s:"aug",t:[0,4,8]},sus2:{s:"sus2",t:[0,2,1]},m7b5:{s:"m7♭5",t:[0,-3,-6,-2]},dim7:{s:"dim7",t:[0,-3,-6,-9]}};
 const RATIO={0:[1,1],2:[9,8],8:[25,16],9:[5,3],3:[6,5],4:[5,4],5:[4,3],6:[7,5],7:[3,2],10:[9,5],11:[15,8]};
 // index = chord row: 0 second seventh, 1 major, 2 minor, 3 seventh. On screen and on the keys: 1, 2, 3, 0 (NeoHarp order)
-const LEFT=[["KeyZ","KeyX","KeyC","KeyV","KeyB"],["Digit1","Digit2","Digit3","Digit4","Digit5"],["KeyQ","KeyW","KeyE","KeyR","KeyT"],["KeyA","KeyS","KeyD","KeyF","KeyG"]];
-const RIGHT=[["Digit6","Digit7","Digit8","Digit9","Digit0","Minus","Equal"],["KeyY","KeyU","KeyI","KeyO","KeyP","BracketLeft","BracketRight"],["KeyH","KeyJ","KeyK","KeyL","Semicolon","Quote"],["KeyN","KeyM","Comma","Period","Slash"]];
-const LAB={Minus:"-",Equal:"=",BracketLeft:"[",BracketRight:"]",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/"};
-const lab=c=>LAB[c]||c.replace(/Key|Digit/,"");
-const colRoot=c=>S.key-2+c;
+const ROWS=["Z X C V B N M Comma Period Slash","1 2 3 4 5 6 7 8 9 0 Minus Equal","Q W E R T Y U I O P BracketLeft BracketRight","A S D F G H J K L Semicolon Quote"]
+  .map(r=>r.split(" ").map(k=>/^\d$/.test(k)?"Digit"+k:k.length===1?"Key"+k:k));
+let LEFT,RIGHT,LM,RM,STR; // STR: for the nine-column layout, the keys that play each string
+function mapKeys(){
+  LM={};RM={};STR=[];LEFT=ROWS.map(r=>r.slice(0,S.cols));
+  LEFT.forEach((r,y)=>r.forEach((c,x)=>LM[c]={x,y}));
+  RIGHT=[1,2,3,0].map(y=>ROWS[y].slice(5));
+  if(S.cols===5)RIGHT.forEach((r,y)=>r.forEach((c,x)=>RM[c]={x,o:3-y}));
+  else{const side=[0,3,2,1].flatMap(y=>ROWS[y].slice(9)),pad=["1","2","3","4","5","6","7","8","9","Divide","Multiply","Subtract"].map(k=>"Numpad"+k);
+    for(const l of [side,pad])l.forEach((c,n)=>{RM[c]={n};(STR[n]??=[]).push(c)})}
+}
+const LAB={Minus:"-",Equal:"=",BracketLeft:"[",BracketRight:"]",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/",NumpadDivide:"N/",NumpadMultiply:"N*",NumpadSubtract:"N-"};
+const lab=c=>LAB[c]||c.replace(/Key|Digit/,"").replace("Numpad","N");
+const colRoot=c=>S.key-(S.cols===9?1:2)+c;
 function chordFor(col,rows){ // rows: Set of row numbers held in the column
   const r=colRoot(col),M=rows.has(1),m=rows.has(2),s=rows.has(3);
   if(M&&m&&s)return{r:r+3,q:"dim"};
@@ -302,12 +315,10 @@ const ringOut=t=>later(()=>stop(t),S.ring*1000);
 let pedal=false;const pedalled=new Set();
 function strumOff(id){const t=strHeld.get(id);if(!t)return;strHeld.delete(id);if(pedal)t.forEach(x=>pedalled.add(x));else t.forEach(ringOut)}
 function setPedal(on){pedal=on;if(!on){pedalled.forEach(ringOut);pedalled.clear()}}
+function strumAll(){for(let i=0,n=stringCount();i<n;i++)later(()=>{if(i<stringCount())ringOut(hit(i))},i*24)}
 /* ---------- computer keyboard ---------- */
-const LM={},RM={};
-LEFT.forEach((r,y)=>r.forEach((c,x)=>LM[c]={x,y}));
-RIGHT.forEach((r,y)=>r.forEach((c,x)=>RM[c]={x,o:3-y}));
-const held=new Set(),els={};
-const idx=c=>RM[c].o*size()+RM[c].x;
+const held=new Set();let els={};
+const idx=c=>RM[c].n??RM[c].o*size()+RM[c].x;
 function press(c){
   if(held.has(c))return;held.add(c);
   if(LM[c]){const {x}=LM[c],rows=new Set([...held].filter(h=>LM[h]&&LM[h].x===x).map(h=>LM[h].y));
@@ -319,12 +330,13 @@ function release(c){
   if(LM[c]){if(!S.latch&&![...held].some(h=>LM[h]))acc.stop()}else strumOff(c);
   mark(c);
 }
-const mark=c=>els[c].classList.toggle("down",held.has(c));
+const mark=c=>els[c]&&els[c].classList.toggle("down",held.has(c));
 addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
   if(LM[c]||RM[c]){e.preventDefault();if(!e.repeat)press(c);return}
   if(/^(INPUT|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName))return;
-  if(c==="Space"){e.preventDefault();for(const t of [...live.values()])if(t.part==="harp")stop(t)}
+  if(c==="Space"){e.preventDefault();if(!e.repeat)strumAll();return}
+  if(c==="Backspace"){e.preventDefault();for(const t of [...live.values()])if(t.part==="harp")stop(t)}
   const d={ArrowLeft:["key",-1],ArrowRight:["key",1],ArrowUp:["oct",1],ArrowDown:["oct",-1]}[c];
   if(d){e.preventDefault();const s=$(d[0]),o=s.options,i=[...o].findIndex(x=>x.selected)+d[1];if(o[i]){s.value=o[i].value;s.dispatchEvent(new Event("change"))}}
 });
@@ -403,14 +415,14 @@ function pianoChord(){
   return{r:f,q:k>=3?"7":k===2?(nat==="maj"?"min":"maj"):nat};
 }
 /* ---------- flow diagram: a guided loop, and live pulses while you play ---------- */
-const FN={left:[5,20,"Left hand","Keys 1–5 down to Z–B,","or low MIDI notes"],right:[5,190,"Right hand","Keys 6–= down to N–/,","mouse, or high notes"],
+const FN={left:[5,20,"Left hand","Chord keys,","or low MIDI notes"],right:[5,190,"Right hand","Strum keys, Space,","mouse, or high notes"],
   chord:[247,20,"Chord picker","Notes that fit together",""],str:[247,190,"Harp strings","Tuned to the chord",""],
   eng:[489,105,"Note engine","Starts and stops notes",""],snd:[731,20,"Built-in sound","A plucked string,","worked out in the page"],
   port:[731,190,"Virtual MIDI port","A cable in software",""],prog:[973,190,"Music program","Plays the notes with","any instrument you like"]};
 const FE={lc:"M187 68H245",cs:"M338 116V188",rs:"M187 238H245",ce:"M429 68C465 68 450 135 487 135",se:"M429 238C465 238 450 171 487 171",es:"M671 135C708 135 693 68 729 68",ep:"M671 171C708 171 693 238 729 238",pp:"M913 238H971"};
-const STEPS=[["Pick a chord",["left","chord"],["lc"],"Your left hand chooses the harmony. Press 3, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6."],
+const STEPS=[["Pick a chord",["left","chord"],["lc"],"Your left hand chooses the harmony. Choose C, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6."],
  ["Strings retune",["chord","str"],["cs"],"The chord resets every string at once. For C major they become C, E, G, then C, E, G again an octave higher, where each frequency doubles. There is no string for a wrong note."],
- ["Strum",["right","str"],["rs"],"Your right hand plays the strings. With C major, N is the lowest string, C3, which vibrates about 131 times a second. Slide along the row and the notes run upward like a real harp."],
+ ["Strum",["right","str"],["rs"],"Your right hand plays the strings. With C major, the lowest string is C3, which vibrates about 131 times a second. Slide across them and the notes run upward like a real harp."],
  ["Make a message",["str","chord","eng"],["se","ce"],"Each note becomes a MIDI message of three numbers. 144, 48, 96 means: start a note on channel 1, make it note 48 (C3), at loudness 96 out of 127. When the note ends, a message starting with 128 stops it. The message holds instructions, not sound."],
  ["Cross the port",["eng","port","prog"],["ep","pp"],"The virtual port carries messages from this page to another program, as a cable would from a real keyboard. Harp, chords and bass use channels 1, 2 and 3, so each can have its own instrument."],
  ["Hear it",["eng","snd","prog"],["es","ep","pp"],"The built-in sound starts with a short burst of noise and repeats it, smoothing it a little each time, much as a plucked string settles. A music program uses its own instruments, from piano to full orchestra."]];
@@ -449,18 +461,22 @@ $("fplay").onclick=()=>setRun(!fRun);setRun(fRun);showStep(0);
 new IntersectionObserver(e=>{fSeen=e[0].isIntersecting;fNext=performance.now()+7000;if(!fSeen)dots.splice(0).forEach(d=>d.c&&d.c.remove())}).observe(fl);
 /* ---------- screen ---------- */
 const COL=["--sec","--maj","--min","--sev"];
-[1,2,3,0].forEach((y,line)=>{const r=LEFT[y],d=document.createElement("div");d.className="row";d.style.paddingLeft=line*9+"px";d.style.paddingRight=(3-line)*9+"px";
-  r.forEach(c=>{const b=document.createElement("div");b.className="key";b.style.setProperty("--c",`var(${COL[y]})`);b.innerHTML=`<b></b><small>${lab(c)}</small>`;
-    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(c)};b.onpointerup=b.onpointercancel=()=>release(c);els[c]=b;d.append(b)});$("chords").append(d)});
-RIGHT.forEach((r,y)=>{const d=document.createElement("div");d.className="row";d.style.paddingLeft=y*9+"px";
-  r.forEach(c=>{const b=document.createElement("div");b.className="key";b.innerHTML=`<b></b><small>${lab(c)}</small>`;
-    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(c)};b.onpointerup=b.onpointercancel=()=>release(c);els[c]=b;d.append(b)});
-  for(let i=r.length;i<7;i++){const s=document.createElement("div");s.className="key";s.style.visibility="hidden";d.append(s)}$("tones").append(d)});
+function build(){
+  mapKeys();els={};$("chords").replaceChildren();$("tones").replaceChildren();
+  $("inst").classList.toggle("wide",S.cols===9);$("legend").hidden=S.cols!==9;
+  const pad=(c,box)=>{const b=document.createElement("div");b.className="key";b.innerHTML=`<b></b><small>${lab(c)}</small>`;
+    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(c)};b.onpointerup=b.onpointercancel=()=>release(c);els[c]=b;box.append(b);return b};
+  const row=(box,line)=>{const d=document.createElement("div");d.className="row";d.style.paddingLeft=line*9+"px";box.append(d);return d};
+  [1,2,3,0].forEach((y,line)=>{const d=row($("chords"),line);d.style.paddingRight=(3-line)*9+"px";LEFT[y].forEach(c=>pad(c,d).style.setProperty("--c",`var(${COL[y]})`))});
+  if(S.cols===5)RIGHT.forEach((r,line)=>{const d=row($("tones"),line);r.forEach(c=>pad(c,d));
+    for(let i=r.length;i<7;i++){const s=document.createElement("div");s.className="key";s.style.visibility="hidden";d.append(s)}});
+}
+build();
 function noteName(i){const t=tones(chord),n=stringNote(i);return nm(t[i%t.length].f)+(Math.floor(n/12)-1)}
 function paint(){
   for(const c in LM){const {x,y}=LM[c],k=chordFor(x,new Set([y]));els[c].firstChild.textContent=cname(k);
     const same=pc(k.r)===pc(chord.r)&&k.q===chord.q;els[c].classList.toggle("sel",same||(held.has(c)));els[c].classList.toggle("down",held.has(c))}
-  for(const c in RM){els[c].firstChild.textContent=noteName(idx(c));mark(c)}
+  for(const c in RM)if(els[c]){els[c].firstChild.textContent=noteName(idx(c));mark(c)}
   $("name").textContent=cname(chord);flowText();
   $("sci").replaceChildren(...tones(chord).map((t,i)=>{const [a,b]=RATIO[t.semi],off=t.semi*100-1200*Math.log2(a/b),tr=document.createElement("tr");
     const cents=centsText(off);
@@ -469,9 +485,9 @@ function paint(){
 const cv=$("cv"),cx=cv.getContext("2d");
 const sx=(i,w)=>(i+.5)*w/stringCount();
 function draw(ts){flowTick(ts);
-  const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;
-  if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-  cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,h);
+  const w=cv.clientWidth,H=cv.clientHeight,h=H-(S.cols===9?62:26),r=devicePixelRatio||1;
+  if(cv.width!==Math.round(w*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(w*r);cv.height=Math.round(H*r)}
+  cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,H);
   const f0=hz(48+12*S.oct),N=stringCount(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   cx.strokeStyle="#8a5a3a";cx.lineWidth=7;cx.lineCap="round";cx.beginPath();
   const len=i=>Math.max(38,(h-16)*Math.pow(f0/hz(stringNote(i)),.55));
@@ -480,6 +496,9 @@ function draw(ts){flowTick(ts);
   for(let i=0;i<N;i++){const a=amp[i]||0,x=sx(i,w),y=8+(h-16)-len(i),b=(calm?0:Math.sin(ts/11+i)*a*7);
     cx.strokeStyle=a>.04?"#f0b955":i%size()===0?"#e58a5c":"#a3bcbc";cx.lineWidth=Math.max(1.2,3.2-i*.12)+(calm?a*2:0);
     cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo(x+b*2,(y+h)/2,x,h-6);cx.stroke();amp[i]=a*.965}
+  const small=w/N<34;cx.textAlign="center";cx.textBaseline="middle";const ff=' "Avenir Next","Segoe UI",system-ui,sans-serif';
+  for(let i=0;i<N;i++){const x=sx(i,w),nn=noteName(i);cx.fillStyle="#eef4f1";cx.font="600 "+(small?11:14)+"px"+ff;cx.fillText(small?nn.replace(/-?\d+$/,""):nn,x,h+12);
+    if(S.cols===9&&STR[i]){cx.fillStyle="#a3bcbc";cx.font=(small?10:12)+"px"+ff;STR[i].forEach((c,k)=>{const l=lab(c);cx.fillText(l,x,h+(l[0]==="N"?50:32))})}}
   requestAnimationFrame(draw);
 }
 const ptr=new Map();
@@ -492,18 +511,19 @@ cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
 for(let k=-5;k<=6;k++)$("key").append(new Option(keyName(k),k));
 const shown=()=>{$("velV").textContent=S.vel;$("ringV").textContent=num(+S.ring,1)+" s";$("bpmV").textContent=S.bpm+" BPM"};
 for(const n of [36,48,60,72,84])$("split").append(new Option("C"+(n/12-1)+(n===60?" (middle C)":""),n));
-for(const id of ["key","oct","mode","tone","inMode","split","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
+for(const id of ["key","cols","oct","mode","tone","inMode","split","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
   box?el.checked=S[id]:el.value=S[id];
   el.addEventListener(el.type==="range"?"input":"change",()=>{const old=S.key;
     S[id]=box?el.checked:(id==="mode"||id==="tone"||id==="inMode")?el.value:+el.value;save();shown();
     if(id==="key"){acc.stop();chord={r:chord.r+S.key-old,q:chord.q};for(const t of [...live.values()])stop(t)}
+    if(id==="cols"){[...held].forEach(release);build()}
     if(id==="inMode"||id==="split")dropPiano();
     if(id==="mode"||(id==="latch"&&!S.latch))acc.stop();
     if(id==="snd"&&!S.snd)for(const t of live.values())if(t.end){t.end();t.end=null}
     paint()});
 }
 document.addEventListener("pointerup",()=>setTimeout(()=>{const a=document.activeElement;if(a&&/^(BUTTON)$|^INPUT$/.test(a.tagName))a.blur()},0));
-$("key").addEventListener("change",e=>e.target.blur());["oct","mode","tone","out","inp","inMode","split"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
+$("key").addEventListener("change",e=>e.target.blur());["cols","oct","mode","tone","out","inp","inMode","split"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
 chord={r:S.key,q:"maj"};shown();paint();requestAnimationFrame(draw);
 /* ---------- switch language ---------- */
 const texts=[],attrs=[];
