@@ -1,4 +1,5 @@
 // Sound in, numbers out. Every source ends at one analyser; read() turns it into bands, levels and beats.
+export const FINE = 256, FROWS = 512, LOW = 32, HIGH = 15000;
 export const BANDS = 64, ROWS = 256, WAVE = 256;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
@@ -6,6 +7,7 @@ export class Sound {
   constructor() {
     this.ctx = null; this.kind = null; this.nodes = []; this.stream = null;
     this.bands = new Float32Array(BANDS); this.wave = new Float32Array(WAVE);
+    this.fine = new Float32Array(FINE); this.finePeak = -30;
     this.raw = new Float32Array(BANDS); this.prev = new Float32Array(BANDS);
     this.bass = this.mid = this.treb = this.level = this.beat = 0;
     this.hit = false; this.drop = false; this.peak = -30; this.quiet = 0;
@@ -19,6 +21,8 @@ export class Sound {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       this.an = this.ctx.createAnalyser();
       this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0; this.an.minDecibels = -110;
+      // A longer window for the spectrogram: slower, but it separates neighbouring notes.
+      this.an2 = this.ctx.createAnalyser(); this.an2.fftSize = 8192; this.an2.smoothingTimeConstant = 0; this.an.connect(this.an2); this.fd2 = new Float32Array(4096);
       this.fd = new Float32Array(1024); this.td = new Float32Array(2048);
       this.edges = Array.from({ length: BANDS + 1 }, (_, i) => 32 * Math.pow(15000 / 32, i / BANDS) / (this.ctx.sampleRate / 2048));
     }
@@ -104,6 +108,19 @@ export class Sound {
     run(); this.timer = setInterval(run, 60);
   }
 
+  // 256 narrow bands from LOW to HIGH Hz, only worked out while a visual asks for them.
+  readFine(dt, o) {
+    const { fine } = this;
+    if (!this.kind || !this.an2) { for (let i = 0; i < FINE; i++) { const x = i / FINE, t = this.t; let v = 0; for (let h = 1; h < 7; h++) { const c = .12 + .1 * Math.sin(t * .5) + Math.log2(h) * .17 + .012 * Math.sin(t * 5); v += Math.exp(-Math.pow((x - c) * 75, 2)) / Math.sqrt(h); } fine[i] = Math.min(1, v * (.6 + .4 * Math.sin(t * 3)) + .8 * Math.exp(-((t * 1.6) % 1) * 7) * Math.exp(-x * 9) + .06 * Math.random()); } return; }
+    const { fd2 } = this, bin = this.ctx.sampleRate / 8192; this.an2.getFloatFrequencyData(fd2); let top = -120;
+    for (let i = 0; i < FINE; i++) {
+      const a = LOW * Math.pow(HIGH / LOW, i / FINE) / bin, b = LOW * Math.pow(HIGH / LOW, (i + 1) / FINE) / bin; let v = -200;
+      if (b - a < 1) { const k = Math.floor(a), f = a - k; v = fd2[k] * (1 - f) + fd2[k + 1] * f; } else for (let k = Math.floor(a); k < b && k < 4096; k++) v = Math.max(v, fd2[k]);
+      fine[i] = (isFinite(v) ? v : -200) + i / FINE * 22; top = Math.max(top, fine[i]);
+    }
+    this.finePeak = top > this.finePeak ? this.finePeak + (top - this.finePeak) * Math.min(1, dt * 6) : Math.max(-72, this.finePeak - dt * 2);
+    const gain = Math.log2(o.sens) * 14; for (let i = 0; i < FINE; i++) fine[i] = Math.pow(clamp((fine[i] - this.finePeak + 50 + gain) / 50, 0, 1.15), 2.2) * (i < 60 ? 1 + (o.bass - 1) * (1 - i / 60) : 1);
+  }
   read(dt, o) {
     this.t += dt; const { bands, raw, prev, wave } = this; prev.set(raw); let lift = 0;
     if (this.kind && this.an) {

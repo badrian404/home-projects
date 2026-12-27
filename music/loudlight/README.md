@@ -1,6 +1,6 @@
 # Loudlight
 
-24 3D visuals that move to music, in the browser. Live at https://badrian404.github.io/home-projects/music/loudlight/
+25 3D visuals that move to music, in the browser. Live at https://badrian404.github.io/home-projects/music/loudlight/
 
 ## Sound sources
 

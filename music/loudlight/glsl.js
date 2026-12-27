@@ -1,6 +1,7 @@
 // Shared by every shader: the sound textures, the palette and some noise.
 export const COMMON = /* glsl */`
 uniform float uTime,uFlow,uBass,uMid,uTreb,uLevel,uBeat,uRow,uPx,uHue,uKick;
+uniform float uFRow;uniform sampler2D uFine;
 uniform sampler2D uSpec,uHist,uWave,uPal;
 #define PI 3.14159265
 #define TAU 6.2831853
@@ -8,6 +9,7 @@ uniform sampler2D uSpec,uHist,uWave,uPal;
 float pw(float a,float b){return pow(max(a,0.),b);}
 float band(float x){return texture2D(uSpec,vec2(clamp(x,.008,.992),.5)).r;}
 float hist(float x,float age){return texture2D(uHist,vec2(clamp(x,.008,.992),uRow-clamp(age,0.,1.)*.985)).r;}
+float fine(float x,float age){return texture2D(uFine,vec2(clamp(x,.002,.998),uFRow-clamp(age,0.,1.)*.99)).r;}
 float wav(float x){return texture2D(uWave,vec2(clamp(x,.002,.998),.5)).r;}
 vec3 pal(float t){return texture2D(uPal,vec2(t+uHue,.5)).rgb;}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}

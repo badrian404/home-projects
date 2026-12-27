@@ -1,6 +1,7 @@
 // The visuals. add(id, name, blurb, camera, own sliders, build). Each slider is also a shader uniform with the same name.
 import * as T from 'three';
-import { VS, RAY, COMMON } from './glsl.js?v=2';
+import { LOW, HIGH } from './audio.js?v=3';
+import { VS, RAY, COMMON } from './glsl.js?v=3';
 export const scenes = [];
 const add = (id, name, blurb, cam, params, make) => scenes.push({ id, name, blurb, cam, make,
   params: params.map(([k, label, min, max, def, step, rebuild]) => ({ k, label, min, max, def, step: step || (max - min) / 100, rebuild })) });
@@ -47,6 +48,45 @@ const LIT = `varying vec3 vC,vNm,vV;varying float vG;`;
 const SOLID = LIT + `void main(){vec3 n=normalize(vNm);if(!gl_FrontFacing)n=-n;vec3 v=normalize(vV);float f=pw(1.-max(0.,dot(n,v)),2.5);
  float d=.35+.65*max(0.,dot(n,normalize(vec3(.4,.8,.5))));vec3 h=normalize(v+vec3(.4,.8,.5));gl_FragColor=vec4(vC*(d*.55+vG)+vC*f*1.1+pw(max(0.,dot(n,h)),40.)*.5,1.);}`;
 
+// ---- 0 ----
+add('sound-waterfall', 'Sound Waterfall', 'A live spectrogram as a river: low notes on the left, high on the right. New sound appears at the back, flows forward and pours over the edge.', { d: 13, p: .42, s: .05, swing: .5, y: -.4, fine: 1, glow: .55 },
+  [['pTall', 'Wave height', 0, 3, 1], ['pSpan', 'Seconds shown', 2, 8, 5, .5], ['pDrop', 'Fall height', 4.5, 10, 6.5], ['pMist', 'Spray', 0, 3, 1], ['pRain', 'Color by pitch', 0, 1, .45], ['pGuide', 'Pitch guide', 0, 1, .5]], k => {
+    // L is the distance along the water: a flat shelf (4), a rounded lip, then the drop, where the water speeds up.
+    const FLOW = `const float A=4.,R=.8,W=11.5;float ageAt(float L){if(L<A)return .45*L/A;float d=(L-A)/pDrop,b=clamp(A*.55/(pDrop*.45),.2,.95),a=1.-b;return .45+.55*(-b+sqrt(b*b+4.*a*d))/(2.*a);}
+      float amp(float x,float age){return fine(x,age*pSpan*60./512.);}
+      vec3 path(float L,out vec3 n){if(L<A){n=vec3(0,1,0);return vec3(0.,2.,L-A-R);}float q=(L-A)/R;if(q<PI*.5){n=vec3(0.,cos(q),sin(q));return vec3(0.,2.-R,-R)+n*R;}n=vec3(0,0,1);return vec3(0.,2.-R-(L-A-R*PI*.5),0.);}
+      vec3 tone(float x,float a){return pal(mix(.66-a*.62,x*.9,pRain));}
+      float floorY(){return 2.-R-(pDrop-R*PI*.5);}`;
+    const g = new T.PlaneGeometry(1, 1, Math.round(300 * Math.min(1.3, k.q)), Math.round(280 * Math.min(1.3, k.q)));
+    const F = [50, 100, 200, 500, 1000, 2000, 5000, 10000], at = f => Math.log(f / LOW) / Math.log(HIGH / LOW);
+    k.mesh(g, FLOW + `varying vec2 vU;varying float vL;varying vec3 vN2,vV;void main(){vU=uv;float L=uv.y*(A+pDrop);vL=L;vec3 n;vec3 p=path(L,n);float a=amp(uv.x,ageAt(L));p.x=(uv.x-.5)*W;
+        float fall=smoothstep(A,A+1.5,L);p+=n*(a*pTall*mix(1.15,.6,fall)*smoothstep(0.,.25,L)+fall*.12*vn(vec3(uv.x*40.,L*.8-uTime*3.,0.)));vN2=n;vec4 m=view(p);vV=-m.xyz;gl_Position=projectionMatrix*m;}`,
+      FLOW + `uniform mat3 normalMatrix;varying vec2 vU;varying float vL;varying vec3 vN2,vV;
+      void main(){float age=ageAt(vL),a=amp(vU.x,age);float e=.004;float dx=amp(vU.x+e,age)-amp(vU.x-e,age),dt=amp(vU.x,age+.006)-amp(vU.x,age-.006);
+        float fall=smoothstep(A-.2,A+1.8,vL);float born=(uFRow*512.-age*pSpan*60.);float st=vn(vec3(vU.x*230.,mod(born,512.)*.10,3.))*.6+vn(vec3(vU.x*70.,mod(born,512.)*.05,9.))*.4;
+        vec3 c=tone(vU.x,a);float hot=smoothstep(.7,1.2,a);
+        vec3 col=c*(.018+a*.35+a*a*1.35)+vec3(1.)*hot*.55;col*=mix(1.,.45+1.1*st,fall);col+=tone(vU.x,.12)*fall*(pw(st,2.5)*.42+.012);
+        vec3 n=normalize(normalMatrix*(vN2+vec3(-dx*2.2*pTall,0.,0.)+(vN2.y>.5?vec3(0.,0.,dt*1.6):vec3(0.,-dt*1.6,0.))));vec3 v=normalize(vV);col+=c*pw(1.-abs(dot(n,v)),3.)*(.10+a*.5)+vec3(1.)*pw(max(0.,dot(reflect(-v,n),normalize(vec3(-.3,.8,.5)))),26.)*(.05+a*.35);
+        float gl=0.;${F.map(f => `gl=max(gl,smoothstep(1.6,.4,abs(vU.x-${at(f).toFixed(4)})/fwidth(vU.x)));`).join('')}col+=vec3(.5,.55,.65)*gl*pGuide*.22;
+        float edge=smoothstep(0.,.015,vU.x)*smoothstep(1.,.985,vU.x);col+=c*smoothstep(.10,0.,vL)*(.5+a)*1.2;gl_FragColor=vec4(col*edge,1.);}`);
+    // The pool the water lands in
+    const w = new T.PlaneGeometry(1, 1); w.rotateX(-Math.PI / 2);
+    k.mesh(w, FLOW + 'varying vec3 vP;void main(){vP=vec3(position.x*34.,floorY(),position.z*18.+8.9);gl_Position=proj(vP);}', FLOW + `varying vec3 vP;void main(){float z=max(0.,vP.z),x=vP.x/W+.5;float r=vn(vec3(vP.x*1.6,z*3.2-uTime*2.2,uTime*.5))-.5+.5*(vn(vec3(vP.x*5.,z*8.-uTime*4.,uTime))-.5);float xx=x+r*.035*(1.+z*.35);
+      float in1=smoothstep(-.05,.03,xx)*smoothstep(1.05,.97,xx);float a=amp(xx,1.)*in1;float up=amp(xx,clamp(1.-z*.09,0.,1.))*in1;vec3 c=tone(xx,up);
+      float foam=exp(-z*1.5)*(.35+a)*in1*(.55+.9*vn(vec3(vP.x*7.,z*9.-uTime*5.,uTime*2.)));float ring=pw(.5+.5*sin(z*5.-uFlow*6.+r*5.),6.)*exp(-z*.4);
+      gl_FragColor=vec4((c*(up*up*.8+.02)*exp(-z*.22)+c*ring*(.05+.5*uBass)*exp(-pw(abs(x-.5)*1.6,4.))+c*foam*.8+vec3(foam*foam*.5))*exp(-abs(vP.x)*.05)*smoothstep(-.05,.1,vP.z),1.);}`);
+    // Spray at the bottom, and loose drops falling with the sheet
+    k.dots(Math.round(7000 * k.q), FLOW + `varying vec3 vC;void main(){float x=aR.x,t=fract(aR.y+uTime*(.35+.45*aR.z)),b=fract(aR.y*7.3);bool sp=aI<${Math.round(4600 * k.q)}.;vec3 p;float a,s;
+      if(sp){a=amp(x,1.-t*.04);float h=(.45+a*3.4)*(.3+aR.w);p=vec3((x-.5)*W+(b-.5)*t*1.4,floorY()+h*4.*t*(1.-t),.15+t*(.3+2.2*aR.z));s=.05+.08*b;vC=mix(tone(x,a),vec3(1.),.35)*(.12+a*2.6)*(1.-t);}
+      else{float L=A+t*pDrop;float g=ageAt(L);a=amp(x,g);vec3 n;p=path(L,n);p.x=(x-.5)*W;p+=n*(a*pTall*.8+.1+aR.w*.35*t);s=.03+.04*b;vC=mix(tone(x,a),vec3(1.),.3)*a*a*1.3*(1.-t*.4);}
+      vC*=pMist;vec4 m=view(p);gl_Position=projectionMatrix*m;gl_PointSize=px(s,m.z)+.5;}`);
+    // Pitch names standing on the back edge
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = '600 50px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    F.forEach(f => x.fillText(f < 1000 ? f + ' Hz' : f / 1000 + ' kHz', at(f) * 2048, 48)); const tex = new T.CanvasTexture(c); tex.anisotropy = 8;
+    const l = new T.PlaneGeometry(11.5, .54); l.translate(0, 3.75, -5.1);
+    k.mesh(l, 'varying vec2 vU;void main(){vU=uv;gl_Position=proj(position);}', 'uniform sampler2D uT;varying vec2 vU;void main(){gl_FragColor=vec4(vec3(.75,.8,.9)*texture2D(uT,vU).a*pGuide*1.3,1.);}', { add: 1, u: { uT: { value: tex } } }).material.addEventListener('dispose', () => tex.dispose());
+    k.stars(700, 80);
+  });
 // ---- 1 ----
 add('pulse-star', 'Pulse Star', 'A living star whose surface boils with the melody and throws dust on every beat.', { d: 6, p: .2, s: .12 },
   [['pSpike', 'Spikes', 0, 2, 1], ['pRough', 'Surface detail', .5, 4, 1.6], ['pDust', 'Dust', 0, 2, 1]], k => {

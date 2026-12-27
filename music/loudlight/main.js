@@ -5,8 +5,8 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Sound, BANDS, ROWS, WAVE } from './audio.js?v=2';
-import { scenes, kit } from './scenes.js?v=2';
+import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=3';
+import { scenes, kit } from './scenes.js?v=3';
 
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
@@ -37,10 +37,10 @@ catch (e) { $('start').querySelector('.lede').textContent = 'This browser could 
 gl.toneMapping = T.ACESFilmicToneMapping;
 const stage = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .05, 400); stage.background = new T.Color(0);
 const half = (w, h, wrap) => { const t = new T.DataTexture(new Uint16Array(w * h), w, h, T.RedFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.wrapT = wrap || T.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
-const spec = half(BANDS, 1), histT = half(BANDS, ROWS, T.RepeatWrapping), waveT = half(WAVE, 1), palT = new T.DataTexture(new Uint16Array(256 * 4), 256, 1, T.RGBAFormat, T.HalfFloatType);
+const spec = half(BANDS, 1), histT = half(BANDS, ROWS, T.RepeatWrapping), waveT = half(WAVE, 1), fineT = half(FINE, FROWS, T.RepeatWrapping), palT = new T.DataTexture(new Uint16Array(256 * 4), 256, 1, T.RGBAFormat, T.HalfFloatType);
 palT.wrapS = T.RepeatWrapping; palT.minFilter = palT.magFilter = T.LinearFilter;
 const U = {}; for (const k of ['Time', 'Flow', 'Bass', 'Mid', 'Treb', 'Level', 'Beat', 'Row', 'Px', 'Hue', 'Kick', 'Spd']) U['u' + k] = { value: 0 };
-Object.assign(U, { uSpec: { value: spec }, uHist: { value: histT }, uWave: { value: waveT }, uPal: { value: palT }, uCamP: { value: new T.Vector3() }, uCamR: { value: new T.Matrix3() }, uFov: { value: new T.Vector2() } });
+Object.assign(U, { uSpec: { value: spec }, uHist: { value: histT }, uWave: { value: waveT }, uFine: { value: fineT }, uFRow: { value: 0 }, uPal: { value: palT }, uCamP: { value: new T.Vector3() }, uCamR: { value: new T.Matrix3() }, uFov: { value: new T.Vector2() } });
 const H = T.DataUtils.toHalfFloat;
 function setPalette() {
   const cs = PALS[S.pal].split(' ').map(h => new T.Color('#' + h)), c = new T.Color(), d = palT.image.data;
@@ -109,6 +109,11 @@ function step(dt) {
   spec.needsUpdate = waveT.needsUpdate = true;
   rowAcc += dt * 52; let n = Math.min(12, Math.floor(rowAcc)); rowAcc -= Math.floor(rowAcc); if (n) { while (n--) { rowN = (rowN + 1) % ROWS; histT.image.data.set(spec.image.data, rowN * BANDS); } histT.needsUpdate = true; }
   U.uRow.value = (rowN - .5 + rowAcc) / ROWS;
+  if (cur.s.cam.fine) {
+    snd.readFine(dt, S); fAcc += dt * 60 * sp; let m = Math.min(16, Math.floor(fAcc)); fAcc -= Math.floor(fAcc);
+    if (m) { for (let i = 0; i < FINE; i++) fineRow[i] = H(Math.min(2, snd.fine[i])); while (m--) { fRow = (fRow + 1) % FROWS; fineT.image.data.set(fineRow, fRow * FINE); } fineT.needsUpdate = true; }
+    U.uFRow.value = (fRow - .5 + fAcc) / FROWS;
+  }
   if (cur.step) cur.step(dt * sp, snd);
   // Camera
   const c = cur.s.cam, a = cam.aspect; look.vy *= Math.exp(-dt * 4); look.vp *= Math.exp(-dt * 4); if (!look.drag) { look.yaw += look.vy * dt; look.pitch += look.vp * dt; }
@@ -133,6 +138,7 @@ function step(dt) {
   const f = fx.uniforms, g = S.calm ? 0 : S.flash * Math.exp(-flashAge * 14) * .5; f.uM.value = S.mirror; f.uAb.value = S.aberr * (1 + 2.5 * snd.beat * calm); f.uBr.value = S.bright * 1.15; f.uT.value = U.uTime.value; f.uFade.value = fade;
   const pi = Math.floor(((U.uHue.value + .1) % 1) * 256) * 4, pd = palT.image.data; f.uFl.value.set(T.DataUtils.fromHalfFloat(pd[pi]), T.DataUtils.fromHalfFloat(pd[pi + 1]), T.DataUtils.fromHalfFloat(pd[pi + 2])).multiplyScalar(g);
 }
+const fineRow = new Uint16Array(FINE); let fRow = 0, fAcc = 0;
 let kick = 0, flashAge = 9;
 const draw = () => comp.render(.016);
 function frame(now) {
