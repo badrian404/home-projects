@@ -25,6 +25,7 @@
     h2 { margin: 0; font-size: 20px; line-height: 1.25; }
     .card p { margin: 0 0 10px; color: var(--muted); }
     .go { margin-top: auto; color: var(--accent); font-size: 14px; font-weight: 600; }
+    .section { margin: 44px 0 16px; font-size: 26px; }
     footer { margin-top: 40px; color: var(--muted); font-size: 14px; text-align: center; }
     footer a { color: var(--accent); }
     a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -36,14 +37,19 @@
       <h1>Home projects</h1>
       <p class="lede">Models, notes and builds for things around the house.</p>
     </header>
-    <ul id="list"></ul>
-    <noscript>This list needs JavaScript. You can also open the <a href="pellet-stove/">pellet stove</a>, <a href="snow-blower/">snow blower</a>, <a href="generator/">generator</a> or <a href="oil-boiler/">oil boiler</a> directly.</noscript>
+    <div id="list"><ul></ul></div>
+    <noscript>This list needs JavaScript. You can also open the <a href="pellet-stove/">pellet stove</a>, <a href="snow-blower/">snow blower</a>, <a href="generator/">generator</a>, <a href="oil-boiler/">oil boiler</a> or <a href="music/keyboard-harp/">Keyboard Harp</a> directly.</noscript>
     <footer><a href="https://badrian404.github.io/">All my sites</a> · <a href="https://github.com/badrian404/home-projects">Source on GitHub</a></footer>
   </main>
   <script>
-    // Cards come from projects.json. Images: home/shots/<folder>.webp (800x500) and home/icons/<folder>.svg
+    // Cards come from projects.json. An entry with a "section" goes under that heading. Images: home/shots/<folder>.webp (800x500) and home/icons/<folder>.svg
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
     const img = (cls, src, w, h, alt) => { const i = el('img', cls); i.width = w; i.height = h; i.alt = alt; i.onerror = () => i.remove(); i.src = src; return i; };
+    const list = document.getElementById('list'), lists = { '': list.firstElementChild };
+    const listFor = (name = '') => {
+      if (!lists[name]) { const h = el('h2', 'section', name); h.id = name.toLowerCase(); lists[name] = el('ul'); list.append(h, lists[name]); }
+      return lists[name];
+    };
     fetch('projects.json').then(r => r.json()).then(all => {
       for (const p of all) {
         const li = el('li', 'card'), a = el('a'), body = el('div', 'body'), head = el('div', 'head');
@@ -51,9 +57,9 @@
         head.append(img('logo', `home/icons/${p.folder}.svg`, 44, 44, ''), el('h2', '', p.name));
         body.append(head, el('p', '', p.description), el('span', 'go', 'Open project \u2192'));
         a.append(img('shot', `home/shots/${p.folder}.webp`, 800, 500, `Screenshot of ${p.name}`), body);
-        li.append(a); document.getElementById('list').append(li);
+        li.append(a); listFor(p.section).append(li);
       }
-    }).catch(() => document.getElementById('list').append(el('li', '', 'The project list could not load. Try refreshing.')));
+    }).catch(() => lists[''].append(el('li', '', 'The project list could not load. Try refreshing.')));
   </script>
   <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

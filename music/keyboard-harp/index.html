@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keyboard Harp</title>
+<meta name="description" content="Play chords and harp strings from a computer keyboard, and send them to music software as MIDI.">
+<link rel="icon" href="../../home/icons/music/keyboard-harp.svg">
+<style>
+:root{--bg:#0f2429;--panel:#173238;--line:#2c4c53;--ink:#eef4f1;--mute:#a3bcbc;--brass:#f0b955;--maj:#e58a5c;--min:#6fb7c9;--sev:#b6c26a;--sec:#c99bd0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:18px 20px 40px}
+header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0;font-weight:650}
+h2{font-size:15px;margin:0 0 8px;font-weight:650}
+.sp{flex:1}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 11px;min-height:36px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:var(--brass)}
+button.primary{background:var(--brass);color:#241a06;border-color:var(--brass);font-weight:650}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#status{color:var(--mute)}#status.ok{color:var(--sev)}#status.bad{color:var(--maj)}
+.inst{display:grid;grid-template-columns:minmax(330px,5fr) minmax(420px,7fr);gap:18px;align-items:stretch}
+.side{background:var(--panel);border-radius:12px;padding:14px;min-width:0;display:flex;flex-direction:column}
+.side p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.rows{display:grid;gap:7px}
+.row{display:flex;gap:7px}
+.key{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:7px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px;user-select:none;touch-action:none;color:var(--ink)}
+.key small{color:var(--mute);font-size:12px}
+.key b{font-weight:650;white-space:nowrap}
+#chords{flex:1;grid-template-rows:repeat(4,minmax(62px,1fr))}
+#chords .key{border-bottom:4px solid var(--c);cursor:pointer;font-size:17px}
+#chords .key.sel{background:var(--c);color:#10201f}#chords .key.sel small{color:#10201f}
+#chords .key.down{transform:translateY(2px)}
+#tones .key{min-height:44px;font-size:14px}
+#tones .key.down{background:var(--brass);color:#241a06}#tones .key.down small{color:#241a06}
+canvas{width:100%;height:230px;display:block;touch-action:none;cursor:crosshair;margin-bottom:10px}
+.now{display:flex;gap:18px 34px;align-items:center;flex-wrap:wrap;margin:18px 0}
+#name{font-size:54px;line-height:1;font-weight:700;min-width:170px;color:var(--brass)}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:3px 18px 3px 0;text-align:left;font-weight:400}th{color:var(--mute);font-size:13px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px 22px;border-top:1px solid var(--line);padding-top:16px}
+.set label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:14px}
+.set label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+input[type=range]{accent-color:var(--brass);width:100%;height:30px}input[type=checkbox]{accent-color:var(--brass);width:18px;height:18px}
+#mon{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--mute);min-height:20px;margin:14px 0}
+details{border-top:1px solid var(--line);padding:12px 0;max-width:78ch}summary{cursor:pointer;font-weight:650}
+li{margin:5px 0}
+@media(max-width:860px){.inst{grid-template-columns:minmax(0,1fr)}.side{padding:10px}.key small{font-size:11px}#name{font-size:42px}}
+</style>
+</head>
+<body><main>
+<header>
+<h1>Keyboard Harp</h1><span class="sp"></span>
+<span id="status" role="status">MIDI not connected</span>
+<select id="out" aria-label="MIDI output" hidden></select>
+<button id="test" hidden>Send test note</button>
+<button id="connect" class="primary">Connect MIDI</button>
+<button id="panic">Stop all notes</button>
+</header>
+
+<div class="inst">
+<section class="side"><h2>Left hand: choose a chord</h2>
+<p>Hold two keys in the same column for richer chords.</p>
+<div id="chords" class="rows"></div></section>
+<section class="side"><h2>Right hand: strum</h2>
+<p>Slide along a row of keys, or drag across the strings. Each row up is an octave higher.</p>
+<canvas id="cv" aria-label="Harp strings, drag across to strum"></canvas>
+<div id="tones" class="rows"></div></section>
+</div>
+
+<div class="now"><div id="name"></div><table><thead><tr><th>Note</th><th>Frequency</th><th>Ratio to root</th><th>Piano tuning vs. pure ratio</th></tr></thead><tbody id="sci"></tbody></table></div>
+
+<div class="set">
+<label>Key (← →)<select id="key"></select></label>
+<label>Octave (↑ ↓)<select id="oct"><option value="-1">Lower</option><option value="0">Normal</option><option value="1">Higher</option></select></label>
+<label>Chord keys play<select id="mode"><option value="full">Chord and bass</option><option value="bass">Bass only</option><option value="arp">Arpeggio</option><option value="none">Nothing, just tune the strings</option></select></label>
+<label>Strum keys play<select id="tone"><option value="one">One string each</option><option value="sweep">A six-string guitar strum</option></select></label>
+<label><span>Strum loudness <span id="velV"></span></span><input id="vel" type="range" min="20" max="127"></label>
+<label><span>String ring <span id="ringV"></span></span><input id="ring" type="range" min="0" max="5" step="0.1"></label>
+<label><span>Arpeggio speed <span id="bpmV"></span></span><input id="bpm" type="range" min="50" max="200"></label>
+<label>Piano-style MIDI keyboard<select id="inp"><option value="">Not used</option></select></label>
+<label class="chk"><input id="latch" type="checkbox">Keep chord playing after release</label>
+<label class="chk"><input id="snd" type="checkbox">Built-in sound</label>
+</div>
+<div id="mon" aria-label="Last MIDI message"></div>
+
+<details open><summary>Set up virtual MIDI on Windows</summary><ol>
+<li>You need one virtual port, which is a cable between two programs. Press Connect MIDI and look in the list for one with “loop” in its name.</li>
+<li>If the list shows <b>Default App Loopback (A)</b>, choose it here and choose <b>(B)</b> as the input in your music program.</li>
+<li>If there is none, install Microsoft’s Windows MIDI Services tools (aka.ms/midireleases) or loopMIDI, create a port, then reopen this page. With loopMIDI both programs use the same port name.</li>
+<li>In the music program, turn on that input for a track. Channel 1 is the harp, 2 is the chord, 3 is the bass.</li>
+<li>Turn off Built-in sound so you don’t hear everything twice.</li>
+<li>Keep this window in front while you play. Windows only sends typing to the front window.</li>
+</ol></details>
+<details><summary>Chord combinations</summary><ul>
+<li>Top letter row: major. Middle row: the related minor. Bottom row: seventh. Number row: the seventh that leads into other minors.</li>
+<li>Top + middle: sus4. Top + bottom: major 7. Middle + bottom: minor 7. All three: diminished, on the minor key’s root.</li>
+<li>The strings stay tuned to the last chord, so you can let go. Space silences the strings.</li>
+</ul></details>
+<details><summary>Using a piano-style MIDI keyboard</summary><ul>
+<li>Plug it in, connect MIDI, and pick it under Piano-style MIDI keyboard.</li>
+<li>Below middle C: one key gives the chord that fits the key you chose. Hold a second key above it to swap major and minor, or two more for a seventh.</li>
+<li>Middle C and up: white keys are the strings. Slide along them to strum. A black key plays the same string as the white key to its left.</li>
+</ul></details>
+<p><a href="../../" style="color:var(--brass)">Home projects</a></p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+/* ---------- settings ---------- */
+const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,outName:""};
+try{Object.assign(S,JSON.parse(localStorage.getItem("kbharp")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("kbharp",JSON.stringify(S))}catch(e){}};
+/* ---------- theory: notes are positions on the line of fifths, C = 0 ---------- */
+const mod=(a,b)=>((a%b)+b)%b;
+const pc=f=>mod(f*7,12);
+const nm=f=>{const i=f+1,a=Math.floor(i/7);return "FCGDAEB"[mod(i,7)]+(a>0?"♯".repeat(a):"♭".repeat(-a))};
+const Q={maj:{s:"",t:[0,4,1]},min:{s:"m",t:[0,-3,1]},7:{s:"7",t:[0,4,1,-2]},maj7:{s:"maj7",t:[0,4,1,5]},m7:{s:"m7",t:[0,-3,1,-2]},sus4:{s:"sus4",t:[0,-1,1]},dim:{s:"dim",t:[0,-3,-6]}};
+const RATIO={0:[1,1],3:[6,5],4:[5,4],5:[4,3],6:[7,5],7:[3,2],10:[9,5],11:[15,8]};
+const LEFT=[["Digit1","Digit2","Digit3","Digit4","Digit5"],["KeyQ","KeyW","KeyE","KeyR","KeyT"],["KeyA","KeyS","KeyD","KeyF","KeyG"],["KeyZ","KeyX","KeyC","KeyV","KeyB"]];
+const RIGHT=[["Digit6","Digit7","Digit8","Digit9","Digit0","Minus","Equal"],["KeyY","KeyU","KeyI","KeyO","KeyP","BracketLeft","BracketRight"],["KeyH","KeyJ","KeyK","KeyL","Semicolon","Quote"],["KeyN","KeyM","Comma","Period","Slash"]];
+const LAB={Minus:"-",Equal:"=",BracketLeft:"[",BracketRight:"]",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/"};
+const lab=c=>LAB[c]||c.replace(/Key|Digit/,"");
+const colRoot=c=>S.key-2+c;
+function chordFor(col,rows){ // rows: Set of row numbers held in the column
+  const r=colRoot(col),M=rows.has(1),m=rows.has(2),s=rows.has(3);
+  if(M&&m&&s)return{r:r+3,q:"dim"};
+  if(M&&m)return{r,q:"sus4"}; if(M&&s)return{r,q:"maj7"}; if(m&&s)return{r:r+3,q:"m7"};
+  if(M)return{r,q:"maj"}; if(m)return{r:r+3,q:"min"}; if(s)return{r,q:"7"};
+  return{r:r+3,q:"7"};
+}
+const tones=c=>Q[c.q].t.map(t=>({f:c.r+t,semi:pc(t)})).sort((a,b)=>a.semi-b.semi);
+const cname=c=>nm(c.r)+Q[c.q].s;
+let chord={r:S.key,q:"maj"};
+const size=()=>Q[chord.q].t.length;
+const stringCount=()=>3*size()+7;
+function stringNote(i){const t=tones(chord),n=t.length;return Math.min(127,48+pc(chord.r)+t[i%n].semi+12*Math.floor(i/n)+12*S.oct)}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+/* ---------- built-in sound ---------- */
+let ac,master;const plucks={};
+function audio(){
+  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+    const c=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.55;master.connect(c);c.connect(ac.destination)}
+  if(ac.state==="suspended")ac.resume();
+}
+function pluck(n){ // plucked string model; playback rate corrects the whole-sample delay
+  if(plucks[n])return plucks[n];
+  const sr=ac.sampleRate,f=hz(n),s=Math.min(.5,110/f+.04),N=Math.max(2,Math.round(sr/f-s));
+  const len=Math.floor(sr*4),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0);
+  const rho=Math.pow(.001,1/(f*5*Math.pow(220/f,.4)));let p=0,avg=0;
+  for(let i=0;i<N;i++){p=.5*p+.5*(Math.random()*2-1);d[i]=p;avg+=p/N}
+  for(let i=0;i<N;i++)d[i]-=avg;
+  for(let i=N;i<len;i++)d[i]=rho*((1-s)*d[i-N]+s*(i>N?d[i-N-1]:0));
+  let pk=0;for(let i=0;i<N*4&&i<len;i++)pk=Math.max(pk,Math.abs(d[i]));
+  for(let i=0;i<len;i++)d[i]*=.8/pk;
+  return plucks[n]={b,rate:f*(N+s)/sr};
+}
+function voice(part,n,v){
+  if(!S.snd)return null;audio();
+  const t=ac.currentTime,g=ac.createGain(),src=[];g.connect(master);
+  if(part==="harp"){const p=pluck(n),s=ac.createBufferSource();s.buffer=p.b;s.playbackRate.value=p.rate;s.connect(g);g.gain.value=.75*v/127;src.push(s)}
+  else{const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=part==="bass"?500:1100;lp.connect(g);
+    for(const det of part==="bass"?[0]:[-5,5]){const o=ac.createOscillator();o.type=part==="bass"?"triangle":"sawtooth";o.frequency.value=hz(n);o.detune.value=det;o.connect(lp);src.push(o)}
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((part==="bass"?.5:.075)*v/127,t+.025)}
+  src.forEach(s=>s.start());
+  return ()=>{const e=ac.currentTime,r=part==="harp"?.06:.09;g.gain.cancelScheduledValues(e);g.gain.setTargetAtTime(0,e,r);src.forEach(s=>s.stop(e+r*7))};
+}
+/* ---------- note engine: every note goes to MIDI and to the built-in sound ---------- */
+const CH={harp:0,chord:1,bass:2},live=new Map();
+let midi=null,out=null;
+function send(st,ch,a,b){if(out)try{out.send([st|ch,a,b])}catch(e){status("That MIDI port stopped responding. Choose another.","bad")}}
+function play(part,n,v){
+  const k=part+n,old=live.get(k);if(old)stop(old);
+  const t={k,part,n,end:voice(part,n,v)};live.set(k,t);send(0x90,CH[part],n,v);
+  $("mon").textContent=`${out?"Sent":"Would send"}: channel ${CH[part]+1}, note ${n}, velocity ${v}`;
+  return t;
+}
+function stop(t){if(!t||live.get(t.k)!==t)return;live.delete(t.k);send(0x80,CH[t.part],t.n,0);if(t.end)t.end()}
+function panic(){
+  acc.stop();timers.forEach(clearTimeout);timers.clear();held.clear();strHeld.clear();pianoLow.length=0;
+  [...live.values()].forEach(stop);for(const c of [0,1,2]){send(0xB0,c,64,0);send(0xB0,c,123,0)}paint();
+}
+const timers=new Set();
+const later=(f,ms)=>{const id=setTimeout(()=>{timers.delete(id);f()},ms);timers.add(id)};
+/* ---------- chord accompaniment ---------- */
+const acc={toks:[],arp:0,
+  start(){this.stop();const v=Math.round(S.vel*.75),bass=36+pc(chord.r);
+    if(S.mode==="none")return;
+    if(S.mode==="arp"){
+      const t=tones(chord),seq=[...t.map(x=>x.semi),12,...t.slice(1).reverse().map(x=>x.semi)];let i=0,next=performance.now();
+      const step=()=>{this.toks.forEach(stop);const s=seq[i%seq.length];
+        this.toks=[play("chord",48+pc(chord.r)+s,v)];if(i%seq.length===0)this.toks.push(play("bass",bass,v));
+        i++;next+=30000/S.bpm;if(next<performance.now()-200)next=performance.now();
+        this.arp=setTimeout(step,Math.max(0,next-performance.now()))};step();return}
+    this.toks=[play("bass",bass,v)];
+    if(S.mode==="full")for(const x of tones(chord))this.toks.push(play("chord",55+mod(pc(x.f)-7,12),v));
+  },
+  stop(){clearTimeout(this.arp);this.toks.forEach(stop);this.toks=[]}};
+function setChord(c){
+  chord=c;const keep=new Set(tones(c).map(x=>pc(x.f)));
+  for(const t of [...live.values()])if(t.part==="harp"&&!keep.has(t.n%12))stop(t);
+  acc.start();paint();
+}
+/* ---------- strings ---------- */
+const amp=[],strHeld=new Map();
+function hit(i,v=S.vel){amp[i]=1;return play("harp",stringNote(i),v)}
+function strumOn(id,i){
+  if(strHeld.has(id))return;const toks=[];strHeld.set(id,toks);
+  if(S.tone==="sweep")for(let k=0;k<6&&i+k<stringCount();k++)later(()=>{const t=hit(i+k,Math.max(1,S.vel-k*4));strHeld.get(id)===toks?toks.push(t):ringOut(t)},k*22);
+  else toks.push(hit(i));
+}
+const ringOut=t=>later(()=>stop(t),S.ring*1000);
+function strumOff(id){const t=strHeld.get(id);if(!t)return;strHeld.delete(id);t.forEach(ringOut)}
+/* ---------- computer keyboard ---------- */
+const LM={},RM={};
+LEFT.forEach((r,y)=>r.forEach((c,x)=>LM[c]={x,y}));
+RIGHT.forEach((r,y)=>r.forEach((c,x)=>RM[c]={x,o:3-y}));
+const held=new Set(),els={};
+const idx=c=>RM[c].o*size()+RM[c].x;
+function press(c){
+  if(held.has(c))return;held.add(c);
+  if(LM[c]){const {x}=LM[c],rows=new Set([...held].filter(h=>LM[h]&&LM[h].x===x).map(h=>LM[h].y));
+    setChord(chordFor(x,LM[c].y===0?new Set([0]):rows))}
+  else{strumOn(c,idx(c));mark(c)}
+}
+function release(c){
+  if(!held.delete(c))return;
+  if(LM[c]){if(!S.latch&&![...held].some(h=>LM[h]))acc.stop()}else strumOff(c);
+  mark(c);
+}
+const mark=c=>els[c].classList.toggle("down",held.has(c));
+addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
+  if(LM[c]||RM[c]){e.preventDefault();if(!e.repeat)press(c);return}
+  if(/^(INPUT|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName))return;
+  if(c==="Space"){e.preventDefault();for(const t of [...live.values()])if(t.part==="harp")stop(t)}
+  const d={ArrowLeft:["key",-1],ArrowRight:["key",1],ArrowUp:["oct",1],ArrowDown:["oct",-1]}[c];
+  if(d){e.preventDefault();const s=$(d[0]),o=s.options,i=[...o].findIndex(x=>x.selected)+d[1];if(o[i]){s.value=o[i].value;s.dispatchEvent(new Event("change"))}}
+});
+addEventListener("keyup",e=>release(e.code));
+addEventListener("blur",()=>[...held].forEach(release));
+/* ---------- MIDI ---------- */
+function status(t,c=""){$("status").textContent=t;$("status").className=c}
+async function connect(){
+  if(!navigator.requestMIDIAccess){status("This browser has no MIDI. Use Chrome or Edge.","bad");return}
+  try{midi=await navigator.requestMIDIAccess()}catch(e){status("MIDI was blocked. Allow it in the address bar's site settings, then try again.","bad");return}
+  midi.onstatechange=ports;ports();
+}
+function ports(){
+  const outs=[...midi.outputs.values()].filter(p=>p.state!=="disconnected"),ins=[...midi.inputs.values()].filter(p=>p.state!=="disconnected"&&!/loop/i.test(p.name));
+  const fill=(sel,list,none,cur)=>{sel.replaceChildren(new Option(none,""),...list.map(p=>new Option(p.name,p.id)));sel.value=list.some(p=>p.id===cur)?cur:""};
+  const pick=outs.find(p=>out&&p.id===out.id)||outs.find(p=>p.name===S.outName)||outs.find(p=>/loop|virtual/i.test(p.name));
+  fill($("out"),outs,"Choose a MIDI output",pick&&pick.id);fill($("inp"),ins,"Not used",$("inp").value);
+  $("out").hidden=!outs.length;$("connect").hidden=outs.length>0;setOut(pick||null);
+  if(!outs.length)status("No MIDI ports found. See the setup steps below.","bad");
+}
+function setOut(p){
+  if(out&&p!==out)panic();out=p;$("test").hidden=!p;
+  if(p){S.outName=p.name;save();status("Sending MIDI to","ok")}else status("Choose where to send MIDI");
+}
+$("connect").onclick=connect;
+$("out").onchange=e=>setOut(midi.outputs.get(e.target.value)||null);
+$("test").onclick=()=>{const t=play("harp",60,100);later(()=>stop(t),600)};
+$("panic").onclick=panic;
+if(navigator.permissions)navigator.permissions.query({name:"midi"}).then(p=>{if(p.state==="granted")connect()}).catch(()=>{});
+/* piano-style keyboard in */
+const pianoLow=[];let inPort=null;const WHITE=[0,0,1,1,2,3,3,4,4,5,5,6];
+$("inp").onchange=e=>{if(inPort)inPort.onmidimessage=null;[...strHeld.keys()].forEach(k=>String(k).startsWith("p")&&strumOff(k));
+  pianoLow.length=0;inPort=midi&&midi.inputs.get(e.target.value)||null;if(inPort)inPort.onmidimessage=pianoMsg};
+function pianoMsg(e){
+  const [s,n,v]=e.data,on=(s&0xF0)===0x90&&v>0,off=(s&0xF0)===0x80||((s&0xF0)===0x90&&!v);if(!on&&!off)return;
+  if(n<60){
+    if(on){if(!pianoLow.includes(n))pianoLow.push(n);pianoLow.sort((a,b)=>a-b);setChord(pianoChord())}
+    else{const i=pianoLow.indexOf(n);if(i>=0)pianoLow.splice(i,1);if(!pianoLow.length&&!S.latch)acc.stop()}
+  }else if(on){const i=(Math.floor(n/12)-5)*7+WHITE[n%12];strumOff("p"+n);if(i<stringCount()+7)strHeld.set("p"+n,[hit(i,v)])}
+  else strumOff("p"+n);
+}
+function pianoChord(){
+  let f=S.key-5;while(pc(f)!==pianoLow[0]%12)f++;
+  const d=f-S.key,nat=d>=2&&d<=4?"min":d===5?"dim":"maj",k=pianoLow.length;
+  return{r:f,q:k>=3?"7":k===2?(nat==="maj"?"min":"maj"):nat};
+}
+/* ---------- screen ---------- */
+const COL=["--sec","--maj","--min","--sev"];
+LEFT.forEach((r,y)=>{const d=document.createElement("div");d.className="row";d.style.paddingLeft=y*9+"px";d.style.paddingRight=(3-y)*9+"px";
+  r.forEach(c=>{const b=document.createElement("div");b.className="key";b.style.setProperty("--c",`var(${COL[y]})`);b.innerHTML=`<b></b><small>${lab(c)}</small>`;
+    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(c)};b.onpointerup=b.onpointercancel=()=>release(c);els[c]=b;d.append(b)});$("chords").append(d)});
+RIGHT.forEach((r,y)=>{const d=document.createElement("div");d.className="row";d.style.paddingLeft=y*9+"px";
+  r.forEach(c=>{const b=document.createElement("div");b.className="key";b.innerHTML=`<b></b><small>${lab(c)}</small>`;
+    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(c)};b.onpointerup=b.onpointercancel=()=>release(c);els[c]=b;d.append(b)});
+  for(let i=r.length;i<7;i++){const s=document.createElement("div");s.className="key";s.style.visibility="hidden";d.append(s)}$("tones").append(d)});
+function noteName(i){const t=tones(chord),n=stringNote(i);return nm(t[i%t.length].f)+(Math.floor(n/12)-1)}
+function paint(){
+  for(const c in LM){const {x,y}=LM[c],k=chordFor(x,new Set([y]));els[c].firstChild.textContent=cname(k);
+    const same=pc(k.r)===pc(chord.r)&&k.q===chord.q;els[c].classList.toggle("sel",same||(held.has(c)));els[c].classList.toggle("down",held.has(c))}
+  for(const c in RM){els[c].firstChild.textContent=noteName(idx(c));mark(c)}
+  $("name").textContent=cname(chord);
+  $("sci").replaceChildren(...tones(chord).map((t,i)=>{const [a,b]=RATIO[t.semi],off=t.semi*100-1200*Math.log2(a/b),tr=document.createElement("tr");
+    const cents=Math.abs(off)<.5?"exact":`${Math.abs(off).toFixed(0)} cents ${off>0?"high":"low"}`;
+    for(const s of [nm(t.f),hz(stringNote(i)).toFixed(1)+" Hz",`${a} : ${b}`,cents]){const d=document.createElement("td");d.textContent=s;tr.append(d)}return tr}));
+}
+const cv=$("cv"),cx=cv.getContext("2d");
+const sx=(i,w)=>(i+.5)*w/stringCount();
+function draw(ts){
+  const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;
+  if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+  cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,h);
+  const f0=hz(48+12*S.oct),N=stringCount(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  cx.strokeStyle="#8a5a3a";cx.lineWidth=7;cx.lineCap="round";cx.beginPath();
+  const len=i=>Math.max(38,(h-16)*Math.pow(f0/hz(stringNote(i)),.55));
+  for(let i=0;i<N;i++){const x=sx(i,w),y=8+(h-16)-len(i);i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
+  cx.beginPath();cx.moveTo(sx(0,w),h-5);cx.lineTo(sx(N-1,w),h-5);cx.stroke();
+  for(let i=0;i<N;i++){const a=amp[i]||0,x=sx(i,w),y=8+(h-16)-len(i),b=(calm?0:Math.sin(ts/11+i)*a*7);
+    cx.strokeStyle=a>.04?"#f0b955":i%size()===0?"#e58a5c":"#a3bcbc";cx.lineWidth=Math.max(1.2,3.2-i*.12)+(calm?a*2:0);
+    cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo(x+b*2,(y+h)/2,x,h-6);cx.stroke();amp[i]=a*.965}
+  requestAnimationFrame(draw);
+}
+const ptr=new Map();
+const px=e=>e.clientX-cv.getBoundingClientRect().left;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const x=px(e),w=cv.clientWidth,i=Math.max(0,Math.min(stringCount()-1,Math.floor(x/w*stringCount())));ptr.set(e.pointerId,x);ringOut(hit(i))};
+cv.onpointermove=e=>{if(!ptr.has(e.pointerId))return;const a=ptr.get(e.pointerId),b=px(e),w=cv.clientWidth,hitS=[];ptr.set(e.pointerId,b);
+  for(let i=0;i<stringCount();i++){const x=sx(i,w);if((a<x&&b>=x)||(a>x&&b<=x))hitS.push(i)}if(b<a)hitS.reverse();hitS.forEach(i=>ringOut(hit(i)))};
+cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
+/* controls */
+for(let k=-5;k<=6;k++)$("key").append(new Option(nm(k)+" major / "+nm(k+3)+" minor",k));
+const shown=()=>{$("velV").textContent=S.vel;$("ringV").textContent=(+S.ring).toFixed(1)+" s";$("bpmV").textContent=S.bpm+" BPM"};
+for(const id of ["key","oct","mode","tone","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
+  box?el.checked=S[id]:el.value=S[id];
+  el.addEventListener(el.type==="range"?"input":"change",()=>{const old=S.key;
+    S[id]=box?el.checked:(id==="mode"||id==="tone")?el.value:+el.value;save();shown();
+    if(id==="key"){acc.stop();chord={r:chord.r+S.key-old,q:chord.q};for(const t of [...live.values()])stop(t)}
+    if(id==="mode"||(id==="latch"&&!S.latch))acc.stop();
+    if(id==="snd"&&!S.snd)for(const t of live.values())if(t.end){t.end();t.end=null}
+    paint()});
+}
+document.addEventListener("pointerup",()=>setTimeout(()=>{const a=document.activeElement;if(a&&/^(BUTTON)$|^INPUT$/.test(a.tagName))a.blur()},0));
+$("key").addEventListener("change",e=>e.target.blur());["oct","mode","tone","out","inp"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
+chord={r:S.key,q:"maj"};shown();paint();requestAnimationFrame(draw);
+</script>
+<script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>

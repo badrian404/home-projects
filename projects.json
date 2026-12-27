@@ -18,5 +18,11 @@
     "folder": "oil-boiler",
     "name": "Working oil boiler",
     "description": "A 3D cutaway oil boiler with four heating zones, tankless hot water and two oil tanks. Step through ignition, a shower, heat calls and an oil delivery, watch the flame and every pipe, and see what the controls do when something fails."
+  },
+  {
+    "folder": "music/keyboard-harp",
+    "section": "Music",
+    "name": "Keyboard Harp",
+    "description": "Play music from a computer keyboard: the left hand picks chords and the right hand strums strings that always fit. Shows the frequencies and ratios behind each chord, and sends MIDI to music software."
   }
 ]
