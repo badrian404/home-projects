@@ -30,5 +30,11 @@
     "section": "Music",
     "name": "Loudlight",
     "description": "28 3D visuals that move to your music: a spectrogram waterfall, a stadium light storm, magnetic liquid, a glowing reef, a black hole, fireworks, lasers and more. Use the sound already playing on your computer, a microphone or your own files, and adjust colors, effects, camera and beat response."
+  },
+  {
+    "folder": "music/twinplate",
+    "section": "Music",
+    "name": "Twinplate",
+    "description": "A two-deck DJ mixer for your own songs. It finds the beats, matches the speed and shows both waveforms, with scratching, effects, sound pads, six automatic transitions and recording. A hands-on lesson teaches your first mix."
   }
 ]

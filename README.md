@@ -15,6 +15,7 @@ Models, notes and builds for things around the house. Live at **https://badrian4
 |---|---|
 | [keyboard-harp](music/keyboard-harp/) ([open it](https://badrian404.github.io/home-projects/music/keyboard-harp/)) | Chord harp played from a computer keyboard, with virtual MIDI output and the science behind each chord |
 | [loudlight](music/loudlight/) ([open it](https://badrian404.github.io/home-projects/music/loudlight/)) | 28 adjustable 3D music visuals driven by computer sound, a microphone or music files |
+| [twinplate](music/twinplate/) ([open it](https://badrian404.github.io/home-projects/music/twinplate/)) | Two-deck DJ mixer for your own songs, with beat matching, effects, transitions and a guided lesson |
 
 ## Adding a project
 
