@@ -14,6 +14,7 @@ Models, notes and builds for things around the house. Live at **https://badrian4
 | Project | What it is |
 |---|---|
 | [keyboard-harp](music/keyboard-harp/) ([open it](https://badrian404.github.io/home-projects/music/keyboard-harp/)) | Chord harp played from a computer keyboard, with virtual MIDI output and the science behind each chord |
+| [loudlight](music/loudlight/) ([open it](https://badrian404.github.io/home-projects/music/loudlight/)) | 24 adjustable 3D music visuals driven by computer sound, a microphone or music files |
 
 ## Adding a project
 

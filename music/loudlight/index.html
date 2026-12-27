@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Loudlight: 3D music visualizer</title>
+<meta name="description" content="24 adjustable 3D visuals that move to the music playing on your computer, your microphone or your own files." />
+<meta name="theme-color" content="#05060a" />
+<link rel="icon" href="../../home/icons/music/loudlight.svg" />
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Music visual. Drag to look around, scroll or pinch to zoom."></canvas>
+<div id="title" aria-live="polite"><h2></h2><p></p></div>
+<div id="note" role="status"></div>
+
+<nav id="bar" class="ui" aria-label="Controls">
+  <button id="bSource"><i id="meter"></i><span id="srcName">Choose sound</span></button>
+  <span class="sp"></span>
+  <button id="bPrev" class="ic" aria-label="Previous visual" title="Previous (left arrow)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="bAll" title="All visuals (G)"><span id="visName"></span></button>
+  <button id="bNext" class="ic" aria-label="Next visual" title="Next (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <span class="sp"></span>
+  <button id="bRand" title="Random look (R)">Surprise me</button>
+  <button id="bOpt" title="Options (O)">Options</button>
+  <button id="bFull" class="ic" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+
+<aside id="opts" class="ui panel" aria-label="Options" hidden>
+  <header><div role="tablist" id="tabs"></div><button class="ic x" data-close aria-label="Close options"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div id="pane" role="tabpanel"></div>
+</aside>
+
+<section id="all" class="ui panel" aria-label="All visuals" hidden>
+  <header><h2>Visuals</h2><button class="ic x" data-close aria-label="Close list"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div id="grid"></div>
+</section>
+
+<main id="start" class="ui">
+  <div class="card">
+    <button class="ic x" id="startX" aria-label="Close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h1>Loudlight</h1>
+    <p class="lede">24 3D worlds that move to your music. Where is the sound coming from?</p>
+    <div class="src">
+      <button id="sDevice"><b>Playing on this computer</b><span id="devText">A browser tab, or all sound on a Windows PC. In the window that opens, pick one and turn on its audio switch.</span></button>
+      <button id="sMic"><b>Microphone</b><span>Hears the room: speakers, a phone, an instrument or your voice.</span></button>
+      <button id="sFile"><b>Music files</b><span>Choose songs, or drop them anywhere on this page.</span></button>
+      <button id="sDemo"><b>Demo track</b><span>No music handy? Let the page play its own.</span></button>
+    </div>
+    <label class="row" id="micRow" hidden>Input <select id="micSel"></select></label>
+    <div id="player"></div>
+    <label class="chk"><input type="checkbox" id="calm" /> Calm mode: softer pulses, no flashes or shaking</label>
+    <p class="small">Some visuals flash and move fast. The sound is only used to draw the picture. It is never recorded or sent anywhere.</p>
+    <p class="small"><a href="../../">Home projects</a></p>
+  </div>
+</main>
+<input type="file" id="file" accept="audio/*,video/mp4,.flac,.m4a,.ogg,.opus" multiple hidden />
+<noscript>Loudlight needs JavaScript and WebGL.</noscript>
+<script type="module" src="main.js"></script>
+<script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

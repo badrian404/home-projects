@@ -24,5 +24,11 @@
     "section": "Music",
     "name": "Keyboard Harp",
     "description": "Play music from a computer keyboard: the left hand picks chords and the right hand strums strings that always fit. Shows the frequencies and ratios behind each chord, and sends MIDI to music software."
+  },
+  {
+    "folder": "music/loudlight",
+    "section": "Music",
+    "name": "Loudlight",
+    "description": "24 3D visuals that move to your music: a neon city, a black hole, jellyfish, fireworks, lasers and more. Use the sound already playing on your computer, a microphone or your own files, and adjust colors, effects, camera and beat response."
   }
 ]
