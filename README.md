@@ -1,6 +1,19 @@
-# Home projects
+# Non Games projects
 
-Models, notes and builds for things around the house. Live at **https://badrian404.github.io/home-projects/**.
+Everything I make that is not a game: tools, music makers and working models of machines around the house. Live at **https://badrian404.github.io/home-projects/**.
+
+The address keeps its first name, `home-projects`, so old links still work.
+
+### Tools
+
+| Project | What it is |
+|---|---|
+| [blipscope](tools/blipscope/) ([open it](https://badrian404.github.io/home-projects/tools/blipscope/)) | Live internet latency and packet-loss monitor |
+| [blipscope-drive](tools/blipscope-drive/) ([open it](https://badrian404.github.io/home-projects/tools/blipscope-drive/)) | Scores your internet on every drive and shows the route as a 3D map |
+
+Both moved here from the [blipscope](https://github.com/badrian404/blipscope) repo, which has their earlier history and redirects old links.
+
+### Around the house
 
 | Project | What it is |
 |---|---|
@@ -20,8 +33,8 @@ Models, notes and builds for things around the house. Live at **https://badrian4
 ## Adding a project
 
 1. Copy `template/` to a new folder with a short lowercase name. It already has the [GoatCounter](https://badrian404.goatcounter.com/) visitor counter; keep that tag on every page.
-2. Add an entry to `projects.json`. The front page builds its cards from that file. Music projects go in `music/<name>/`, with `"folder": "music/<name>"` and `"section": "Music"`.
-3. Optional pictures: `home/shots/<folder>.webp` (800x500) and `home/icons/<folder>.svg`.
+2. Add an entry to `projects.json`. The front page is a house built from that file: each `section` is a floor and each project is a room. Tools go in `tools/<name>/` with `"section": "Tools"` (the attic), music in `music/<name>/` with `"section": "Music"`, and an entry without a section goes on the ground floor. A new section name adds a floor. `label` is an optional shorter name for the room.
+3. Pictures: `home/shots/<folder>.webp` (800x500) is the preview and `home/icons/<folder>.svg` the icon. To furnish the room, add a drawing to `home/rooms.js`; without one the room shows the icon.
 4. Add a row to the table above.
 
 A push to `main` updates the site.

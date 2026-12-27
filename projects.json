@@ -1,23 +1,15 @@
 [
   {
-    "folder": "pellet-stove",
-    "name": "Working pellet stove",
-    "description": "A 3D cutaway pellet stove you can step through from cold start to shutdown, with falling pellets, fire, smoke, the controller's steps and live power graphs."
+    "folder": "tools/blipscope",
+    "section": "Tools",
+    "name": "Blipscope",
+    "description": "A live scope for your internet connection. It keeps testing big sites such as Google, Cloudflare and Netflix, plus any address you add, and plots every reply time and lost request."
   },
   {
-    "folder": "snow-blower",
-    "name": "Working snow blower",
-    "description": "A 3D two-stage snow blower you can run through light and heavy snow, a stick stuck in the chute, a broken shear bolt, an oil change and a new spark plug, with a fuel estimate for your driveway."
-  },
-  {
-    "folder": "generator",
-    "name": "Working portable generator",
-    "description": "A 3D cutaway 6,250-watt gas generator you can pull-start, load with appliances and overload, with moving engine parts, fuel, exhaust, current and live volts and power graphs."
-  },
-  {
-    "folder": "oil-boiler",
-    "name": "Working oil boiler",
-    "description": "A 3D cutaway oil boiler with four heating zones, tankless hot water and two oil tanks. Step through ignition, a shower, heat calls and an oil delivery, watch the flame and every pipe, and see what the controls do when something fails."
+    "folder": "tools/blipscope-drive",
+    "section": "Tools",
+    "name": "Blipscope Drive",
+    "description": "Keep it open while you drive. It tests your internet the whole way, scores the trip from 1 to 100 and turns your route into a glowing 3D map you can rewind."
   },
   {
     "folder": "music/keyboard-harp",
@@ -36,5 +28,33 @@
     "section": "Music",
     "name": "Twinplate",
     "description": "A two-deck DJ mixer for your own songs. It finds the beats, matches the speed and shows both waveforms, with scratching, effects, sound pads, six automatic transitions and recording. A hands-on lesson teaches your first mix."
+  },
+  {
+    "folder": "pellet-stove",
+    "section": "Around the house",
+    "name": "Working pellet stove",
+    "label": "Pellet stove",
+    "description": "A 3D cutaway pellet stove you can step through from cold start to shutdown, with falling pellets, fire, smoke, the controller's steps and live power graphs."
+  },
+  {
+    "folder": "snow-blower",
+    "section": "Around the house",
+    "name": "Working snow blower",
+    "label": "Snow blower",
+    "description": "A 3D two-stage snow blower you can run through light and heavy snow, a stick stuck in the chute, a broken shear bolt, an oil change and a new spark plug, with a fuel estimate for your driveway."
+  },
+  {
+    "folder": "generator",
+    "section": "Around the house",
+    "name": "Working portable generator",
+    "label": "Generator",
+    "description": "A 3D cutaway 6,250-watt gas generator you can pull-start, load with appliances and overload, with moving engine parts, fuel, exhaust, current and live volts and power graphs."
+  },
+  {
+    "folder": "oil-boiler",
+    "section": "Around the house",
+    "name": "Working oil boiler",
+    "label": "Oil boiler",
+    "description": "A 3D cutaway oil boiler with four heating zones, tankless hot water and two oil tanks. Step through ignition, a shower, heat calls and an oil delivery, watch the flame and every pipe, and see what the controls do when something fails."
   }
 ]
