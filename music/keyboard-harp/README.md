@@ -9,11 +9,18 @@ Live at https://badrian404.github.io/home-projects/music/keyboard-harp/
 - Left hand (`1`-`5` down to `Z`-`B`): chords. Two keys in one column give sus4, major 7 or minor 7; all three letter rows give diminished.
 - Right hand (`6`-`=` down to `N`-`/`): strings, tuned to the chord. Slide along a row to strum.
 - Arrow keys change key and octave. Space silences the strings.
-- A piano-style MIDI keyboard also works: below middle C picks chords, above it strums.
 
-## MIDI
+## MIDI in
+
+Play from a MIDI keyboard, or from another program through a virtual port. Low keys pick chords (one finger, or real chords in any inversion) and high keys strum. Velocity and the sustain pedal work, and the split point can be moved.
+
+## MIDI out
 
 Use Chrome or Edge. Choose a virtual port such as Windows' Default App Loopback, or one made with loopMIDI. Harp is channel 1, chords 2, bass 3. The page has setup steps.
+
+## How it works
+
+The page has an animated flow diagram that follows a note from your hands to the speaker. It runs as a six-step tour, and shows your own notes when you play.
 
 ## Files
 

@@ -43,9 +43,22 @@ td,th{padding:3px 18px 3px 0;text-align:left;font-weight:400}th{color:var(--mute
 .set label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:14px}
 .set label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
 input[type=range]{accent-color:var(--brass);width:100%;height:30px}input[type=checkbox]{accent-color:var(--brass);width:18px;height:18px}
+.port{display:flex;align-items:center;gap:8px;color:var(--mute)}.port select{max-width:230px}[hidden]{display:none!important}
+#led{width:10px;height:10px;border-radius:50%;background:var(--line)}#led.on{background:var(--brass)}
 #mon{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--mute);min-height:20px;margin:14px 0}
 details{border-top:1px solid var(--line);padding:12px 0;max-width:78ch}summary{cursor:pointer;font-weight:650}
 li{margin:5px 0}
+.flow{border-top:1px solid var(--line);padding:16px 0 20px;margin-top:4px}
+.flow header{margin-bottom:6px}.flow h2{margin:0;font-size:19px}
+.fscroll{overflow-x:auto}#flow{display:block;width:100%;min-width:860px;height:auto}
+#flow rect{fill:var(--panel);stroke:var(--line);stroke-width:2;transition:stroke .2s}
+#flow g.on rect{stroke:var(--brass)}
+#flow .t{fill:var(--ink);font-size:17px;font-weight:650}#flow .s{fill:var(--mute);font-size:14px}#flow .v{fill:var(--brass);font-size:14px;font-weight:600}
+#flow path{fill:none;stroke:var(--line);stroke-width:3;transition:stroke .2s}#flow path.on{stroke:var(--brass)}
+#flow circle{fill:var(--brass)}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.steps button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#241a06}
+#stepText{max-width:78ch;min-height:92px;margin:0}
 @media(max-width:860px){.inst{grid-template-columns:minmax(0,1fr)}.side{padding:10px}.key small{font-size:11px}#name{font-size:42px}}
 </style>
 </head>
@@ -53,7 +66,8 @@ li{margin:5px 0}
 <header>
 <h1>Keyboard Harp</h1><span class="sp"></span>
 <span id="status" role="status">MIDI not connected</span>
-<select id="out" aria-label="MIDI output" hidden></select>
+<label class="port" id="inL" hidden><i id="led"></i>MIDI in <select id="inp"></select></label>
+<label class="port" id="outL" hidden>MIDI out <select id="out"></select></label>
 <button id="test" hidden>Send test note</button>
 <button id="connect" class="primary">Connect MIDI</button>
 <button id="panic">Stop all notes</button>
@@ -79,15 +93,20 @@ li{margin:5px 0}
 <label><span>Strum loudness <span id="velV"></span></span><input id="vel" type="range" min="20" max="127"></label>
 <label><span>String ring <span id="ringV"></span></span><input id="ring" type="range" min="0" max="5" step="0.1"></label>
 <label><span>Arpeggio speed <span id="bpmV"></span></span><input id="bpm" type="range" min="50" max="200"></label>
-<label>Piano-style MIDI keyboard<select id="inp"><option value="">Not used</option></select></label>
+<label>MIDI in plays<select id="inMode"><option value="one">One-finger chords, strings</option><option value="full">Full chords, strings</option><option value="all">Full chords, every key</option></select></label>
+<label>Strings start at<select id="split"></select></label>
 <label class="chk"><input id="latch" type="checkbox">Keep chord playing after release</label>
 <label class="chk"><input id="snd" type="checkbox">Built-in sound</label>
 </div>
 <div id="mon" aria-label="Last MIDI message"></div>
 
+<section class="flow"><header><h2>How it works</h2><span class="sp"></span><button id="fplay">Pause</button></header>
+<div class="fscroll"><svg id="flow" viewBox="0 0 1160 306" role="img" aria-label="Signal flow: the left hand picks a chord, which tunes the strings. The right hand strums them. The note engine sends each note to the built-in sound and through a virtual MIDI port to a music program."></svg></div>
+<div class="steps" id="steps"></div><p id="stepText"></p></section>
+
 <details open><summary>Set up virtual MIDI on Windows</summary><ol>
 <li>You need one virtual port, which is a cable between two programs. Press Connect MIDI and look in the list for one with “loop” in its name.</li>
-<li>If the list shows <b>Default App Loopback (A)</b>, choose it here and choose <b>(B)</b> as the input in your music program.</li>
+<li>If the list shows <b>Default App Loopback (A)</b>, choose it under MIDI out, and choose <b>(B)</b> as the input in your music program.</li>
 <li>If there is none, install Microsoft’s Windows MIDI Services tools (aka.ms/midireleases) or loopMIDI, create a port, then reopen this page. With loopMIDI both programs use the same port name.</li>
 <li>In the music program, turn on that input for a track. Channel 1 is the harp, 2 is the chord, 3 is the bass.</li>
 <li>Turn off Built-in sound so you don’t hear everything twice.</li>
@@ -98,10 +117,14 @@ li{margin:5px 0}
 <li>Top + middle: sus4. Top + bottom: major 7. Middle + bottom: minor 7. All three: diminished, on the minor key’s root.</li>
 <li>The strings stay tuned to the last chord, so you can let go. Space silences the strings.</li>
 </ul></details>
-<details><summary>Using a piano-style MIDI keyboard</summary><ul>
-<li>Plug it in, connect MIDI, and pick it under Piano-style MIDI keyboard.</li>
-<li>Below middle C: one key gives the chord that fits the key you chose. Hold a second key above it to swap major and minor, or two more for a seventh.</li>
-<li>Middle C and up: white keys are the strings. Slide along them to strum. A black key plays the same string as the white key to its left.</li>
+<details><summary>Playing from a MIDI keyboard or another program</summary><ul>
+<li>Press Connect MIDI. A single keyboard is picked for you; otherwise choose it under MIDI in. Notes from another program can come in through a virtual port.</li>
+<li><b>One-finger chords:</b> below the split, one key gives the chord that fits your key. Add a second key above it to swap major and minor, or two more for a seventh.</li>
+<li><b>Full chords:</b> play the real chord, in any inversion, and the harp names it and tunes the strings to it.</li>
+<li>From the split up, white keys are the strings. Slide along them to strum. A black key plays the same string as the white key to its left.</li>
+<li><b>Full chords, every key:</b> the whole keyboard sets the chord, and you strum with the computer keyboard or mouse.</li>
+<li>The harp follows how hard you play. The sustain pedal lets the strings ring, and the pitch and modulation wheels are passed on to MIDI out.</li>
+<li>MIDI in and out can’t use the same loopback, because the harp would hear itself.</li>
 </ul></details>
 <p><a href="../../" style="color:var(--brass)">Home projects</a></p>
 </main>
@@ -109,15 +132,15 @@ li{margin:5px 0}
 "use strict";
 const $=id=>document.getElementById(id);
 /* ---------- settings ---------- */
-const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,outName:""};
+const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,outName:"",inName:null,inMode:"one",split:60};
 try{Object.assign(S,JSON.parse(localStorage.getItem("kbharp")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("kbharp",JSON.stringify(S))}catch(e){}};
 /* ---------- theory: notes are positions on the line of fifths, C = 0 ---------- */
 const mod=(a,b)=>((a%b)+b)%b;
 const pc=f=>mod(f*7,12);
 const nm=f=>{const i=f+1,a=Math.floor(i/7);return "FCGDAEB"[mod(i,7)]+(a>0?"♯".repeat(a):"♭".repeat(-a))};
-const Q={maj:{s:"",t:[0,4,1]},min:{s:"m",t:[0,-3,1]},7:{s:"7",t:[0,4,1,-2]},maj7:{s:"maj7",t:[0,4,1,5]},m7:{s:"m7",t:[0,-3,1,-2]},sus4:{s:"sus4",t:[0,-1,1]},dim:{s:"dim",t:[0,-3,-6]}};
-const RATIO={0:[1,1],3:[6,5],4:[5,4],5:[4,3],6:[7,5],7:[3,2],10:[9,5],11:[15,8]};
+const Q={maj:{s:"",t:[0,4,1]},min:{s:"m",t:[0,-3,1]},7:{s:"7",t:[0,4,1,-2]},maj7:{s:"maj7",t:[0,4,1,5]},m7:{s:"m7",t:[0,-3,1,-2]},sus4:{s:"sus4",t:[0,-1,1]},dim:{s:"dim",t:[0,-3,-6]},aug:{s:"aug",t:[0,4,8]},sus2:{s:"sus2",t:[0,2,1]},m7b5:{s:"m7♭5",t:[0,-3,-6,-2]},dim7:{s:"dim7",t:[0,-3,-6,-9]}};
+const RATIO={0:[1,1],2:[9,8],8:[25,16],9:[5,3],3:[6,5],4:[5,4],5:[4,3],6:[7,5],7:[3,2],10:[9,5],11:[15,8]};
 const LEFT=[["Digit1","Digit2","Digit3","Digit4","Digit5"],["KeyQ","KeyW","KeyE","KeyR","KeyT"],["KeyA","KeyS","KeyD","KeyF","KeyG"],["KeyZ","KeyX","KeyC","KeyV","KeyB"]];
 const RIGHT=[["Digit6","Digit7","Digit8","Digit9","Digit0","Minus","Equal"],["KeyY","KeyU","KeyI","KeyO","KeyP","BracketLeft","BracketRight"],["KeyH","KeyJ","KeyK","KeyL","Semicolon","Quote"],["KeyN","KeyM","Comma","Period","Slash"]];
 const LAB={Minus:"-",Equal:"=",BracketLeft:"[",BracketRight:"]",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/"};
@@ -169,23 +192,25 @@ function voice(part,n,v){
 /* ---------- note engine: every note goes to MIDI and to the built-in sound ---------- */
 const CH={harp:0,chord:1,bass:2},live=new Map();
 let midi=null,out=null;
-function send(st,ch,a,b){if(out)try{out.send([st|ch,a,b])}catch(e){status("That MIDI port stopped responding. Choose another.","bad")}}
+const sent=new Map();
+function send(st,ch,a,b){sent.set((st|ch)+","+a,performance.now());if(out)try{out.send([st|ch,a,b])}catch(e){status("That MIDI port stopped responding. Choose another.","bad")}}
 function play(part,n,v){
   const k=part+n,old=live.get(k);if(old)stop(old);
   const t={k,part,n,end:voice(part,n,v)};live.set(k,t);send(0x90,CH[part],n,v);
+  flowLive(part,n,v);
   $("mon").textContent=`${out?"Sent":"Would send"}: channel ${CH[part]+1}, note ${n}, velocity ${v}`;
   return t;
 }
 function stop(t){if(!t||live.get(t.k)!==t)return;live.delete(t.k);send(0x80,CH[t.part],t.n,0);if(t.end)t.end()}
 function panic(){
-  acc.stop();timers.forEach(clearTimeout);timers.clear();held.clear();strHeld.clear();pianoLow.length=0;
+  acc.stop();timers.forEach(clearTimeout);timers.clear();held.clear();strHeld.clear();pianoLow.length=0;pedal=false;pedalled.clear();
   [...live.values()].forEach(stop);for(const c of [0,1,2]){send(0xB0,c,64,0);send(0xB0,c,123,0)}paint();
 }
 const timers=new Set();
 const later=(f,ms)=>{const id=setTimeout(()=>{timers.delete(id);f()},ms);timers.add(id)};
 /* ---------- chord accompaniment ---------- */
 const acc={toks:[],arp:0,
-  start(){this.stop();const v=Math.round(S.vel*.75),bass=36+pc(chord.r);
+  start(vel=S.vel){this.stop();const v=Math.max(1,Math.round(vel*.75)),bass=36+pc(chord.r);
     if(S.mode==="none")return;
     if(S.mode==="arp"){
       const t=tones(chord),seq=[...t.map(x=>x.semi),12,...t.slice(1).reverse().map(x=>x.semi)];let i=0,next=performance.now();
@@ -197,10 +222,10 @@ const acc={toks:[],arp:0,
     if(S.mode==="full")for(const x of tones(chord))this.toks.push(play("chord",55+mod(pc(x.f)-7,12),v));
   },
   stop(){clearTimeout(this.arp);this.toks.forEach(stop);this.toks=[]}};
-function setChord(c){
+function setChord(c,vel){
   chord=c;const keep=new Set(tones(c).map(x=>pc(x.f)));
   for(const t of [...live.values()])if(t.part==="harp"&&!keep.has(t.n%12))stop(t);
-  acc.start();paint();
+  acc.start(vel);paint();
 }
 /* ---------- strings ---------- */
 const amp=[],strHeld=new Map();
@@ -211,7 +236,9 @@ function strumOn(id,i){
   else toks.push(hit(i));
 }
 const ringOut=t=>later(()=>stop(t),S.ring*1000);
-function strumOff(id){const t=strHeld.get(id);if(!t)return;strHeld.delete(id);t.forEach(ringOut)}
+let pedal=false;const pedalled=new Set();
+function strumOff(id){const t=strHeld.get(id);if(!t)return;strHeld.delete(id);if(pedal)t.forEach(x=>pedalled.add(x));else t.forEach(ringOut)}
+function setPedal(on){pedal=on;if(!on){pedalled.forEach(ringOut);pedalled.clear()}}
 /* ---------- computer keyboard ---------- */
 const LM={},RM={};
 LEFT.forEach((r,y)=>r.forEach((c,x)=>LM[c]={x,y}));
@@ -247,40 +274,115 @@ async function connect(){
   try{midi=await navigator.requestMIDIAccess()}catch(e){status("MIDI was blocked. Allow it in the address bar's site settings, then try again.","bad");return}
   midi.onstatechange=ports;ports();
 }
+let shownPorts="";
+const base=n=>n.replace(/\s*\(?\b[AB]\)?$/,"").toLowerCase();
+const clash=(i,o)=>i&&o&&(i.name===o.name||(/loop/i.test(i.name)&&base(i.name)===base(o.name)));
 function ports(){
-  const outs=[...midi.outputs.values()].filter(p=>p.state!=="disconnected"),ins=[...midi.inputs.values()].filter(p=>p.state!=="disconnected"&&!/loop/i.test(p.name));
-  const fill=(sel,list,none,cur)=>{sel.replaceChildren(new Option(none,""),...list.map(p=>new Option(p.name,p.id)));sel.value=list.some(p=>p.id===cur)?cur:""};
-  const pick=outs.find(p=>out&&p.id===out.id)||outs.find(p=>p.name===S.outName)||outs.find(p=>/loop|virtual/i.test(p.name));
-  fill($("out"),outs,"Choose a MIDI output",pick&&pick.id);fill($("inp"),ins,"Not used",$("inp").value);
-  $("out").hidden=!outs.length;$("connect").hidden=outs.length>0;setOut(pick||null);
-  if(!outs.length)status("No MIDI ports found. See the setup steps below.","bad");
+  const on=m=>[...m.values()].filter(p=>p.state!=="disconnected"),outs=on(midi.outputs),ins=on(midi.inputs);
+  const sig=JSON.stringify([ins,outs].map(l=>l.map(p=>[p.id,p.name])));if(sig===shownPorts)return;shownPorts=sig;
+  const fill=(sel,list,none)=>sel.replaceChildren(new Option(none,""),...list.map(p=>new Option(p.name,p.id)));
+  fill($("out"),outs,"None");fill($("inp"),ins,"None");
+  const o=outs.find(p=>out&&p.id===out.id)||outs.find(p=>p.name===S.outName)||outs.find(p=>/loop|virtual/i.test(p.name));
+  setOut(o||null);
+  const real=ins.filter(p=>!/loop|virtual/i.test(p.name));
+  setIn(ins.find(p=>inPort&&p.id===inPort.id)||ins.find(p=>p.name===S.inName)||(S.inName===null&&real.length===1?real[0]:null));
+  const any=ins.length+outs.length>0;$("inL").hidden=!ins.length;$("outL").hidden=!outs.length;$("connect").hidden=any;
+  if(!any)status("No MIDI ports found. See the setup steps below.","bad");
 }
+const okStatus=()=>{flowText();status(out||inPort?"MIDI connected":"Choose a MIDI port",out||inPort?"ok":"")};
+const CLASH="MIDI in and out can't share a loopback. Pick a different one.";
 function setOut(p){
-  if(out&&p!==out)panic();out=p;$("test").hidden=!p;
-  if(p){S.outName=p.name;save();status("Sending MIDI to","ok")}else status("Choose where to send MIDI");
+  if(out&&p!==out)panic();out=p;$("out").value=p?p.id:"";$("test").hidden=!p;okStatus();
+  if(clash(inPort,out)){setIn(null);status(CLASH,"bad")}
+}
+function setIn(p){
+  if(p&&clash(p,out)){setIn(null);status(CLASH,"bad");return}
+  if(p!==inPort){if(inPort)inPort.onmidimessage=null;dropPiano();inPort=p;if(p)p.onmidimessage=pianoMsg}
+  $("inp").value=p?p.id:"";okStatus();
 }
 $("connect").onclick=connect;
-$("out").onchange=e=>setOut(midi.outputs.get(e.target.value)||null);
+$("out").onchange=e=>{const p=midi.outputs.get(e.target.value)||null;S.outName=p?p.name:"";save();setOut(p)};
+$("inp").onchange=e=>{const p=midi.inputs.get(e.target.value)||null;setIn(p);if(inPort===p){S.inName=p?p.name:"";save()}};
 $("test").onclick=()=>{const t=play("harp",60,100);later(()=>stop(t),600)};
 $("panic").onclick=panic;
 if(navigator.permissions)navigator.permissions.query({name:"midi"}).then(p=>{if(p.state==="granted")connect()}).catch(()=>{});
-/* piano-style keyboard in */
-const pianoLow=[];let inPort=null;const WHITE=[0,0,1,1,2,3,3,4,4,5,5,6];
-$("inp").onchange=e=>{if(inPort)inPort.onmidimessage=null;[...strHeld.keys()].forEach(k=>String(k).startsWith("p")&&strumOff(k));
-  pianoLow.length=0;inPort=midi&&midi.inputs.get(e.target.value)||null;if(inPort)inPort.onmidimessage=pianoMsg};
+/* MIDI in */
+const pianoLow=[];let inPort=null,ledT=0,chordT=0;const WHITE=[0,0,1,1,2,3,3,4,4,5,5,6];
+const white=n=>Math.floor(n/12)*7+WHITE[n%12];
+function dropPiano(){clearTimeout(chordT);setPedal(false);[...strHeld.keys()].forEach(k=>String(k).startsWith("p")&&strumOff(k));if(pianoLow.length){pianoLow.length=0;if(!S.latch)acc.stop()}}
 function pianoMsg(e){
-  const [s,n,v]=e.data,on=(s&0xF0)===0x90&&v>0,off=(s&0xF0)===0x80||((s&0xF0)===0x90&&!v);if(!on&&!off)return;
-  if(n<60){
-    if(on){if(!pianoLow.includes(n))pianoLow.push(n);pianoLow.sort((a,b)=>a-b);setChord(pianoChord())}
-    else{const i=pianoLow.indexOf(n);if(i>=0)pianoLow.splice(i,1);if(!pianoLow.length&&!S.latch)acc.stop()}
-  }else if(on){const i=(Math.floor(n/12)-5)*7+WHITE[n%12];strumOff("p"+n);if(i<stringCount()+7)strHeld.set("p"+n,[hit(i,v)])}
-  else strumOff("p"+n);
+  const [s,n,v]=e.data,k=s&0xF0;if(s>=0xF0)return;
+  if(k===0x90&&v>0&&/loop|virtual/i.test(inPort.name)&&performance.now()-(sent.get(s+","+n)??-1e9)<30)return; // our own note coming back
+  $("led").classList.add("on");clearTimeout(ledT);ledT=setTimeout(()=>$("led").classList.remove("on"),120);
+  if(k===0xE0||(k===0xB0&&n===1)){send(k,CH.harp,n,v);return}
+  if(k===0xB0){if(n===64)setPedal(v>=64);else if(n===120||n===123)dropPiano();return}
+  const on=k===0x90&&v>0;if(!on&&k!==0x80&&k!==0x90)return;
+  if(on)$("mon").textContent=`Received: channel ${(s&15)+1}, note ${n}, velocity ${v}`;
+  if(on&&(S.inMode==="all"||n<S.split)){
+    if(!pianoLow.includes(n))pianoLow.push(n);pianoLow.sort((a,b)=>a-b);
+    if(S.inMode==="one")setChord(pianoChord(),v);
+    else{clearTimeout(chordT);chordT=setTimeout(()=>{const c=nameChord(pianoLow);if(c)setChord(c,v)},25)} // wait for the whole hand to land
+  }else if(on){const i=white(n)-white(S.split);strumOff("p"+n);if(i<stringCount()+7&&stringNote(i)<127)strHeld.set("p"+n,[hit(i,v)])}
+  else{strumOff("p"+n);const i=pianoLow.indexOf(n);if(i>=0){pianoLow.splice(i,1);if(!pianoLow.length&&!S.latch)acc.stop()}}
+}
+const spell=p=>{let f=S.key-5;while(pc(f)!==p)f++;return f};
+function nameChord(notes){ // exact match first, bass note as root if possible; else the largest chord inside
+  const set=new Set(notes.map(n=>n%12));if(set.size<3)return null;
+  const roots=[...new Set(notes.map(n=>n%12))];let best=null,score=0;
+  roots.forEach((r,i)=>{for(const q in Q){const t=Q[q].t;if(!t.every(x=>set.has((r+pc(x))%12)))continue;
+    const sc=(t.length===set.size?100:0)+t.length*10+(i===0?5:0);if(sc>score){score=sc;best={r:spell(r),q}}}});
+  return best;
 }
 function pianoChord(){
-  let f=S.key-5;while(pc(f)!==pianoLow[0]%12)f++;
+  const f=spell(pianoLow[0]%12);
   const d=f-S.key,nat=d>=2&&d<=4?"min":d===5?"dim":"maj",k=pianoLow.length;
   return{r:f,q:k>=3?"7":k===2?(nat==="maj"?"min":"maj"):nat};
 }
+/* ---------- flow diagram: a guided loop, and live pulses while you play ---------- */
+const FN={left:[5,20,"Left hand","Keys 1–5 down to Z–B,","or low MIDI notes"],right:[5,190,"Right hand","Keys 6–= down to N–/,","mouse, or high notes"],
+  chord:[247,20,"Chord picker","Notes that fit together",""],str:[247,190,"Harp strings","Tuned to the chord",""],
+  eng:[489,105,"Note engine","Starts and stops notes",""],snd:[731,20,"Built-in sound","A plucked string,","worked out in the page"],
+  port:[731,190,"Virtual MIDI port","A cable in software",""],prog:[973,190,"Music program","Plays the notes with","any instrument you like"]};
+const FE={lc:"M187 68H245",cs:"M338 116V188",rs:"M187 238H245",ce:"M429 68C465 68 450 135 487 135",se:"M429 238C465 238 450 171 487 171",es:"M671 135C708 135 693 68 729 68",ep:"M671 171C708 171 693 238 729 238",pp:"M913 238H971"};
+const STEPS=[["Pick a chord",["left","chord"],["lc"],"Your left hand chooses the harmony. Press E, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6."],
+ ["Strings retune",["chord","str"],["cs"],"The chord resets every string at once. For C major they become C, E, G, then C, E, G again an octave higher, where each frequency doubles. There is no string for a wrong note."],
+ ["Strum",["right","str"],["rs"],"Your right hand plays the strings. With C major, N is the lowest string, C3, which vibrates about 131 times a second. Slide along the row and the notes run upward like a real harp."],
+ ["Make a message",["str","chord","eng"],["se","ce"],"Each note becomes a MIDI message of three numbers. 144, 48, 96 means: start a note on channel 1, make it note 48 (C3), at loudness 96 out of 127. When the note ends, a message starting with 128 stops it. The message holds instructions, not sound."],
+ ["Cross the port",["eng","port","prog"],["ep","pp"],"The virtual port carries messages from this page to another program, as a cable would from a real keyboard. Harp, chords and bass use channels 1, 2 and 3, so each can have its own instrument."],
+ ["Hear it",["eng","snd","prog"],["es","ep","pp"],"The built-in sound starts with a short burst of noise and repeats it, smoothing it a little each time, much as a plucked string settles. A music program uses its own instruments, from piano to full orchestra."]];
+const NS="http://www.w3.org/2000/svg",fl=$("flow"),fN={},fE={},dots=[];
+const sv=(t,a,p,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;p.append(e);return e};
+{const m=sv("marker",{id:"ah",viewBox:"0 0 8 8",refX:6,refY:4,markerWidth:4.5,markerHeight:4.5,orient:"auto"},sv("defs",{},fl));sv("polygon",{points:"0,0 8,4 0,8",fill:"#a3bcbc"},m)}
+for(const k in FE)fE[k]=sv("path",{d:FE[k],"marker-end":"url(#ah)"},fl);
+sv("text",{x:348,y:157,class:"s"},fl,"tunes");
+for(const k in FN){const [x,y,t,a,b]=FN[k],g=sv("g",{},fl);sv("rect",{x,y,width:182,height:96,rx:10},g);
+  sv("text",{x:x+12,y:y+29,class:"t"},g,t);sv("text",{x:x+12,y:y+54,class:"s"},g,a);fN[k]={g,v:sv("text",{x:x+12,y:y+76,class:b?"s":"v"},g,b)}}
+const still=matchMedia("(prefers-reduced-motion: reduce)");
+let fStep=0,fRun=!still.matches,fNext=0,fSeen=false,fLive=0,fDot=0;
+function flowText(n,v){fN.chord.v.textContent=cname(chord)+" = "+tones(chord).map(t=>nm(t.f)).join(" ");
+  fN.port.v.textContent=out?(out.name.length>20?out.name.slice(0,19)+"…":out.name):"Not connected";
+  if(n!==undefined)fN.eng.v.textContent=`Note ${n}, loudness ${v}`}
+const dot=(k,delay=0)=>{if(!still.matches&&dots.length<60)dots.push({p:fE[k],len:fE[k].getTotalLength(),t:performance.now()+delay,c:null})};
+function showStep(i){fStep=i;fNext=performance.now()+7000;fDot=0;const s=STEPS[i];
+  for(const k in fN)fN[k].g.classList.toggle("on",s[1].includes(k));for(const k in fE)fE[k].classList.toggle("on",s[2].includes(k));
+  [...$("steps").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));$("stepText").textContent=s[3]}
+function flowLive(part,n,v){ // follow the real note through the diagram
+  fLive=performance.now();flowText(n,v);if(!fSeen)return;
+  if(part==="harp"){fN.str.v.textContent=`${nm(spell(n%12))}${Math.floor(n/12)-1}, ${hz(n).toFixed(1)} Hz`;dot("rs");dot("se",300)}
+  else if(part==="chord"){dot("lc");dot("cs",300);dot("ce",300)}else return;
+  if(S.snd)dot("es",600);if(out){dot("ep",600);dot("pp",900)}
+}
+function flowTick(ts){
+  if(!fSeen)return;const now=performance.now();
+  if(fRun&&now-fLive>4000){if(now>fNext)showStep((fStep+1)%STEPS.length);
+    if(now>fDot){fDot=now+900;STEPS[fStep][2].forEach(k=>dot(k,k==="pp"?300:0))}}
+  for(let i=dots.length;i--;){const d=dots[i],u=(now-d.t)/300;if(u<0)continue;if(u>=1){if(d.c)d.c.remove();dots.splice(i,1);continue}
+    if(!d.c)d.c=sv("circle",{r:6},fl);const q=d.p.getPointAtLength(u*d.len);d.c.setAttribute("cx",q.x);d.c.setAttribute("cy",q.y)}
+}
+STEPS.forEach((s,i)=>{const b=document.createElement("button");b.textContent=`${i+1}. ${s[0]}`;b.onclick=()=>{showStep(i);setRun(false);STEPS[i][2].forEach(k=>dot(k))};$("steps").append(b)});
+function setRun(r){fRun=r;fNext=performance.now()+7000;$("fplay").textContent=r?"Pause":"Play"}
+$("fplay").onclick=()=>setRun(!fRun);setRun(fRun);showStep(0);
+new IntersectionObserver(e=>{fSeen=e[0].isIntersecting;fNext=performance.now()+7000;if(!fSeen)dots.splice(0).forEach(d=>d.c&&d.c.remove())}).observe(fl);
 /* ---------- screen ---------- */
 const COL=["--sec","--maj","--min","--sev"];
 LEFT.forEach((r,y)=>{const d=document.createElement("div");d.className="row";d.style.paddingLeft=y*9+"px";d.style.paddingRight=(3-y)*9+"px";
@@ -295,14 +397,14 @@ function paint(){
   for(const c in LM){const {x,y}=LM[c],k=chordFor(x,new Set([y]));els[c].firstChild.textContent=cname(k);
     const same=pc(k.r)===pc(chord.r)&&k.q===chord.q;els[c].classList.toggle("sel",same||(held.has(c)));els[c].classList.toggle("down",held.has(c))}
   for(const c in RM){els[c].firstChild.textContent=noteName(idx(c));mark(c)}
-  $("name").textContent=cname(chord);
+  $("name").textContent=cname(chord);flowText();
   $("sci").replaceChildren(...tones(chord).map((t,i)=>{const [a,b]=RATIO[t.semi],off=t.semi*100-1200*Math.log2(a/b),tr=document.createElement("tr");
     const cents=Math.abs(off)<.5?"exact":`${Math.abs(off).toFixed(0)} cents ${off>0?"high":"low"}`;
     for(const s of [nm(t.f),hz(stringNote(i)).toFixed(1)+" Hz",`${a} : ${b}`,cents]){const d=document.createElement("td");d.textContent=s;tr.append(d)}return tr}));
 }
 const cv=$("cv"),cx=cv.getContext("2d");
 const sx=(i,w)=>(i+.5)*w/stringCount();
-function draw(ts){
+function draw(ts){flowTick(ts);
   const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
   cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,h);
@@ -325,17 +427,19 @@ cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
 /* controls */
 for(let k=-5;k<=6;k++)$("key").append(new Option(nm(k)+" major / "+nm(k+3)+" minor",k));
 const shown=()=>{$("velV").textContent=S.vel;$("ringV").textContent=(+S.ring).toFixed(1)+" s";$("bpmV").textContent=S.bpm+" BPM"};
-for(const id of ["key","oct","mode","tone","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
+for(const n of [36,48,60,72,84])$("split").append(new Option("C"+(n/12-1)+(n===60?" (middle C)":""),n));
+for(const id of ["key","oct","mode","tone","inMode","split","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
   box?el.checked=S[id]:el.value=S[id];
   el.addEventListener(el.type==="range"?"input":"change",()=>{const old=S.key;
-    S[id]=box?el.checked:(id==="mode"||id==="tone")?el.value:+el.value;save();shown();
+    S[id]=box?el.checked:(id==="mode"||id==="tone"||id==="inMode")?el.value:+el.value;save();shown();
     if(id==="key"){acc.stop();chord={r:chord.r+S.key-old,q:chord.q};for(const t of [...live.values()])stop(t)}
+    if(id==="inMode"||id==="split")dropPiano();
     if(id==="mode"||(id==="latch"&&!S.latch))acc.stop();
     if(id==="snd"&&!S.snd)for(const t of live.values())if(t.end){t.end();t.end=null}
     paint()});
 }
 document.addEventListener("pointerup",()=>setTimeout(()=>{const a=document.activeElement;if(a&&/^(BUTTON)$|^INPUT$/.test(a.tagName))a.blur()},0));
-$("key").addEventListener("change",e=>e.target.blur());["oct","mode","tone","out","inp"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
+$("key").addEventListener("change",e=>e.target.blur());["oct","mode","tone","out","inp","inMode","split"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
 chord={r:S.key,q:"maj"};shown();paint();requestAnimationFrame(draw);
 </script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
