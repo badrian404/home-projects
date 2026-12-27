@@ -6,7 +6,7 @@ Live at https://badrian404.github.io/home-projects/music/keyboard-harp/
 
 ## Play
 
-- Left hand (`1`-`5` down to `Z`-`B`): chords. Two keys in one column give sus4, major 7 or minor 7; all three letter rows give diminished.
+- Left hand (`1`-`5` down to `Z`-`B`): chords. Two keys in one column give sus4, major 7 or minor 7; the top three rows together give diminished. Rows from the top are major, minor, seventh and second seventh, in the same order as the NeoHarp.
 - Right hand (`6`-`=` down to `N`-`/`): strings, tuned to the chord. Slide along a row to strum.
 - Arrow keys change key and octave. Space silences the strings.
 

@@ -115,8 +115,8 @@ li{margin:5px 0}
 <li>Keep this window in front while you play. Windows only sends typing to the front window.</li>
 </ol></details>
 <details><summary>Chord combinations</summary><ul>
-<li>Top letter row: major. Middle row: the related minor. Bottom row: seventh. Number row: the seventh that leads into other minors.</li>
-<li>Top + middle: sus4. Top + bottom: major 7. Middle + bottom: minor 7. All three: diminished, on the minor key’s root.</li>
+<li>Number row: major. Second row: the related minor. Third row: seventh. Bottom row: the seventh that leads into the minor chord one column to the left.</li>
+<li>Rows 1 + 2: sus4. Rows 1 + 3: major 7. Rows 2 + 3: minor 7. Rows 1 + 2 + 3: diminished, on the minor chord’s root.</li>
 <li>The strings stay tuned to the last chord, so you can let go. Space silences the strings.</li>
 </ul></details>
 <details><summary>Playing from a MIDI keyboard or another program</summary><ul>
@@ -156,7 +156,7 @@ const PL={
 "Chord picker":"Wybór akordu","Notes that fit together":"Nuty, które pasują","Harp strings":"Struny harfy","Tuned to the chord":"Nastrojone do akordu","Note engine":"Sterownik nut","Starts and stops notes":"Zaczyna i kończy nuty",
 "A plucked string,":"Szarpnięta struna,","worked out in the page":"obliczana na stronie","Virtual MIDI port":"Wirtualny port MIDI","A cable in software":"Kabel w programie","Music program":"Program muzyczny","Plays the notes with":"Gra te nuty dowolnym","any instrument you like":"instrumentem","Not connected":"Niepodłączony",
 "1. Pick a chord":"1. Wybierz akord","2. Strings retune":"2. Struny się stroją","3. Strum":"3. Zagraj","4. Make a message":"4. Powstaje komunikat","5. Cross the port":"5. Przez port","6. Hear it":"6. Słychać dźwięk",
-"Your left hand chooses the harmony. Press E, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6.":"Lewa ręka wybiera harmonię. Naciśnij na przykład klawisz E, a usłyszysz akord C-dur, czyli nuty C, E i G. Dobrze brzmią razem, bo ich częstotliwości są bliskie prostemu stosunkowi 4 : 5 : 6.",
+"Your left hand chooses the harmony. Press 3, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6.":"Lewa ręka wybiera harmonię. Naciśnij na przykład klawisz 3, a usłyszysz akord C-dur, czyli nuty C, E i G. Dobrze brzmią razem, bo ich częstotliwości są bliskie prostemu stosunkowi 4 : 5 : 6.",
 "The chord resets every string at once. For C major they become C, E, G, then C, E, G again an octave higher, where each frequency doubles. There is no string for a wrong note.":"Akord przestraja od razu wszystkie struny. Dla C-dur są to C, E, G, a potem znowu C, E, G o oktawę wyżej, gdzie każda częstotliwość jest dwa razy większa. Struny z fałszywą nutą po prostu nie ma.",
 "Your right hand plays the strings. With C major, N is the lowest string, C3, which vibrates about 131 times a second. Slide along the row and the notes run upward like a real harp.":"Prawa ręka gra na strunach. Przy C-dur klawisz N to najniższa struna, C3, która drga około 131 razy na sekundę. Przesuń palcem po rzędzie, a nuty popłyną w górę jak na prawdziwej harfie.",
 "Each note becomes a MIDI message of three numbers. 144, 48, 96 means: start a note on channel 1, make it note 48 (C3), at loudness 96 out of 127. When the note ends, a message starting with 128 stops it. The message holds instructions, not sound.":"Każda nuta staje się komunikatem MIDI złożonym z trzech liczb. 144, 48, 96 oznacza: zacznij nutę na kanale 1, niech to będzie nuta 48 (C3), z głośnością 96 na 127. Na koniec nutę zatrzymuje komunikat zaczynający się od 128. Komunikat zawiera polecenia, a nie dźwięk.",
@@ -170,8 +170,8 @@ const PL={
 "Turn off Built-in sound so you don’t hear everything twice.":"Wyłącz Wbudowany dźwięk, żeby nie słyszeć wszystkiego podwójnie.",
 "Keep this window in front while you play. Windows only sends typing to the front window.":"Podczas gry to okno musi być na wierzchu. Windows przekazuje naciśnięcia klawiszy tylko do aktywnego okna.",
 "Chord combinations":"Łączenie klawiszy akordów",
-"Top letter row: major. Middle row: the related minor. Bottom row: seventh. Number row: the seventh that leads into other minors.":"Górny rząd liter: akordy durowe. Środkowy rząd: pokrewne akordy molowe. Dolny rząd: akordy septymowe. Rząd cyfr: akordy septymowe prowadzące do innych akordów molowych.",
-"Top + middle: sus4. Top + bottom: major 7. Middle + bottom: minor 7. All three: diminished, on the minor key’s root.":"Górny + środkowy: sus4. Górny + dolny: maj7. Środkowy + dolny: m7. Wszystkie trzy: akord zmniejszony od prymy akordu molowego.",
+"Number row: major. Second row: the related minor. Third row: seventh. Bottom row: the seventh that leads into the minor chord one column to the left.":"Rząd cyfr: akordy durowe. Drugi rząd: pokrewne akordy molowe. Trzeci rząd: akordy septymowe. Dolny rząd: akordy septymowe prowadzące do akordu molowego w kolumnie po lewej.",
+"Rows 1 + 2: sus4. Rows 1 + 3: major 7. Rows 2 + 3: minor 7. Rows 1 + 2 + 3: diminished, on the minor chord’s root.":"Rzędy 1 + 2: sus4. Rzędy 1 + 3: maj7. Rzędy 2 + 3: m7. Rzędy 1 + 2 + 3: akord zmniejszony od prymy akordu molowego.",
 "The strings stay tuned to the last chord, so you can let go. Space silences the strings.":"Struny pozostają nastrojone do ostatniego akordu, więc możesz puścić klawisz. Spacja ucisza struny. Nazwy nut są polskie: H to angielskie B, a B♭ to polskie B.",
 "Playing from a MIDI keyboard or another program":"Granie z keyboardu MIDI lub innego programu",
 "Press Connect MIDI. A single keyboard is picked for you; otherwise choose it under MIDI in. Notes from another program can come in through a virtual port.":"Naciśnij Połącz MIDI. Jeśli podłączony jest jeden keyboard, wybierze się sam. W przeciwnym razie wskaż go jako wejście MIDI. Nuty z innego programu mogą docierać przez wirtualny port.",
@@ -203,7 +203,8 @@ const pc=f=>mod(f*7,12);
 const nm=f=>{const i=f+1,a=Math.floor(i/7);const l="FCGDAEB"[mod(i,7)];return (LANG==="pl"&&l==="B"&&a>=0?"H":l)+(a>0?"♯".repeat(a):"♭".repeat(-a))};
 const Q={maj:{s:"",t:[0,4,1]},min:{s:"m",t:[0,-3,1]},7:{s:"7",t:[0,4,1,-2]},maj7:{s:"maj7",t:[0,4,1,5]},m7:{s:"m7",t:[0,-3,1,-2]},sus4:{s:"sus4",t:[0,-1,1]},dim:{s:"dim",t:[0,-3,-6]},aug:{s:"aug",t:[0,4,8]},sus2:{s:"sus2",t:[0,2,1]},m7b5:{s:"m7♭5",t:[0,-3,-6,-2]},dim7:{s:"dim7",t:[0,-3,-6,-9]}};
 const RATIO={0:[1,1],2:[9,8],8:[25,16],9:[5,3],3:[6,5],4:[5,4],5:[4,3],6:[7,5],7:[3,2],10:[9,5],11:[15,8]};
-const LEFT=[["Digit1","Digit2","Digit3","Digit4","Digit5"],["KeyQ","KeyW","KeyE","KeyR","KeyT"],["KeyA","KeyS","KeyD","KeyF","KeyG"],["KeyZ","KeyX","KeyC","KeyV","KeyB"]];
+// index = chord row: 0 second seventh, 1 major, 2 minor, 3 seventh. On screen and on the keys: 1, 2, 3, 0 (NeoHarp order)
+const LEFT=[["KeyZ","KeyX","KeyC","KeyV","KeyB"],["Digit1","Digit2","Digit3","Digit4","Digit5"],["KeyQ","KeyW","KeyE","KeyR","KeyT"],["KeyA","KeyS","KeyD","KeyF","KeyG"]];
 const RIGHT=[["Digit6","Digit7","Digit8","Digit9","Digit0","Minus","Equal"],["KeyY","KeyU","KeyI","KeyO","KeyP","BracketLeft","BracketRight"],["KeyH","KeyJ","KeyK","KeyL","Semicolon","Quote"],["KeyN","KeyM","Comma","Period","Slash"]];
 const LAB={Minus:"-",Equal:"=",BracketLeft:"[",BracketRight:"]",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/"};
 const lab=c=>LAB[c]||c.replace(/Key|Digit/,"");
@@ -407,7 +408,7 @@ const FN={left:[5,20,"Left hand","Keys 1–5 down to Z–B,","or low MIDI notes"
   eng:[489,105,"Note engine","Starts and stops notes",""],snd:[731,20,"Built-in sound","A plucked string,","worked out in the page"],
   port:[731,190,"Virtual MIDI port","A cable in software",""],prog:[973,190,"Music program","Plays the notes with","any instrument you like"]};
 const FE={lc:"M187 68H245",cs:"M338 116V188",rs:"M187 238H245",ce:"M429 68C465 68 450 135 487 135",se:"M429 238C465 238 450 171 487 171",es:"M671 135C708 135 693 68 729 68",ep:"M671 171C708 171 693 238 729 238",pp:"M913 238H971"};
-const STEPS=[["Pick a chord",["left","chord"],["lc"],"Your left hand chooses the harmony. Press E, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6."],
+const STEPS=[["Pick a chord",["left","chord"],["lc"],"Your left hand chooses the harmony. Press 3, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6."],
  ["Strings retune",["chord","str"],["cs"],"The chord resets every string at once. For C major they become C, E, G, then C, E, G again an octave higher, where each frequency doubles. There is no string for a wrong note."],
  ["Strum",["right","str"],["rs"],"Your right hand plays the strings. With C major, N is the lowest string, C3, which vibrates about 131 times a second. Slide along the row and the notes run upward like a real harp."],
  ["Make a message",["str","chord","eng"],["se","ce"],"Each note becomes a MIDI message of three numbers. 144, 48, 96 means: start a note on channel 1, make it note 48 (C3), at loudness 96 out of 127. When the note ends, a message starting with 128 stops it. The message holds instructions, not sound."],
@@ -448,7 +449,7 @@ $("fplay").onclick=()=>setRun(!fRun);setRun(fRun);showStep(0);
 new IntersectionObserver(e=>{fSeen=e[0].isIntersecting;fNext=performance.now()+7000;if(!fSeen)dots.splice(0).forEach(d=>d.c&&d.c.remove())}).observe(fl);
 /* ---------- screen ---------- */
 const COL=["--sec","--maj","--min","--sev"];
-LEFT.forEach((r,y)=>{const d=document.createElement("div");d.className="row";d.style.paddingLeft=y*9+"px";d.style.paddingRight=(3-y)*9+"px";
+[1,2,3,0].forEach((y,line)=>{const r=LEFT[y],d=document.createElement("div");d.className="row";d.style.paddingLeft=line*9+"px";d.style.paddingRight=(3-line)*9+"px";
   r.forEach(c=>{const b=document.createElement("div");b.className="key";b.style.setProperty("--c",`var(${COL[y]})`);b.innerHTML=`<b></b><small>${lab(c)}</small>`;
     b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(c)};b.onpointerup=b.onpointercancel=()=>release(c);els[c]=b;d.append(b)});$("chords").append(d)});
 RIGHT.forEach((r,y)=>{const d=document.createElement("div");d.className="row";d.style.paddingLeft=y*9+"px";
