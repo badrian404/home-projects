@@ -1,0 +1,32 @@
+# Working oil boiler
+
+An interactive 3D model of a home oil heating system: a Peerless WBV-04-150 boiler with a Carlin EZ-1HP burner, a Beckett GeniSys 7565 burner control, a HydroStat 3200-Plus, four heating zones, a tankless hot water coil and two joined oil tanks. Step from standby through ignition, a shower, zone calls and an oil delivery, change the thermostats and limits, or cause a fault.
+
+Live at https://badrian404.github.io/home-projects/oil-boiler/
+
+## Run it on your computer
+
+From this folder:
+
+    python -m http.server 8000
+
+Then open http://localhost:8000. It needs an internet connection, because three.js and the fonts load from the web.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html` | Page layout and text |
+| `main.js` | 3D scene, controls, free camera, charts |
+| `boiler.js` | Shape and description of every part, and the pipe routes |
+| `parts.js` | Part numbers and where each one comes from |
+| `sim.js` | Burner sequence, water and room temperatures, pressure, tap water, oil levels |
+| `logic.js` | The written control steps and the log |
+| `fluid.js` | 2D fluid solver for the firebox, and the nozzle spray patterns |
+| `effects.js` | Flame, water, oil and air |
+
+## What is estimated
+
+- Ratings, control steps and limits come from the equipment plates and manuals. The manuals are not included here.
+- House heat loss, radiator sizes, pump flow, flue temperature, watts, flame length and the burner's start and stop delays are estimates.
+- The tanks are drawn beside the boiler, and some pipe routes are simplified. Do not use it for repairs.

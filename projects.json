@@ -13,5 +13,10 @@
     "folder": "generator",
     "name": "Working portable generator",
     "description": "A 3D cutaway 6,250-watt gas generator you can pull-start, load with appliances and overload, with moving engine parts, fuel, exhaust, current and live volts and power graphs."
+  },
+  {
+    "folder": "oil-boiler",
+    "name": "Working oil boiler",
+    "description": "A 3D cutaway oil boiler with four heating zones, tankless hot water and two oil tanks. Step through ignition, a shower, heat calls and an oil delivery, watch the flame and every pipe, and see what the controls do when something fails."
   }
 ]
