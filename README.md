@@ -1,4 +1,4 @@
-# Non Games projects
+# Other Projects
 
 Everything I make that is not a game: tools, music makers and working models of machines around the house. Live at **https://badrian404.github.io/home-projects/**.
 
