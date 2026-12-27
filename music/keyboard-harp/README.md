@@ -22,6 +22,10 @@ Use Chrome or Edge. Choose a virtual port such as Windows' Default App Loopback,
 
 The page has an animated flow diagram that follows a note from your hands to the speaker. It runs as a six-step tour, and shows your own notes when you play.
 
+## Languages
+
+English and Polish. The page follows the browser's first language, and the button at the top right switches by hand. Translations are in the `PL` table, keyed by the English text, so change both when you edit a sentence.
+
 ## Files
 
 `index.html` holds everything and needs no build step or libraries. You can also download it and open it directly.

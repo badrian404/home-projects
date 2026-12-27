@@ -45,6 +45,7 @@ td,th{padding:3px 18px 3px 0;text-align:left;font-weight:400}th{color:var(--mute
 input[type=range]{accent-color:var(--brass);width:100%;height:30px}input[type=checkbox]{accent-color:var(--brass);width:18px;height:18px}
 .port{display:flex;align-items:center;gap:8px;color:var(--mute)}.port select{max-width:230px}[hidden]{display:none!important}
 #led{width:10px;height:10px;border-radius:50%;background:var(--line)}#led.on{background:var(--brass)}
+#lang{min-width:84px}
 #mon{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--mute);min-height:20px;margin:14px 0}
 details{border-top:1px solid var(--line);padding:12px 0;max-width:78ch}summary{cursor:pointer;font-weight:650}
 li{margin:5px 0}
@@ -53,7 +54,7 @@ li{margin:5px 0}
 .fscroll{overflow-x:auto}#flow{display:block;width:100%;min-width:860px;height:auto}
 #flow rect{fill:var(--panel);stroke:var(--line);stroke-width:2;transition:stroke .2s}
 #flow g.on rect{stroke:var(--brass)}
-#flow .t{fill:var(--ink);font-size:17px;font-weight:650}#flow .s{fill:var(--mute);font-size:14px}#flow .v{fill:var(--brass);font-size:14px;font-weight:600}
+#flow .t{fill:var(--ink);font-size:16px;font-weight:650}#flow .s{fill:var(--mute);font-size:14px}#flow .v{fill:var(--brass);font-size:14px;font-weight:600}
 #flow path{fill:none;stroke:var(--line);stroke-width:3;transition:stroke .2s}#flow path.on{stroke:var(--brass)}
 #flow circle{fill:var(--brass)}
 .steps{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
@@ -71,6 +72,7 @@ li{margin:5px 0}
 <button id="test" hidden>Send test note</button>
 <button id="connect" class="primary">Connect MIDI</button>
 <button id="panic">Stop all notes</button>
+<button id="lang"></button>
 </header>
 
 <div class="inst">
@@ -132,13 +134,73 @@ li{margin:5px 0}
 "use strict";
 const $=id=>document.getElementById(id);
 /* ---------- settings ---------- */
-const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,outName:"",inName:null,inMode:"one",split:60};
+const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,lang:"",outName:"",inName:null,inMode:"one",split:60};
 try{Object.assign(S,JSON.parse(localStorage.getItem("kbharp")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("kbharp",JSON.stringify(S))}catch(e){}};
+/* ---------- languages: English text is the key ---------- */
+const PL={
+"Keyboard Harp":"Harfa klawiaturowa","Play chords and harp strings from a computer keyboard, and send them to music software as MIDI.":"Graj akordy i struny harfy na klawiaturze komputera i wysyłaj je przez MIDI do programów muzycznych.",
+"MIDI in":"Wejście MIDI","MIDI out":"Wyjście MIDI","Send test note":"Wyślij nutę testową","Connect MIDI":"Połącz MIDI","Stop all notes":"Wycisz wszystko",
+"Left hand: choose a chord":"Lewa ręka: wybierz akord","Hold two keys in the same column for richer chords.":"Przytrzymaj dwa klawisze w jednej kolumnie, aby uzyskać bogatszy akord.",
+"Right hand: strum":"Prawa ręka: graj na strunach","Slide along a row of keys, or drag across the strings. Each row up is an octave higher.":"Przesuń palcem po rzędzie klawiszy albo przeciągnij myszą po strunach. Każdy wyższy rząd brzmi o oktawę wyżej.",
+"Harp strings, drag across to strum":"Struny harfy, przeciągnij po nich, aby zagrać","Last MIDI message":"Ostatni komunikat MIDI",
+"Note":"Nuta","Frequency":"Częstotliwość","Ratio to root":"Stosunek do prymy","Piano tuning vs. pure ratio":"Strój fortepianu a czysty stosunek","exact":"dokładnie",
+"Key (← →)":"Tonacja (← →)","Octave (↑ ↓)":"Oktawa (↑ ↓)","Lower":"Niższa","Normal":"Normalna","Higher":"Wyższa",
+"Chord keys play":"Klawisze akordów grają","Chord and bass":"Akord i bas","Bass only":"Tylko bas","Arpeggio":"Arpeggio","Nothing, just tune the strings":"Nic, tylko stroją struny",
+"Strum keys play":"Klawisze strun grają","One string each":"Po jednej strunie","A six-string guitar strum":"Sześć strun, jak na gitarze",
+"Strum loudness":"Głośność strun","String ring":"Wybrzmiewanie strun","Arpeggio speed":"Tempo arpeggia","MIDI in plays":"Wejście MIDI gra","One-finger chords, strings":"Akord 1 palcem, struny","Full chords, strings":"Pełne akordy, struny","Full chords, every key":"Pełne akordy, wszystkie klawisze",
+"Strings start at":"Struny zaczynają się od","C4 (middle C)":"C4 (środkowe C)","Keep chord playing after release":"Podtrzymuj akord po puszczeniu klawisza","Built-in sound":"Wbudowany dźwięk",
+"How it works":"Jak to działa","Pause":"Wstrzymaj","Play":"Odtwórz","tunes":"stroi",
+"Signal flow: the left hand picks a chord, which tunes the strings. The right hand strums them. The note engine sends each note to the built-in sound and through a virtual MIDI port to a music program.":"Droga sygnału: lewa ręka wybiera akord, który stroi struny. Prawa ręka na nich gra. Sterownik nut wysyła każdą nutę do wbudowanego dźwięku i przez wirtualny port MIDI do programu muzycznego.",
+"Left hand":"Lewa ręka","Keys 1–5 down to Z–B,":"Klawisze od 1–5 do Z–B","or low MIDI notes":"lub niskie nuty MIDI","Right hand":"Prawa ręka","Keys 6–= down to N–/,":"Klawisze od 6–= do N–/,","mouse, or high notes":"mysz lub wysokie nuty",
+"Chord picker":"Wybór akordu","Notes that fit together":"Nuty, które pasują","Harp strings":"Struny harfy","Tuned to the chord":"Nastrojone do akordu","Note engine":"Sterownik nut","Starts and stops notes":"Zaczyna i kończy nuty",
+"A plucked string,":"Szarpnięta struna,","worked out in the page":"obliczana na stronie","Virtual MIDI port":"Wirtualny port MIDI","A cable in software":"Kabel w programie","Music program":"Program muzyczny","Plays the notes with":"Gra te nuty dowolnym","any instrument you like":"instrumentem","Not connected":"Niepodłączony",
+"1. Pick a chord":"1. Wybierz akord","2. Strings retune":"2. Struny się stroją","3. Strum":"3. Zagraj","4. Make a message":"4. Powstaje komunikat","5. Cross the port":"5. Przez port","6. Hear it":"6. Słychać dźwięk",
+"Your left hand chooses the harmony. Press E, for example, and you get C major: the notes C, E and G. They sound good together because their frequencies are close to the simple ratio 4 : 5 : 6.":"Lewa ręka wybiera harmonię. Naciśnij na przykład klawisz E, a usłyszysz akord C-dur, czyli nuty C, E i G. Dobrze brzmią razem, bo ich częstotliwości są bliskie prostemu stosunkowi 4 : 5 : 6.",
+"The chord resets every string at once. For C major they become C, E, G, then C, E, G again an octave higher, where each frequency doubles. There is no string for a wrong note.":"Akord przestraja od razu wszystkie struny. Dla C-dur są to C, E, G, a potem znowu C, E, G o oktawę wyżej, gdzie każda częstotliwość jest dwa razy większa. Struny z fałszywą nutą po prostu nie ma.",
+"Your right hand plays the strings. With C major, N is the lowest string, C3, which vibrates about 131 times a second. Slide along the row and the notes run upward like a real harp.":"Prawa ręka gra na strunach. Przy C-dur klawisz N to najniższa struna, C3, która drga około 131 razy na sekundę. Przesuń palcem po rzędzie, a nuty popłyną w górę jak na prawdziwej harfie.",
+"Each note becomes a MIDI message of three numbers. 144, 48, 96 means: start a note on channel 1, make it note 48 (C3), at loudness 96 out of 127. When the note ends, a message starting with 128 stops it. The message holds instructions, not sound.":"Każda nuta staje się komunikatem MIDI złożonym z trzech liczb. 144, 48, 96 oznacza: zacznij nutę na kanale 1, niech to będzie nuta 48 (C3), z głośnością 96 na 127. Na koniec nutę zatrzymuje komunikat zaczynający się od 128. Komunikat zawiera polecenia, a nie dźwięk.",
+"The virtual port carries messages from this page to another program, as a cable would from a real keyboard. Harp, chords and bass use channels 1, 2 and 3, so each can have its own instrument.":"Wirtualny port przenosi komunikaty z tej strony do innego programu, tak jak kabel z prawdziwego keyboardu. Harfa, akordy i bas używają kanałów 1, 2 i 3, więc każde z nich może mieć własny instrument.",
+"The built-in sound starts with a short burst of noise and repeats it, smoothing it a little each time, much as a plucked string settles. A music program uses its own instruments, from piano to full orchestra.":"Wbudowany dźwięk zaczyna się od krótkiego szumu, który się powtarza i za każdym razem trochę wygładza, podobnie jak uspokaja się szarpnięta struna. Program muzyczny używa własnych instrumentów, od fortepianu po całą orkiestrę.",
+"Set up virtual MIDI on Windows":"Jak ustawić wirtualne MIDI w systemie Windows",
+"You need one virtual port, which is a cable between two programs. Press Connect MIDI and look in the list for one with “loop” in its name.":"Potrzebny jest jeden wirtualny port, czyli kabel między dwoma programami. Naciśnij Połącz MIDI i poszukaj na liście portu, który ma w nazwie „loop”.",
+"If the list shows <b>Default App Loopback (A)</b>, choose it under MIDI out, and choose <b>(B)</b> as the input in your music program.":"Jeśli na liście jest <b>Default App Loopback (A)</b>, wybierz go jako wyjście MIDI, a <b>(B)</b> jako wejście w programie muzycznym.",
+"If there is none, install Microsoft’s Windows MIDI Services tools (aka.ms/midireleases) or loopMIDI, create a port, then reopen this page. With loopMIDI both programs use the same port name.":"Jeśli takiego portu nie ma, zainstaluj narzędzia Windows MIDI Services firmy Microsoft (aka.ms/midireleases) albo loopMIDI, utwórz port i otwórz tę stronę ponownie. W loopMIDI oba programy używają tej samej nazwy portu.",
+"In the music program, turn on that input for a track. Channel 1 is the harp, 2 is the chord, 3 is the bass.":"W programie muzycznym włącz to wejście dla ścieżki. Kanał 1 to harfa, 2 to akord, a 3 to bas.",
+"Turn off Built-in sound so you don’t hear everything twice.":"Wyłącz Wbudowany dźwięk, żeby nie słyszeć wszystkiego podwójnie.",
+"Keep this window in front while you play. Windows only sends typing to the front window.":"Podczas gry to okno musi być na wierzchu. Windows przekazuje naciśnięcia klawiszy tylko do aktywnego okna.",
+"Chord combinations":"Łączenie klawiszy akordów",
+"Top letter row: major. Middle row: the related minor. Bottom row: seventh. Number row: the seventh that leads into other minors.":"Górny rząd liter: akordy durowe. Środkowy rząd: pokrewne akordy molowe. Dolny rząd: akordy septymowe. Rząd cyfr: akordy septymowe prowadzące do innych akordów molowych.",
+"Top + middle: sus4. Top + bottom: major 7. Middle + bottom: minor 7. All three: diminished, on the minor key’s root.":"Górny + środkowy: sus4. Górny + dolny: maj7. Środkowy + dolny: m7. Wszystkie trzy: akord zmniejszony od prymy akordu molowego.",
+"The strings stay tuned to the last chord, so you can let go. Space silences the strings.":"Struny pozostają nastrojone do ostatniego akordu, więc możesz puścić klawisz. Spacja ucisza struny. Nazwy nut są polskie: H to angielskie B, a B♭ to polskie B.",
+"Playing from a MIDI keyboard or another program":"Granie z keyboardu MIDI lub innego programu",
+"Press Connect MIDI. A single keyboard is picked for you; otherwise choose it under MIDI in. Notes from another program can come in through a virtual port.":"Naciśnij Połącz MIDI. Jeśli podłączony jest jeden keyboard, wybierze się sam. W przeciwnym razie wskaż go jako wejście MIDI. Nuty z innego programu mogą docierać przez wirtualny port.",
+"<b>One-finger chords:</b> below the split, one key gives the chord that fits your key. Add a second key above it to swap major and minor, or two more for a seventh.":"<b>Akordy jednym palcem:</b> poniżej miejsca, od którego zaczynają się struny, jeden klawisz daje akord pasujący do tonacji. Dodaj drugi klawisz powyżej, aby zamienić dur na moll lub odwrotnie, albo dwa kolejne, aby uzyskać akord septymowy.",
+"<b>Full chords:</b> play the real chord, in any inversion, and the harp names it and tunes the strings to it.":"<b>Pełne akordy:</b> zagraj cały akord w dowolnym przewrocie, a harfa go nazwie i nastroi do niego struny.",
+"From the split up, white keys are the strings. Slide along them to strum. A black key plays the same string as the white key to its left.":"Od tego miejsca w górę białe klawisze są strunami. Przesuń po nich palcem, aby zagrać. Czarny klawisz gra tę samą strunę co biały po jego lewej stronie.",
+"<b>Full chords, every key:</b> the whole keyboard sets the chord, and you strum with the computer keyboard or mouse.":"<b>Pełne akordy, wszystkie klawisze:</b> cały keyboard wybiera akord, a na strunach grasz klawiaturą komputera lub myszą.",
+"The harp follows how hard you play. The sustain pedal lets the strings ring, and the pitch and modulation wheels are passed on to MIDI out.":"Harfa reaguje na siłę uderzenia. Pedał podtrzymania pozwala strunom wybrzmiewać, a ruchy pokręteł wysokości i modulacji trafiają na wyjście MIDI.",
+"MIDI in and out can’t use the same loopback, because the harp would hear itself.":"Wejście i wyjście MIDI nie mogą używać tego samego portu loopback, bo harfa słyszałaby samą siebie.",
+"Home projects":"Projekty domowe","None":"Brak",
+"MIDI not connected":"Brak połączenia MIDI","MIDI connected":"MIDI połączone","Choose a MIDI port":"Wybierz port MIDI",
+"That MIDI port stopped responding. Choose another.":"Ten port MIDI przestał odpowiadać. Wybierz inny.","This browser has no MIDI. Use Chrome or Edge.":"Ta przeglądarka nie obsługuje MIDI. Użyj Chrome lub Edge.",
+"MIDI was blocked. Allow it in the address bar's site settings, then try again.":"Dostęp do MIDI został zablokowany. Zezwól na niego w ustawieniach witryny przy pasku adresu i spróbuj ponownie.",
+"No MIDI ports found. See the setup steps below.":"Nie znaleziono portów MIDI. Zobacz instrukcję poniżej.","MIDI in and out can't share a loopback. Pick a different one.":"Wejście i wyjście MIDI nie mogą używać tego samego portu loopback. Wybierz inny.",
+"Sent":"Wysłano","Would send":"Do wysłania","Received":"Odebrano"};
+const browserLang=()=>/^pl\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"")?"pl":"en";
+let LANG=S.lang||browserLang();
+const tr=s=>LANG==="pl"?PL[s]??s:s;
+const num=(x,d)=>x.toLocaleString(LANG,{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
+const midiLine=(what,c,n,v)=>LANG==="pl"?`${tr(what)}: kanał ${c}, nuta ${n}, głośność ${v}`:`${what}: channel ${c}, note ${n}, velocity ${v}`;
+const centsText=off=>{const n=Math.round(Math.abs(off));if(Math.abs(off)<.5)return tr("exact");
+  if(LANG!=="pl")return `${n} cents ${off>0?"high":"low"}`;
+  return `o ${n} ${{one:"cent",few:"centy"}[new Intl.PluralRules("pl").select(n)]||"centów"} za ${off>0?"wysoko":"nisko"}`};
+const PLKEY=f=>{const i=f+1,a=Math.floor(i/7),l="FCGDAEB"[((i%7)+7)%7];return l==="B"?(a<0?"B":"H"+"is".repeat(a)):l+(a>0?"is".repeat(a):a<0?(/[AE]/.test(l)?"s":"es"):"")};
+const keyName=k=>LANG==="pl"?`${PLKEY(k)}-dur / ${PLKEY(k+3).toLowerCase()}-moll`:`${nm(k)} major / ${nm(k+3)} minor`;
 /* ---------- theory: notes are positions on the line of fifths, C = 0 ---------- */
 const mod=(a,b)=>((a%b)+b)%b;
 const pc=f=>mod(f*7,12);
-const nm=f=>{const i=f+1,a=Math.floor(i/7);return "FCGDAEB"[mod(i,7)]+(a>0?"♯".repeat(a):"♭".repeat(-a))};
+const nm=f=>{const i=f+1,a=Math.floor(i/7);const l="FCGDAEB"[mod(i,7)];return (LANG==="pl"&&l==="B"&&a>=0?"H":l)+(a>0?"♯".repeat(a):"♭".repeat(-a))};
 const Q={maj:{s:"",t:[0,4,1]},min:{s:"m",t:[0,-3,1]},7:{s:"7",t:[0,4,1,-2]},maj7:{s:"maj7",t:[0,4,1,5]},m7:{s:"m7",t:[0,-3,1,-2]},sus4:{s:"sus4",t:[0,-1,1]},dim:{s:"dim",t:[0,-3,-6]},aug:{s:"aug",t:[0,4,8]},sus2:{s:"sus2",t:[0,2,1]},m7b5:{s:"m7♭5",t:[0,-3,-6,-2]},dim7:{s:"dim7",t:[0,-3,-6,-9]}};
 const RATIO={0:[1,1],2:[9,8],8:[25,16],9:[5,3],3:[6,5],4:[5,4],5:[4,3],6:[7,5],7:[3,2],10:[9,5],11:[15,8]};
 const LEFT=[["Digit1","Digit2","Digit3","Digit4","Digit5"],["KeyQ","KeyW","KeyE","KeyR","KeyT"],["KeyA","KeyS","KeyD","KeyF","KeyG"],["KeyZ","KeyX","KeyC","KeyV","KeyB"]];
@@ -198,7 +260,7 @@ function play(part,n,v){
   const k=part+n,old=live.get(k);if(old)stop(old);
   const t={k,part,n,end:voice(part,n,v)};live.set(k,t);send(0x90,CH[part],n,v);
   flowLive(part,n,v);
-  $("mon").textContent=`${out?"Sent":"Would send"}: channel ${CH[part]+1}, note ${n}, velocity ${v}`;
+  $("mon").textContent=midiLine(out?"Sent":"Would send",CH[part]+1,n,v);
   return t;
 }
 function stop(t){if(!t||live.get(t.k)!==t)return;live.delete(t.k);send(0x80,CH[t.part],t.n,0);if(t.end)t.end()}
@@ -268,7 +330,8 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>release(e.code));
 addEventListener("blur",()=>[...held].forEach(release));
 /* ---------- MIDI ---------- */
-function status(t,c=""){$("status").textContent=t;$("status").className=c}
+let lastStatus="MIDI not connected";
+function status(t,c=""){lastStatus=t;$("status").textContent=tr(t);$("status").className=c}
 async function connect(){
   if(!navigator.requestMIDIAccess){status("This browser has no MIDI. Use Chrome or Edge.","bad");return}
   try{midi=await navigator.requestMIDIAccess()}catch(e){status("MIDI was blocked. Allow it in the address bar's site settings, then try again.","bad");return}
@@ -280,7 +343,7 @@ const clash=(i,o)=>i&&o&&(i.name===o.name||(/loop/i.test(i.name)&&base(i.name)==
 function ports(){
   const on=m=>[...m.values()].filter(p=>p.state!=="disconnected"),outs=on(midi.outputs),ins=on(midi.inputs);
   const sig=JSON.stringify([ins,outs].map(l=>l.map(p=>[p.id,p.name])));if(sig===shownPorts)return;shownPorts=sig;
-  const fill=(sel,list,none)=>sel.replaceChildren(new Option(none,""),...list.map(p=>new Option(p.name,p.id)));
+  const fill=(sel,list,none)=>sel.replaceChildren(new Option(tr(none),""),...list.map(p=>new Option(p.name,p.id)));
   fill($("out"),outs,"None");fill($("inp"),ins,"None");
   const o=outs.find(p=>out&&p.id===out.id)||outs.find(p=>p.name===S.outName)||outs.find(p=>/loop|virtual/i.test(p.name));
   setOut(o||null);
@@ -317,7 +380,7 @@ function pianoMsg(e){
   if(k===0xE0||(k===0xB0&&n===1)){send(k,CH.harp,n,v);return}
   if(k===0xB0){if(n===64)setPedal(v>=64);else if(n===120||n===123)dropPiano();return}
   const on=k===0x90&&v>0;if(!on&&k!==0x80&&k!==0x90)return;
-  if(on)$("mon").textContent=`Received: channel ${(s&15)+1}, note ${n}, velocity ${v}`;
+  if(on)$("mon").textContent=midiLine("Received",(s&15)+1,n,v);
   if(on&&(S.inMode==="all"||n<S.split)){
     if(!pianoLow.includes(n))pianoLow.push(n);pianoLow.sort((a,b)=>a-b);
     if(S.inMode==="one")setChord(pianoChord(),v);
@@ -360,15 +423,15 @@ for(const k in FN){const [x,y,t,a,b]=FN[k],g=sv("g",{},fl);sv("rect",{x,y,width:
 const still=matchMedia("(prefers-reduced-motion: reduce)");
 let fStep=0,fRun=!still.matches,fNext=0,fSeen=false,fLive=0,fDot=0;
 function flowText(n,v){fN.chord.v.textContent=cname(chord)+" = "+tones(chord).map(t=>nm(t.f)).join(" ");
-  fN.port.v.textContent=out?(out.name.length>20?out.name.slice(0,19)+"…":out.name):"Not connected";
-  if(n!==undefined)fN.eng.v.textContent=`Note ${n}, loudness ${v}`}
+  fN.port.v.textContent=out?(out.name.length>20?out.name.slice(0,19)+"…":out.name):tr("Not connected");
+  if(n!==undefined)fN.eng.v.textContent=LANG==="pl"?`Nuta ${n}, głośność ${v}`:`Note ${n}, loudness ${v}`}
 const dot=(k,delay=0)=>{if(!still.matches&&dots.length<60)dots.push({p:fE[k],len:fE[k].getTotalLength(),t:performance.now()+delay,c:null})};
 function showStep(i){fStep=i;fNext=performance.now()+7000;fDot=0;const s=STEPS[i];
   for(const k in fN)fN[k].g.classList.toggle("on",s[1].includes(k));for(const k in fE)fE[k].classList.toggle("on",s[2].includes(k));
-  [...$("steps").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));$("stepText").textContent=s[3]}
+  [...$("steps").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));$("stepText").textContent=tr(s[3])}
 function flowLive(part,n,v){ // follow the real note through the diagram
   fLive=performance.now();flowText(n,v);if(!fSeen)return;
-  if(part==="harp"){fN.str.v.textContent=`${nm(spell(n%12))}${Math.floor(n/12)-1}, ${hz(n).toFixed(1)} Hz`;dot("rs");dot("se",300)}
+  if(part==="harp"){fN.str.v.textContent=`${nm(spell(n%12))}${Math.floor(n/12)-1}, ${num(hz(n),1)} Hz`;dot("rs");dot("se",300)}
   else if(part==="chord"){dot("lc");dot("cs",300);dot("ce",300)}else return;
   if(S.snd)dot("es",600);if(out){dot("ep",600);dot("pp",900)}
 }
@@ -380,7 +443,7 @@ function flowTick(ts){
     if(!d.c)d.c=sv("circle",{r:6},fl);const q=d.p.getPointAtLength(u*d.len);d.c.setAttribute("cx",q.x);d.c.setAttribute("cy",q.y)}
 }
 STEPS.forEach((s,i)=>{const b=document.createElement("button");b.textContent=`${i+1}. ${s[0]}`;b.onclick=()=>{showStep(i);setRun(false);STEPS[i][2].forEach(k=>dot(k))};$("steps").append(b)});
-function setRun(r){fRun=r;fNext=performance.now()+7000;$("fplay").textContent=r?"Pause":"Play"}
+function setRun(r){fRun=r;fNext=performance.now()+7000;$("fplay").textContent=tr(r?"Pause":"Play")}
 $("fplay").onclick=()=>setRun(!fRun);setRun(fRun);showStep(0);
 new IntersectionObserver(e=>{fSeen=e[0].isIntersecting;fNext=performance.now()+7000;if(!fSeen)dots.splice(0).forEach(d=>d.c&&d.c.remove())}).observe(fl);
 /* ---------- screen ---------- */
@@ -399,8 +462,8 @@ function paint(){
   for(const c in RM){els[c].firstChild.textContent=noteName(idx(c));mark(c)}
   $("name").textContent=cname(chord);flowText();
   $("sci").replaceChildren(...tones(chord).map((t,i)=>{const [a,b]=RATIO[t.semi],off=t.semi*100-1200*Math.log2(a/b),tr=document.createElement("tr");
-    const cents=Math.abs(off)<.5?"exact":`${Math.abs(off).toFixed(0)} cents ${off>0?"high":"low"}`;
-    for(const s of [nm(t.f),hz(stringNote(i)).toFixed(1)+" Hz",`${a} : ${b}`,cents]){const d=document.createElement("td");d.textContent=s;tr.append(d)}return tr}));
+    const cents=centsText(off);
+    for(const s of [nm(t.f),num(hz(stringNote(i)),1)+" Hz",`${a} : ${b}`,cents]){const d=document.createElement("td");d.textContent=s;tr.append(d)}return tr}));
 }
 const cv=$("cv"),cx=cv.getContext("2d");
 const sx=(i,w)=>(i+.5)*w/stringCount();
@@ -425,8 +488,8 @@ cv.onpointermove=e=>{if(!ptr.has(e.pointerId))return;const a=ptr.get(e.pointerId
   for(let i=0;i<stringCount();i++){const x=sx(i,w);if((a<x&&b>=x)||(a>x&&b<=x))hitS.push(i)}if(b<a)hitS.reverse();hitS.forEach(i=>ringOut(hit(i)))};
 cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
 /* controls */
-for(let k=-5;k<=6;k++)$("key").append(new Option(nm(k)+" major / "+nm(k+3)+" minor",k));
-const shown=()=>{$("velV").textContent=S.vel;$("ringV").textContent=(+S.ring).toFixed(1)+" s";$("bpmV").textContent=S.bpm+" BPM"};
+for(let k=-5;k<=6;k++)$("key").append(new Option(keyName(k),k));
+const shown=()=>{$("velV").textContent=S.vel;$("ringV").textContent=num(+S.ring,1)+" s";$("bpmV").textContent=S.bpm+" BPM"};
 for(const n of [36,48,60,72,84])$("split").append(new Option("C"+(n/12-1)+(n===60?" (middle C)":""),n));
 for(const id of ["key","oct","mode","tone","inMode","split","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
   box?el.checked=S[id]:el.value=S[id];
@@ -441,6 +504,27 @@ for(const id of ["key","oct","mode","tone","inMode","split","vel","ring","bpm","
 document.addEventListener("pointerup",()=>setTimeout(()=>{const a=document.activeElement;if(a&&/^(BUTTON)$|^INPUT$/.test(a.tagName))a.blur()},0));
 $("key").addEventListener("change",e=>e.target.blur());["oct","mode","tone","out","inp","inMode","split"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
 chord={r:S.key,q:"maj"};shown();paint();requestAnimationFrame(draw);
+/* ---------- switch language ---------- */
+const texts=[],attrs=[];
+{const dyn="#status,#mon,#name,#sci,#stepText,#fplay,#lang,#chords,#tones,#key,#inp,#out,#velV,#ringV,#bpmV,.v,script";
+ for(const e of document.querySelectorAll("main li"))texts.push([e,"innerHTML",e.innerHTML]);
+ const w=document.createTreeWalker(document.querySelector("main"),NodeFilter.SHOW_TEXT);
+ while(w.nextNode()){const n=w.currentNode;if(n.data.trim()&&!n.parentElement.closest("li,"+dyn))texts.push([n,"data",n.data])}
+ for(const e of document.querySelectorAll("main [aria-label]"))attrs.push([e,"aria-label",e.getAttribute("aria-label")]);
+ const m=document.querySelector("meta[name=description]");attrs.push([m,"content",m.content])}
+function setLang(l){
+  LANG=l;document.documentElement.lang=l;document.title=tr("Keyboard Harp");
+  for(const [n,p,s] of texts){const k=s.trim();n[p]=s.replace(k,()=>tr(k))}
+  for(const [e,a,s] of attrs)e.setAttribute(a,tr(s));
+  for(const o of $("key").options)o.textContent=keyName(+o.value);
+  for(const id of ["inp","out"])if($(id).options[0])$(id).options[0].textContent=tr("None");
+  $("lang").textContent=l==="pl"?"English":"Polski";$("lang").lang=l==="pl"?"en":"pl";
+  $("status").textContent=tr(lastStatus);$("mon").textContent="";fN.eng.v.textContent="";fN.str.v.textContent="";
+  $("stepText").textContent=tr(STEPS[fStep][3]);$("fplay").textContent=tr(fRun?"Pause":"Play");shown();paint();
+}
+$("lang").onclick=()=>{S.lang=LANG==="pl"?"en":"pl";save();setLang(S.lang)};
+addEventListener("languagechange",()=>{if(!S.lang)setLang(browserLang())});
+setLang(LANG);
 </script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
