@@ -117,11 +117,16 @@ renderer.domElement.addEventListener('pointerup', e => {
 });
 const shown = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; }, owner = o => { while (o && !o.userData.id) o = o.parent; return o?.userData.id || null; };
 function pick(id, vid) { if (id === 'room' || id === 'outside') id = null; picked = id; if (id) tab('part'); sel.visible = !!id; if (id) sel.setFromObject(parts[id]); mkLabels(); const b = $('#info'); b.replaceChildren(); const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; e.textContent = x; b.append(e); return e; };
-  if (!id) return mk('p', 'sub', 'Click any part to see what it is and what it is doing.'); const u = parts[id].userData; mk('h3', '', u.name); if (u.pn) mk('p', 'sub', u.pn[0].toUpperCase() + u.pn.slice(1)); mk('p', '', u.text); if (u.live) mk('p', 'live num', ''); { const L = VALVES.filter(v => v.part === id).sort((a, b) => (b.id === vid) - (a.id === vid)); if (L.length) { mk('h4', '', L.length > 1 ? 'Its valves' : 'Open or close it'); for (const v of L) b.append(vrow(v, v.id === vid)); syncValves(sample(st.t)); } }
+  if (!id) return mk('p', 'sub', 'Click any part to see what it is and what it is doing.'); const u = parts[id].userData; mk('h3', '', u.name); if (u.pn) mk('p', 'sub', u.pn[0].toUpperCase() + u.pn.slice(1)); mk('p', '', u.text); if (u.live) mk('p', 'live num', ''); if (id === 'switch') { const p = mk('button', 'pw', ''); p.onclick = power; showPower(sample(st.t)); } { const L = VALVES.filter(v => v.part === id).sort((a, b) => (b.id === vid) - (a.id === vid)); if (L.length) { mk('h4', '', L.length > 1 ? 'Its valves' : 'Open or close it'); for (const v of L) b.append(vrow(v, v.id === vid)); syncValves(sample(st.t)); } }
   const L = LIST.filter(q => q[0].split(',').includes(id)); if (L.length) { mk('h4', '', 'Part numbers'); for (const q of L) { const d = document.createElement('div'); d.className = 'pno'; for (const [t, x] of [['span', q[2]], ['b', q[3]], ['small', [SRC[q[4]], q[5]].filter(Boolean).join('. ')]]) { const e = document.createElement(t); e.textContent = x; d.append(e); } b.append(d); } } }
 
 // The full list further down the page. Pressing a name shows that part in the model.
 { const tb = $('#plist'); let grp = ''; for (const q of LIST) { if (q[1] !== grp) { grp = q[1]; const r = tb.insertRow(), h = document.createElement('th'); h.colSpan = 3; h.scope = 'rowgroup'; h.textContent = grp; r.append(h); } const r = tb.insertRow(), b = document.createElement('button'); b.textContent = q[2]; b.onclick = () => { setFree(false); setFollow(false); const id = q[0].split(',')[0]; if (HIDDEN.includes(id) && st.view === 'closed') setView('cut'); pick(id); const t = anchors[id]; aim([t.x + 26, t.y + 16, t.z + 44], [t.x, t.y, t.z]); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }; r.insertCell().append(b); const n = r.insertCell(); n.textContent = q[3]; const s = r.insertCell(); s.textContent = [SRC[q[4]], q[5]].filter(Boolean).join('. '); } }
+
+// ---------- main power: the red switch ----------
+const power = () => act('power', sample(st.t).power ? 1 : 0);   // the event marks the power as lost, so 1 is off
+const showPower = s => $$('.pw').forEach(b => { const on = !!s.power, t = b.closest('.tools') ? `Power ${on ? 'on' : 'off'}` : on ? 'Turn the power off' : 'Turn the power on'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('dead', !on); if (b.closest('.tools')) { b.setAttribute('aria-pressed', on); b.title = on ? 'Switch the boiler off' : 'Switch the boiler on'; } });
+$$('.pw').forEach(b => b.onclick = power);
 
 // ---------- valves ----------
 let drag = null; const vtext = (v, x) => v.id === 'mixT' ? `${Math.round(x)} °F` : x < .005 ? 'Closed' : x > .995 ? 'Fully open' : `${Math.round(x * 100)}% open`;
@@ -134,7 +139,7 @@ $('#vreset').onclick = () => act(VALVES.filter(v => v.id !== 'shower').map(v => 
 const nice = x => x < 10 ? x.toFixed(1) : US(x);
 // What the open and closed valves are doing right now, in plain words
 function valveNews(s) {
-  const o = [], v = s.vp, spots = [...ZONES.map((z, k) => [s.lk[k], `${z.name} flushing tap`]), [s.lk[4], 'boiler drain'], [s.lk[5], 'hot water drain']].filter(q => q[0] > .02);
+  const o = s.power ? [] : ['The power is off, so the burner, pump and zone valves are all stopped. Water still runs from open taps.'], v = s.vp, spots = [...ZONES.map((z, k) => [s.lk[k], `${z.name} flushing tap`]), [s.lk[4], 'boiler drain'], [s.lk[5], 'hot water drain']].filter(q => q[0] > .02);
   if (spots.length) o.push(`${nice(spots.reduce((a, q) => a + q[0], 0))} gal/min is pouring onto the floor from the ${spots.map(q => q[1]).join(' and the ')}.`);
   if (s.rvq > .02) o.push(`The relief valve is letting ${nice(s.rvq)} gal/min into the tub${s.tub >= TUB - .05 ? ', which is full and spilling over' : ` (${s.tub.toFixed(1)} of ${TUB} gal)`}.`);
   const lost = s.leak - s.hd; if (lost > .05 && s.feedw > .05) o.push(`The fill valve is adding ${nice(s.feedw)} gal/min of cold water to keep up, and pressure is ${s.psi} psi. That cold water cools the boiler, and on a real hot boiler the shock can crack the iron.`);
@@ -168,7 +173,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && ton
 $('#truck').onclick = () => act('truck', 1);
 const fmt = s => s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60 % 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function hud(s) {
-  $('#wnow').textContent = s.tbR + ' °F'; $('#anow').textContent = s.state === 0 ? `Burner off${s.circ ? `, pump moving ${s.gpm} gal/min` : ''}` : `${s.stateName}${s.flame ? `, burning ${s.burn} gal/h` : ''}`;
+  $('#wnow').textContent = s.tbR + ' °F'; showPower(s); $('#anow').textContent = !s.power ? 'Power is off: no burner, pump or zone valves' : s.state === 0 ? `Burner off${s.circ ? `, pump moving ${s.gpm} gal/min` : ''}` : `${s.stateName}${s.flame ? `, burning ${s.burn} gal/h` : ''}`;
   for (const [k] of GROUPS) { const w = S.g[k][s.i]; $('#w-' + k).textContent = US(w); $('#b-' + k).style.width = clamp(w / 80000) * 100 + '%'; }
   ZONES.forEach((z, k) => { $('#zr' + k).textContent = s.rooms[k].toFixed(1) + ' °F'; $('#zt' + k).textContent = s.set[k] + ' °F'; const c = s.want[k] || s.zv[k] > .02; $('#zs' + k).textContent = s.vp['h' + k] > .02 && !s.want[k] ? 'Opened by hand' : s.zv[k] > .95 ? 'Valve open' : s.zv[k] > .02 ? s.want[k] ? 'Valve opening' : 'Valve closing' : s.want[k] ? 'Calling, no power' : 'Satisfied'; $('#zones').children[k].classList.toggle('on', !!c); });
   $('#shower').textContent = s.shv ? `Turn the shower off (${s.sh > .05 ? s.tap + ' °F' : 'no water'})` : 'Turn a shower on'; $('#shower').setAttribute('aria-pressed', !!s.shv); $('#truck').disabled = !!s.truck; $('#truck').textContent = s.truck ? 'Truck is pumping…' : 'Call the oil truck';
@@ -289,7 +294,7 @@ const VF = { oiloff: 'o0', tv1: 'o1', tv2: 'o2' };
 function faults(s) {
   const out = []; $$('[data-f]').forEach(b => { const k = b.dataset.f; if (k === 'reset') { b.disabled = s.state !== 7; return; } if (k === 'hard') { b.hidden = s.state !== 8; return; } const on = VF[k] ? s.vp[VF[k]] < .015 : !!s.ev[k] && !(k === 'empty' && s.total > 5); b.setAttribute('aria-pressed', on); b.textContent = FM[k][on ? 1 : 2]; const both = s.vp.o1 < .015 && s.vp.o2 < .015; if (on && !(k[0] === 't' && both)) out.push(FM[k][0]); }); if (s.vp.o1 < .015 && s.vp.o2 < .015) out.push('Both tank valves closed: no oil can reach the burner, however full the tanks are.');
   if (s.state === 6) out.push(`Flame lost. The control waits 60 seconds, then tries again (${60 - s.timer} s left).`); if (s.state === 7) out.push('Locked out: 15 seconds of oil and no flame. Find the cause before resetting. Each try leaves more unburned oil in the firebox, and that is how puff-backs happen.'); if (s.state === 8) out.push('Hard lockout after repeated failures. On the real one this is the point to stop and call your technician.');
-  out.push(...valveNews(s)); if (s.relief) out.push('30 psi: the relief valve is dumping hot water into the tub.'); const m = out.filter(Boolean).join(' '), f = $('#fmsg'); if (f.textContent !== m) f.textContent = m;
+  out.push(...valveNews(s).slice(s.power ? 0 : 1)); if (s.relief) out.push('30 psi: the relief valve is dumping hot water into the tub.'); const m = out.filter(Boolean).join(' '), f = $('#fmsg'); if (f.textContent !== m) f.textContent = m;
 }
 $$('[data-f]').forEach(b => b.onclick = () => { const k = b.dataset.f, s = sample(st.t); if (k === 'reset' || k === 'hard') return act(k, 1); if (k === 'empty' && s.ev.empty && s.total < 6) return act('truck', 1); if (VF[k]) return act(VF[k], s.vp[VF[k]] < .015 ? 1 : 0); act(k, s.ev[k] && !(k === 'empty') ? 0 : 1); });
 $('#fix').onclick = () => { st.events = []; recompute(); hud(sample(st.t)); save(); };
