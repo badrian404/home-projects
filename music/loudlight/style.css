@@ -20,6 +20,9 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #bSource { display: flex; align-items: center; gap: 10px; min-width: 0; }
 #srcName { overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
 #meter { width: 12px; height: 12px; border-radius: 50%; background: var(--hot); opacity: calc(.25 + var(--b, 0) * .75); transform: scale(calc(.6 + var(--b, 0) * .6)); flex: none; }
+#bRain { display: flex; align-items: center; gap: 8px; }
+#bRain i { width: 18px; height: 18px; border-radius: 50%; flex: none; background: conic-gradient(#ff3b3b, #ffb02e, #f6ff3b, #37e05a, #2ed8ff, #5a5bff, #e03bff, #ff3b3b); opacity: .6; }
+#bRain[aria-pressed=true] { background: rgba(255, 255, 255, .14); } #bRain[aria-pressed=true] i { opacity: 1; }
 #bAll { font-weight: 650; min-width: 170px; }
 
 #title { position: fixed; left: 28px; bottom: 92px; max-width: min(440px, 80vw); opacity: 0; transition: opacity .6s; pointer-events: none; text-shadow: 0 1px 14px #000, 0 0 3px #000; z-index: 2; }
@@ -77,7 +80,7 @@ h1 { margin: 0; font-size: clamp(38px, 9vw, 60px); line-height: 1; letter-spacin
 .small { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 a { color: var(--hot); }
 @media (max-width: 760px) {
-  #srcName, #bRand { display: none; }
+  #srcName, #bRand, #bRain span { display: none; }
   #bar .sp { display: none; } #bar { justify-content: space-between; }
   #bAll { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
   #bar button { padding-inline: 8px; } #bar .ic { width: 40px; padding: 0; }

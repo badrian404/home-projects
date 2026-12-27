@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Loudlight: 3D music visualizer</title>
-<meta name="description" content="25 adjustable 3D visuals that move to the music playing on your computer, your microphone or your own files." />
+<meta name="description" content="28 adjustable 3D visuals that move to the music playing on your computer, your microphone or your own files." />
 <meta name="theme-color" content="#05060a" />
 <link rel="icon" href="../../home/icons/music/loudlight.svg" />
-<link rel="stylesheet" href="style.css?v=3" />
+<link rel="stylesheet" href="style.css?v=4" />
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -22,6 +22,7 @@
   <button id="bAll" title="All visuals (G)"><span id="visName"></span></button>
   <button id="bNext" class="ic" aria-label="Next visual" title="Next (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   <span class="sp"></span>
+  <button id="bRain" aria-pressed="false" title="Rainbow colors on any visual (C)"><i></i><span>Rainbow</span></button>
   <button id="bRand" title="Random look (R)">Surprise me</button>
   <button id="bOpt" title="Options (O)">Options</button>
   <button id="bFull" class="ic" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -41,7 +42,7 @@
   <div class="card">
     <button class="ic x" id="startX" aria-label="Close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h1>Loudlight</h1>
-    <p class="lede">25 3D worlds that move to your music. Where is the sound coming from?</p>
+    <p class="lede">28 3D worlds that move to your music. Where is the sound coming from?</p>
     <div class="src">
       <button id="sDevice"><b>Playing on this computer</b><span id="devText">A browser tab, or all sound on a Windows PC. In the window that opens, pick one and turn on its audio switch.</span></button>
       <button id="sMic"><b>Microphone</b><span>Hears the room: speakers, a phone, an instrument or your voice.</span></button>
@@ -57,7 +58,7 @@
 </main>
 <input type="file" id="file" accept="audio/*,video/mp4,.flac,.m4a,.ogg,.opus" multiple hidden />
 <noscript>Loudlight needs JavaScript and WebGL.</noscript>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

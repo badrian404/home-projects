@@ -1,6 +1,6 @@
 # Loudlight
 
-25 3D visuals that move to music, in the browser. Live at https://badrian404.github.io/home-projects/music/loudlight/
+28 3D visuals that move to music, in the browser. Live at https://badrian404.github.io/home-projects/music/loudlight/
 
 ## Sound sources
 
@@ -13,8 +13,8 @@ Sound is analysed in the page and never recorded or sent.
 
 ## Options
 
-- **Visual:** 3 to 5 sliders of its own for each visual, plus sharpness and detail.
-- **Look:** 14 palettes, mirror and kaleidoscope, glow, trails, color split, beat flash, speed and camera.
+- **Visual:** 3 to 7 sliders of its own for each visual, plus sharpness and detail.
+- **Look:** rainbow colors on any visual, 17 palettes (or the one made for each visual), mirror and kaleidoscope, glow, trails, color split, beat flash, speed and camera.
 - **Sound:** sensitivity, bass boost, smoothness, beat sensitivity, calm mode.
 - **Auto:** change visual on a timer or on big drops, shuffle, random looks.
 

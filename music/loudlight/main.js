@@ -5,29 +5,30 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=3';
-import { scenes, kit } from './scenes.js?v=3';
+import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=4';
+import { scenes, kit } from './scenes.js?v=4';
 
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
 const phone = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- Settings ----
-const PALS = { Sunset: 'ff2e63 ff7b2e ffd166 c2347f', Neon: '00f0ff 7a3cff ff2bd6 2b6bff', Aurora: '19ffa3 13b5ff 6b4dff 1be7c0', Ember: 'ff3b0a ffb000 fff0b0 a50f2d', Ocean: '0a5cff 00d0ff b8fff2 0a8fb8', Candy: 'ff7ac6 ffd27a 8affc1 8ab6ff', Rainbow: 'ff2d2d ffb52d 6dff2d 2dffe0 3f5bff e02dff', Toxic: 'b6ff00 00ff85 f2ff5e 0fa958', Royal: '6a00ff c300ff ffc34d 3015c9', Ice: 'dff6ff 7cc7ff 4c7dff a8f0ff', Rose: 'ff4d6d ffc2d1 ff8fab c9184a', Copper: 'ff9e5e 2ec4b6 ffe0b5 14746f', Vapor: 'ff71ce 01cdfe 05ffa1 b967ff', Mono: 'ffffff 8d99ae edf2f4 6c757d' };
+const PALS = { Sunset: 'ff2e63 ff7b2e ffd166 c2347f', Neon: '00f0ff 7a3cff ff2bd6 2b6bff', Aurora: '19ffa3 13b5ff 6b4dff 1be7c0', Ember: 'ff3b0a ffb000 fff0b0 a50f2d', Ocean: '0a5cff 00d0ff b8fff2 0a8fb8', Candy: 'ff7ac6 ffd27a 8affc1 8ab6ff', Rainbow: 'ff2d2d ffb52d 6dff2d 2dffe0 3f5bff e02dff', Toxic: 'b6ff00 00ff85 f2ff5e 0fa958', Royal: '6a00ff c300ff ffc34d 3015c9', Ice: 'dff6ff 7cc7ff 4c7dff a8f0ff', Rose: 'ff4d6d ffc2d1 ff8fab c9184a', Copper: 'ff9e5e 2ec4b6 ffe0b5 14746f', Vapor: 'ff71ce 01cdfe 05ffa1 b967ff', Mono: 'ffffff 8d99ae edf2f4 6c757d', Festival: '19d3e6 3f7bff 9a4dff ff4fb8 ff8a2b 19d3a2', 'Oil slick': 'e86bd0 f2c45a 4fd1b5 4b7bff 9a5bff', Reef: '35f0a0 2fc3ff 8a6bff ff7a6b 4dffcf b06bff' };
 const G = [ // key, label, min, max, default, step, tab, heading
   ['bloom', 'Glow', 0, 2, .8, .05, 'Look', 'Effects'], ['trails', 'Trails', 0, .97, .35, .01, 'Look'], ['aberr', 'Color split', 0, 2, .3, .05, 'Look'], ['bright', 'Brightness', .3, 2, 1, .05, 'Look'], ['flash', 'Beat flash', 0, 1, .15, .05, 'Look'],
   ['speed', 'Motion speed', .1, 3, 1, .05, 'Look', 'Motion and camera'], ['orbit', 'Camera orbit', -4, 4, 1, .1, 'Look'], ['zoom', 'Zoom', .4, 2.5, 1, .05, 'Look'], ['punch', 'Camera punch on beats', 0, 2, .6, .05, 'Look'],
   ['sens', 'Sensitivity', .3, 3, 1, .05, 'Sound', 'Response'], ['bass', 'Bass boost', 0, 2.5, 1.1, .05, 'Sound'], ['smooth', 'Smoothness', 0, .95, .4, .05, 'Sound'], ['beat', 'Beat sensitivity', .4, 2.5, 1, .05, 'Sound']
 ];
 const SEL = {
+  rain: ['Rainbow colors', 0, [[0, 'Off'], [1, 'Sweep across'], [2, 'Rings from the middle'], [3, 'Spinning wheel'], [4, 'By brightness']]],
   mirror: ['Mirror', 0, [[0, 'Off'], [1, 'Left and right'], [2, 'Four corners'], [5, 'Kaleidoscope 5'], [6, 'Kaleidoscope 6'], [8, 'Kaleidoscope 8'], [12, 'Kaleidoscope 12']]],
   auto: ['Change visual', 0, [[0, 'Only when I choose'], [15, 'Every 15 seconds'], [30, 'Every 30 seconds'], [60, 'Every minute'], [180, 'Every 3 minutes'], [-1, 'On big drops in the music']]],
   res: ['Sharpness', 0, [[0, 'Automatic'], [.5, 'Fastest'], [.75, 'Balanced'], [1, 'Sharp'], [2, 'Sharpest']]],
   detail: ['Particle and mesh detail', phone ? .6 : 1, [[.4, 'Low'], [.6, 'Medium'], [1, 'High'], [1.6, 'Ultra']]]
 };
-const defaults = () => ({ ...Object.fromEntries(G.map(g => [g[0], g[4]])), ...Object.fromEntries(Object.entries(SEL).map(([k, s]) => [k, s[1]])), pal: 'Neon', hue: 0, cycle: .3, shuffle: true, autoLook: false, calm: still, per: {}, last: scenes[0].id });
+const defaults = () => ({ ...Object.fromEntries(G.map(g => [g[0], g[4]])), ...Object.fromEntries(Object.entries(SEL).map(([k, s]) => [k, s[1]])), pal: 'Auto', rainMix: 1, rainN: 1.2, v: 2, hue: 0, cycle: .3, shuffle: true, autoLook: false, calm: still, per: {}, last: scenes[0].id });
 let S = defaults();
-try { const s = JSON.parse(localStorage.getItem('loudlight') || '{}'); S = { ...S, ...s }; if (!PALS[S.pal]) S.pal = 'Neon'; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('loudlight') || '{}'); if (!s.v) { delete s.pal; delete s.hue; } S = { ...S, ...s, v: 2 }; if (!PALS[S.pal]) S.pal = 'Auto'; } catch (e) {}
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('loudlight', JSON.stringify(S)); } catch (e) {} }, 300); };
 
 // ---- Renderer ----
@@ -43,11 +44,10 @@ const U = {}; for (const k of ['Time', 'Flow', 'Bass', 'Mid', 'Treb', 'Level', '
 Object.assign(U, { uSpec: { value: spec }, uHist: { value: histT }, uWave: { value: waveT }, uFine: { value: fineT }, uFRow: { value: 0 }, uPal: { value: palT }, uCamP: { value: new T.Vector3() }, uCamR: { value: new T.Matrix3() }, uFov: { value: new T.Vector2() } });
 const H = T.DataUtils.toHalfFloat;
 function setPalette() {
-  const cs = PALS[S.pal].split(' ').map(h => new T.Color('#' + h)), c = new T.Color(), d = palT.image.data;
+  const cs = (PALS[S.pal] || PALS[scenes[at].cam.pal]).split(' ').map(h => new T.Color('#' + h)), c = new T.Color(), d = palT.image.data;
   for (let i = 0; i < 256; i++) { const x = i / 256 * cs.length, k = Math.floor(x); let f = x - k; f = f * f * (3 - 2 * f); c.copy(cs[k]).lerp(cs[(k + 1) % cs.length], f); d.set([H(c.r), H(c.g), H(c.b), H(1)], i * 4); }
   palT.needsUpdate = true;
 }
-setPalette();
 
 const comp = new EffectComposer(gl, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: phone ? 0 : 4 }));
 const after = new AfterimagePass(.5), bloom = new UnrealBloomPass(new T.Vector2(4, 4), .6, .42, .12);
@@ -61,9 +61,14 @@ const fx = new ShaderPass(new T.ShaderMaterial({
     c=c*uBr*(1.-.28*r*r)+uFl*(1.-r*.6);gl_FragColor=vec4(max(c,0.)*uFade*uFade,1.);}`
 }));
 // One broken pixel (NaN or infinity) would be spread into big white blocks by the glow and kept by the trails, so drop them first.
-const clean = new ShaderPass(new T.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;varying vec2 vUv;float ok(float x){return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u?0.:clamp(x,0.,40.);}
-    void main(){vec4 c=texture2D(tDiffuse,vUv);gl_FragColor=vec4(ok(c.r),ok(c.g),ok(c.b),1.);}` }));
+const clean = new ShaderPass(new T.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uMode: { value: 0 }, uMix: { value: 1 }, uN: { value: 1 }, uT: { value: 0 }, uAsp: { value: 1 }, uB: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  // Rainbow mode recolors the finished picture, so it works on every visual: brightness and highlights stay, only the hue changes.
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float uMode,uMix,uN,uT,uAsp,uB;varying vec2 vUv;
+    vec3 rainbow(vec3 c){float v=max(c.r,max(c.g,c.b));if(v<1e-5)return c;float lo=min(c.r,min(c.g,c.b)),s=(v-lo)/v;float l=dot(c,vec3(.3,.5,.2));l=l/(1.+l);vec2 p=(vUv-.5)*vec2(uAsp,1.);float h;
+      if(uMode<1.5)h=(p.x+p.y*.45)*.62;else if(uMode<2.5)h=length(p)*1.15-uB*.08;else if(uMode<3.5)h=atan(p.y,p.x)/6.2831853*max(1.,floor(uN+.5))/uN;else h=l*1.1;h=h*uN+l*.18-uT;
+      vec3 r=clamp(abs(fract(h+vec3(0.,.6667,.3333))*6.-3.)-1.,0.,1.);r=r*r*(3.-2.*r);r/=.55+.45*dot(r,vec3(.45,1.,.35));float sat=mix(s,1.,.45)*(1.-.55*smoothstep(1.2,4.,v));return mix(vec3(v)*.85,r*v,sat);}
+    float ok(float x){return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u?0.:clamp(x,0.,40.);}
+    void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 o=vec3(ok(c.r),ok(c.g),ok(c.b));if(uMode>.5)o=mix(o,rainbow(o),uMix);gl_FragColor=vec4(o,1.);}` }));
 comp.addPass(new RenderPass(stage, cam)); comp.addPass(clean); comp.addPass(after); comp.addPass(bloom); comp.addPass(fx); comp.addPass(new OutputPass());
 
 let scale = 1; const scaleFor = {};
@@ -86,11 +91,11 @@ function build() {
 let next = null, fade = 0, shown = 0;
 function go(i, quick) { next = (i + scenes.length) % scenes.length; if (quick) { swap(); fade = 1; } }
 function swap() {
-  at = next; next = null; const s = scenes[at]; build(); look.yaw = 0; look.pitch = 0; look.zoom = 1; spinT = 0; shown = 0; slowN = 0; after.uniforms.damp.value = 0;
+  at = next; next = null; const s = scenes[at]; setPalette(); build(); look.yaw = 0; look.pitch = 0; look.zoom = 1; spinT = 0; shown = 0; slowN = 0; after.uniforms.damp.value = 0;
   scale = scaleFor[s.id] || 1; size(); S.last = s.id; save(); history.replaceState(null, '', '#' + s.id);
   $('visName').textContent = s.name; $('title').children[0].textContent = s.name; $('title').children[1].textContent = s.blurb;
   if ($('start').hidden) { $('title').classList.add('on'); clearTimeout(titleT); titleT = setTimeout(() => $('title').classList.remove('on'), 3800); }
-  document.querySelectorAll('#grid button').forEach((b, i) => b.setAttribute('aria-current', i === at)); if (tab === 'Visual') drawTab();
+  document.querySelectorAll('#grid button').forEach((b, i) => b.setAttribute('aria-current', i === at)); if (tab === 'Visual' || tab === 'Look') drawTab();
 }
 let titleT, slowN = 0;
 const bag = []; const nextAuto = () => { if (!S.shuffle) return at + 1; if (!bag.length) bag.push(...scenes.keys()); let i; do i = bag.splice(Math.floor(Math.random() * bag.length), 1)[0]; while (i === at && bag.length); return i === at ? at + 1 : i; };
@@ -131,11 +136,12 @@ function step(dt) {
   }
   cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   const t = Math.tan(cam.fov * Math.PI / 360); U.uFov.value.set(t * a, t); U.uCamP.value.copy(cam.position); U.uCamR.value.setFromMatrix4(cam.matrixWorld); U.uPx.value = gl.domElement.height / 2 / t;
+  const q = clean.uniforms; q.uMode.value = S.rain; q.uMix.value = S.rainMix; q.uN.value = S.rainN; q.uT.value = (U.uTime.value * .06) % 1; q.uAsp.value = cam.aspect; q.uB.value = snd.beat * calm;
   // Effects. Flashes come at most twice a second, whatever the beat does.
   flashAge += dt; if (snd.hit && flashAge > .5) flashAge = 0;
   after.enabled = S.trails > .01; after.uniforms.damp.value = shown < .1 ? 0 : Math.pow(S.trails, dt * 60);
   bloom.enabled = S.bloom > .01; bloom.strength = S.bloom * (c.glow || 1) * (.5 + .22 * snd.beat * calm);
-  const f = fx.uniforms, g = S.calm ? 0 : S.flash * Math.exp(-flashAge * 14) * .5; f.uM.value = S.mirror; f.uAb.value = S.aberr * (1 + 2.5 * snd.beat * calm); f.uBr.value = S.bright * 1.15; f.uT.value = U.uTime.value; f.uFade.value = fade;
+  const f = fx.uniforms, g = S.calm ? 0 : S.flash * Math.exp(-flashAge * 14) * .3 * (cur.s.cam.flash ?? 1); f.uM.value = S.mirror; f.uAb.value = S.aberr * (1 + 2.5 * snd.beat * calm); f.uBr.value = S.bright * 1.15; f.uT.value = U.uTime.value; f.uFade.value = fade;
   const pi = Math.floor(((U.uHue.value + .1) % 1) * 256) * 4, pd = palT.image.data; f.uFl.value.set(T.DataUtils.fromHalfFloat(pd[pi]), T.DataUtils.fromHalfFloat(pd[pi + 1]), T.DataUtils.fromHalfFloat(pd[pi + 2])).multiplyScalar(g);
 }
 const fineRow = new Uint16Array(FINE); let fRow = 0, fAcc = 0;
@@ -167,13 +173,13 @@ function drawTab() {
     o.push(wide('Reset ' + s.name, () => { delete S.per[s.id]; build(); drawTab(); save(); }));
     o.push(el('h3', { textContent: 'Quality' }), pick('res', () => { scale = 1; size(); }), pick('detail', build));
   } else if (tab === 'Look') {
-    const g = el('div', { className: 'pals' }); for (const n in PALS) { const c = PALS[n].split(' ').map(h => '#' + h), b = el('button', { onclick: () => { S.pal = n; setPalette(); save(); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } }, el('i'), n); b.firstChild.style.background = `linear-gradient(90deg,${c.join()},${c[0]})`; b.setAttribute('aria-pressed', S.pal === n); g.append(b); }
-    o.push(el('h3', { textContent: 'Colors' }), g, slider('Shift colors', 0, 1, .01, S.hue, v => { S.hue = v; save(); }), slider('Color drift', 0, 2, .05, S.cycle, v => { S.cycle = v; save(); }));
+    const g = el('div', { className: 'pals' }); for (const n of ['Auto', ...Object.keys(PALS)]) { const c = (PALS[n] || PALS[scenes[at].cam.pal]).split(' ').map(h => '#' + h), b = el('button', { onclick: () => { S.pal = n; setPalette(); save(); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } }, el('i'), n === 'Auto' ? 'Made for this visual' : n); b.firstChild.style.background = `linear-gradient(90deg,${c.join()},${c[0]})`; b.setAttribute('aria-pressed', S.pal === n); g.append(b); }
+    o.push(el('h3', { textContent: 'Rainbow' }), pick('rain', rainBtn), slider('Rainbow strength', 0, 1, .05, S.rainMix, v => { S.rainMix = v; save(); }), slider('Rainbow repeats', .3, 5, .1, S.rainN, v => { S.rainN = v; save(); }), el('h3', { textContent: 'Colors' }), g, slider('Shift colors', 0, 1, .01, S.hue, v => { S.hue = v; save(); }), slider('Color drift', 0, 2, .05, S.cycle, v => { S.cycle = v; save(); }));
     group('Look'); o.splice(o.findIndex(e => e.textContent === 'Effects') + 1, 0, pick('mirror'));
   } else if (tab === 'Sound') { group('Sound'); o.push(check('calm', 'Calm mode: softer pulses, no flashes or shaking', () => $('calm').checked = S.calm), wide('Change sound source', openStart)); }
   else {
-    o.push(el('h3', { textContent: 'Hands-free show' }), pick('auto'), check('shuffle', 'Shuffle the order'), check('autoLook', 'New random look with each change'), wide('Surprise me now', randomLook), wide('Reset every setting', () => { const l = S.last; S = { ...defaults(), last: l }; $('calm').checked = S.calm; setPalette(); scale = 1; size(); build(); drawTab(); save(); note('All settings are back to normal.'); }));
-    o.push(el('h3', { textContent: 'Shortcuts' }), el('p', { className: 'small', textContent: 'Left and right arrows change the visual. R random look, O options, G all visuals, F full screen, M calm mode, Space pauses your music files. A game controller works too: shoulder buttons change the visual, A gives a random look and the sticks move the camera.' }));
+    o.push(el('h3', { textContent: 'Hands-free show' }), pick('auto'), check('shuffle', 'Shuffle the order'), check('autoLook', 'New random look with each change'), wide('Surprise me now', randomLook), wide('Reset every setting', () => { const l = S.last; S = { ...defaults(), last: l }; $('calm').checked = S.calm; setPalette(); rainBtn(); scale = 1; size(); build(); drawTab(); save(); note('All settings are back to normal.'); }));
+    o.push(el('h3', { textContent: 'Shortcuts' }), el('p', { className: 'small', textContent: 'Left and right arrows change the visual. R random look, C rainbow colors, O options, G all visuals, F full screen, M calm mode, Space pauses your music files. A game controller works too: shoulder buttons change the visual, A gives a random look and the sticks move the camera.' }));
   }
   $('pane').replaceChildren(...o); $('tabs').replaceChildren(...['Visual', 'Look', 'Sound', 'Auto'].map(t => { const b = el('button', { textContent: t, onclick: () => { tab = t; drawTab(); $('pane').scrollTop = 0; $('tabs').querySelector('[aria-selected=true]').focus(); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', t === tab); return b; }));
 }
@@ -186,6 +192,9 @@ function randomLook() {
 }
 
 // ---- Buttons, keys, pointer, controller ----
+let rainLast = S.rain || 1; const rainBtn = () => { $('bRain').setAttribute('aria-pressed', !!S.rain); if (S.rain) rainLast = S.rain; };
+const rainbow = () => { S.rain = S.rain ? 0 : rainLast; rainBtn(); save(); if (!$('opts').hidden) drawTab(); };
+$('bRain').onclick = rainbow; rainBtn();
 const note = (t, ms = 5000) => { $('note').textContent = t; $('note').classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => $('note').classList.remove('on'), ms); };
 const toggle = (id, on = $(id).hidden) => { ['opts', 'all'].forEach(x => $(x).hidden = x !== id || !on); if (on) $('title').classList.remove('on'); if (on && id === 'opts') drawTab(); if (on && id === 'all') $('grid').children[at].scrollIntoView({ block: 'nearest' }); wake(); };
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => note('This browser does not allow full screen here.'));
@@ -199,7 +208,7 @@ scenes.forEach((s, i) => $('grid').append(el('button', { onclick: () => { go(i);
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || /SELECT|TEXTAREA|AUDIO/.test(e.target.tagName)) return; const inRange = e.target.type === 'range', k = e.key.toLowerCase();
   if (k === 'escape') { if (!$('start').hidden && snd.kind) closeStart(); else toggle('opts', false); return; } if (!$('start').hidden) return;
-  if (k === 'arrowright' && !inRange) go((next ?? at) + 1); else if (k === 'arrowleft' && !inRange) go((next ?? at) - 1); else if (k === 'r') randomLook(); else if (k === 'o') toggle('opts'); else if (k === 'g') toggle('all'); else if (k === 'f') full(); else if (k === 'm') { calmSet(!S.calm); note(S.calm ? 'Calm mode on' : 'Calm mode off', 1800); }
+  if (k === 'arrowright' && !inRange) go((next ?? at) + 1); else if (k === 'arrowleft' && !inRange) go((next ?? at) - 1); else if (k === 'r') randomLook(); else if (k === 'c') rainbow(); else if (k === 'o') toggle('opts'); else if (k === 'g') toggle('all'); else if (k === 'f') full(); else if (k === 'm') { calmSet(!S.calm); note(S.calm ? 'Calm mode on' : 'Calm mode off', 1800); }
   else if (k === ' ' && snd.kind === 'file' && e.target.tagName !== 'BUTTON') { e.preventDefault(); snd.audio.paused ? snd.audio.play() : snd.audio.pause(); }
 });
 const pts = new Map(), cv = $('view'); let pinch = 0;
