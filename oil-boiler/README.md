@@ -1,6 +1,6 @@
 # Working oil boiler
 
-An interactive 3D model of a home oil heating system: a Peerless WBV-04-150 boiler with a Carlin EZ-1HP burner, a Beckett GeniSys 7565 burner control, a HydroStat 3200-Plus, four heating zones, a tankless hot water coil and two joined oil tanks. Step from standby through ignition, a shower, zone calls and an oil delivery, change the thermostats and limits, or cause a fault.
+An interactive 3D model of a home oil heating system: a Peerless WBV-04-150 boiler with a Carlin EZ-1HP burner, a Beckett GeniSys 7565 burner control, a HydroStat 3200-Plus, four heating zones, a tankless hot water coil and two joined oil tanks. Step from standby through ignition, a shower, zone calls and an oil delivery, change the thermostats and limits, or cause a fault. Every valve opens and closes by percent, with the oil, pressure, heat and spilled water following along. The cutting plane can be moved from the side, front or top, and the expansion tank is cut open to show its membrane.
 
 Live at https://badrian404.github.io/home-projects/oil-boiler/
 
@@ -29,4 +29,5 @@ Then open http://localhost:8000. It needs an internet connection, because three.
 
 - Ratings, control steps and limits come from the equipment plates and manuals. The manuals are not included here.
 - House heat loss, radiator sizes, pump flow, flue temperature, watts, flame length and the burner's start and stop delays are estimates.
+- How much each valve passes, how fast water spills, and the tub and expansion tank sizes are estimates too.
 - The tanks are drawn beside the boiler, and some pipe routes are simplified. Do not use it for repairs.
