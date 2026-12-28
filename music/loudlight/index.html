@@ -7,7 +7,7 @@
 <meta name="description" content="29 adjustable 3D visuals that move to the music playing on your computer, your microphone or your own files." />
 <meta name="theme-color" content="#05060a" />
 <link rel="icon" href="../../home/icons/music/loudlight.svg" />
-<link rel="stylesheet" href="style.css?v=7" />
+<link rel="stylesheet" href="style.css?v=8" />
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -19,7 +19,7 @@
 <div id="lab" class="ui" role="group" aria-label="Frequencies to watch" hidden>
   <div id="bandset"></div>
   <div class="rng"><input id="fLo" type="number" inputmode="numeric" min="20" max="20000" aria-label="Lowest frequency in hertz" /> to <input id="fHi" type="number" inputmode="numeric" min="20" max="20000" aria-label="Highest frequency in hertz" /> Hz</div>
-  <div><button id="fLin" title="Music scale gives every octave the same width. Even scale gives every hertz the same width."></button><button id="fPause" title="Freeze the picture (P)"></button><button id="fClear">Clear peaks</button></div>
+  <div class="act"><button id="fLin" title="Music scale gives every octave the same width. Even scale gives every hertz the same width."></button><button id="fPause" title="Freeze the picture (P)"><svg viewBox="0 0 24 24"><path/></svg><span></span></button><button id="fClear" aria-label="Clear peaks" title="Clear the red peak line">Clear<span>&nbsp;peaks</span></button></div>
 </div>
 <nav id="bar" class="ui" aria-label="Controls">
   <button id="bSource"><i id="meter"></i><span id="srcName">Choose sound</span></button>
@@ -59,12 +59,12 @@
     <div id="player"></div>
     <label class="chk"><input type="checkbox" id="calm" /> Calm mode: softer pulses, no flashes or shaking</label>
     <p class="small">Some visuals flash and move fast. The sound is only used to draw the picture. It is never recorded or sent anywhere.</p>
-    <p class="small"><a href="../../">Other Projects</a> · Version 7</p>
+    <p class="small"><a href="../../">Other Projects</a> · Version 8</p>
   </div>
 </main>
 <input type="file" id="file" accept="audio/*,video/mp4,.flac,.m4a,.ogg,.opus" multiple hidden />
 <noscript>Loudlight needs JavaScript and WebGL.</noscript>
-<script type="module" src="main.js?v=7"></script>
+<script type="module" src="main.js?v=8"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

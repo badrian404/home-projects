@@ -30,6 +30,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #lab > div { display: flex; align-items: center; gap: 4px; }
 #lab button { border: 1px solid var(--line); min-height: 40px; padding: 0 12px; }
 #lab button[aria-pressed=true] { border-color: var(--hot); color: var(--hot); }
+#lab .act { margin-left: auto; }
+#fPause { display: flex; align-items: center; gap: 6px; } #fPause svg { width: 18px; height: 18px; }
 #lab .rng { gap: 8px; } #lab input { width: 86px; min-height: 40px; background: #11141d; border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
 #lab input::-webkit-inner-spin-button { display: none; }
 #title { position: fixed; left: 28px; bottom: 92px; max-width: min(440px, 80vw); opacity: 0; transition: opacity .6s; pointer-events: none; text-shadow: 0 1px 14px #000, 0 0 3px #000; z-index: 2; }
@@ -90,7 +92,7 @@ a { color: var(--hot); }
 .car .src { grid-template-columns: 1fr; } .car .src button { padding: 26px 24px; } .car .src b { font-size: 24px; } .car .src span { font-size: 17px; }
 .car #opts { bottom: 94px; } .car #all { bottom: 94px; } .car .ctl input[type=range] { height: 40px; } .car #title { bottom: 112px; }
 @media (max-width: 760px) {
-  #lab { gap: 6px; left: 6px; right: 6px; } #bandset { overflow-x: auto; max-width: 100%; scrollbar-width: none; } #lab button { padding: 0 10px; font-size: 14px; } #lab input { width: 66px; }
+  #lab { gap: 6px; left: 6px; right: 6px; } #lab .act span { display: none; } #lab .rng { gap: 5px; } #bandset { overflow-x: auto; flex: 1 0 100%; max-width: 100%; scrollbar-width: none; } #lab button { padding: 0 10px; font-size: 14px; } #lab input { width: 62px; padding: 0 5px; }
   #srcName, #bRand, #bRain span { display: none; }
   #bar .sp { display: none; } #bar { justify-content: space-between; }
   #bAll { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }

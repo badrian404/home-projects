@@ -5,9 +5,9 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=7';
-import { Scope, F0, F1 } from './scope.js?v=7';
-import { scenes, kit } from './scenes.js?v=7';
+import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=8';
+import { Scope, F0, F1 } from './scope.js?v=8';
+import { scenes, kit } from './scenes.js?v=8';
 
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
@@ -89,7 +89,7 @@ function labUI() {
   $('lab').hidden = !flat(); $('scope').hidden = !flat(); if (!flat()) return; const r = v => Math.round(v);
   if (document.activeElement !== $('fLo')) $('fLo').value = r(S.fLo); if (document.activeElement !== $('fHi')) $('fHi').value = r(S.fHi);
   [...$('bandset').children].forEach((b, i) => b.setAttribute('aria-pressed', r(S.fLo) === BANDSET[i][1] && r(S.fHi) === BANDSET[i][2]));
-  $('fLin').textContent = S.fLin ? 'Even scale' : 'Music scale'; $('fPause').textContent = scope.paused ? 'Resume' : 'Pause'; scope.top = $('lab').offsetTop + $('lab').offsetHeight + 8;
+  $('fLin').replaceChildren(S.fLin ? 'Even' : 'Music', el('span', { textContent: '\u00a0scale' })); $('fLin').setAttribute('aria-label', S.fLin ? 'Even scale' : 'Music scale'); const pl = scope.paused ? 'Resume' : 'Pause'; $('fPause').setAttribute('aria-label', pl); $('fPause').lastElementChild.textContent = pl; $('fPause').querySelector('path').setAttribute('d', scope.paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14'); scope.top = $('lab').offsetTop + $('lab').offsetHeight + 8;
 }
 scope.onRange = labUI;
 $('bandset').append(...BANDSET.map(([t, a, b]) => el('button', { textContent: t, onclick: () => scope.setRange(a, b) })));
@@ -261,7 +261,7 @@ async function use(fn) {
     const m = { NotAllowedError: 'The browser did not get permission. Press the button again and allow it.', NotFoundError: 'No microphone was found on this device.', NoMicSupport: car ? 'This car’s browser doesn’t offer the microphone. It needs Tesla software 2026.26 or newer, and cars with the older Intel computer may not get it.' : 'This browser doesn’t offer the microphone to web pages.', NoSharedAudio: 'The share worked but had no sound in it. Try again and turn on “Also share tab audio” or “Also share system audio” in that window.', NotReadableError: 'Another program is using that input. Close it and try again.', NotSupportedError: 'This browser can’t share or play that sound. Try Chrome or Edge, or another file.' };
     note(m[e.name] || 'That sound could not be opened. Try another source.', 9000); refresh(); return;
   }
-  warned = false; snd.quiet = 0; $('note').classList.remove('on'); refresh(); closeStart(); shown = 0; $('title').classList.add('on'); clearTimeout(titleT); titleT = setTimeout(() => $('title').classList.remove('on'), 3800);
+  scope.reset(); warned = false; snd.quiet = 0; $('note').classList.remove('on'); refresh(); closeStart(); shown = 0; $('title').classList.add('on'); clearTimeout(titleT); titleT = setTimeout(() => $('title').classList.remove('on'), 3800);
   try { lock ||= await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => lock = null); } catch (e) {}
 }
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && snd.kind) { snd.ctx?.resume(); try { lock ||= await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => lock = null); } catch (e) {} } });

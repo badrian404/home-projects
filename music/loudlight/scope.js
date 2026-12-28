@@ -41,6 +41,11 @@ export class Scope {
   zoom(k, px) { const [a, b, lin] = this.range(), f = this.fOf(px); if (lin) this.setRange(f - (f - a) / k, f + (b - f) / k); else this.setRange(f * Math.pow(a / f, 1 / k), f * Math.pow(b / f, 1 / k)); }
   pan(dx) { const l = this.layout(), [a, b, lin] = this.range(), u = -dx / (l.x1 - l.x0); if (lin) { let d = (b - a) * u; d = clamp(d, F0 - a, F1 - b); this.setRange(a + d, b + d); } else { let q = Math.pow(b / a, u); q = clamp(q, F0 / a, F1 / b); this.setRange(a * q, b * q); } }
   at(arr, f) { const c = clamp(Math.log(f / F0) / L, 0, 1) * (this.N - 1), i = Math.min(this.N - 2, Math.floor(c)); return arr[i] + (arr[i + 1] - arr[i]) * (c - i); }
+  // Forget everything, so a new source does not scroll in above the old one.
+  reset() {
+    for (const a of [this.live, this.avg, this.peak]) a.fill(DB0); this.top1 = null; const { gl, rt } = this, c = new T.Color(), al = gl.getClearAlpha(); gl.getClearColor(c);
+    rt.scissorTest = false; rt.viewport.set(0, 0, this.N, ROWS); gl.setRenderTarget(rt); gl.setClearColor(0, 1); gl.clear(true, false, false); gl.setRenderTarget(null); gl.setClearColor(c, al);
+  }
   clearPeaks() { this.peak.set(this.avg); }
   step(dt, snd) {
     if (this.paused) return; const { p } = this.get(), { N, live, avg, peak, row } = this;
