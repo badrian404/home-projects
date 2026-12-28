@@ -1,5 +1,5 @@
-import { SOUNDS } from './sounds.js?v=2';
-import { Tuner } from './worklet.js?v=2';
+import { SOUNDS } from './sounds.js?v=3';
+import { Tuner } from './worklet.js?v=3';
 
 export const clean = () => ({ tune: false, key: 9, scale: 'minor', speed: 30, strength: 1, shift: 0, fx: 'none', amt: 0.6 });
 export const FX = [
@@ -23,7 +23,7 @@ function impulse(ctx, sec) {
 
 let modUrl;
 async function addModule(ctx) {
-  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=2', import.meta.url))).text()], { type: 'text/javascript' }));
+  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=3', import.meta.url))).text()], { type: 'text/javascript' }));
   await ctx.audioWorklet.addModule(modUrl);
 }
 
@@ -287,7 +287,9 @@ export class Engine extends EventTarget {
     r.done = true; const k = this.capture(r), s = r.ses; let t = s.into; const u = this.tmp; this.tmp = null;
     if (!k.raw && !k.hits.length) { if (u) this.stopTrack(u); if (!r.again) { this.held = null; if (t && this.playing) this.run(t); this.emit('state'); this.emit('empty'); } return; }
     if (!t) { t = s.into = this.newTrack({ voice: s.voice, role: s.role || this.guess(k) }); this.tracks.push(t); if (this.rec?.ses === s) this.held = t; }
-    if (t.takes.length >= MAX_TAKES) t.takes.shift(); t.takes.push(k); this.useTake(t, t.takes.length - 1, false); s.n++;
+    // Recording over an example layer: keep the example as the first take, and name the layer after its role.
+    if (!t.takes.length && t.hits.length && !t.seq) t.takes.push({ raw: null, nudge: 0, moved: 0, onsets: [], hits: t.hits, bars: t.bars, bpm: t.bpm });
+    t.name = ''; if (t.takes.length >= MAX_TAKES) t.takes.shift(); t.takes.push(k); this.useTake(t, t.takes.length - 1, false); s.n++;
     if (!r.again) this.held = null; this.emit('state'); await this.prepare(t); if (u) this.stopTrack(u, this.ctx.currentTime + 0.03); this.emit('recorded', { t, again: r.again });
   }
   guess(k) { if (!k.raw) return 'extra'; const p = pitchOf(k.raw, this.sr); return p.voiced > 0.35 ? (p.f < 110 ? 'bass' : 'vocal') : 'beat'; }

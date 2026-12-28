@@ -1,8 +1,8 @@
-import { Engine, FX, clean, MAX_LAYERS } from './audio.js?v=2';
-import { SOUNDS, PADS } from './sounds.js?v=2';
-import { mouth } from './mouth.js?v=2';
-import { startLesson, PATTERNS } from './lessons.js?v=2';
-import { ROLES, STYLES, STEPS, PROMPTS, FILLS, WHY, lane, suggestMap, placeLayer } from './guide.js?v=2';
+import { Engine, FX, clean, MAX_LAYERS } from './audio.js?v=3';
+import { SOUNDS, PADS } from './sounds.js?v=3';
+import { mouth } from './mouth.js?v=3';
+import { startLesson, PATTERNS } from './lessons.js?v=3';
+import { ROLES, STYLES, STEPS, PROMPTS, FILLS, WHY, lane, suggestMap, placeLayer } from './guide.js?v=3';
 
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids.filter(k => k != null && k !== false)); return e; };
@@ -135,7 +135,7 @@ $('#clear').onclick = () => { const old = E.tracks, m = S.map; E.stop(); E.track
 async function demo() {
   await E.start(); E.stop(); E.tracks = []; S.style = 0; S.styled = true; await E.setBpm(88); const st = STYLES[0], on = p => [...p].map(c => +(c === 'x')), quiet = (t, v) => { t.vol = v; };
   await E.seqLayer('boots', null, on(st.b), 'kick'); await E.seqLayer('cats', null, on(st.k), 'snare'); quiet(await E.seqLayer('hat', null, on(st.t), 'hats'), .6);
-  const q = E.bar / 16, H = (s, id, g) => ({ id, t: s * q, g }), more = [E.newTrack({ role: 'bass', name: 'Bass', bars: 2, hits: [H(0, 'wub', .5), H(16, 'wub', .5), H(24, 'wub', .4)], vol: .7 }), E.newTrack({ role: 'extra', name: 'Bubbles', bars: 1, hits: [H(6, 'bubble', .7), H(11, 'bubble', .5)], vol: .6 }), E.newTrack({ role: 'vocal', name: 'Crowd', bars: 4, hits: [H(0, 'crowd', .7), H(60, 'suck', .5)], vol: .5 })];
+  const q = E.bar / 16, H = (s, id, g) => ({ id, t: s * q, g }), more = [E.newTrack({ role: 'bass', bars: 2, hits: [H(0, 'wub', .5), H(16, 'wub', .5), H(24, 'wub', .4)], vol: .7 }), E.newTrack({ role: 'extra', name: 'Bubbles', bars: 1, hits: [H(6, 'bubble', .7), H(11, 'bubble', .5)], vol: .6 }), E.newTrack({ role: 'vocal', bars: 4, hits: [H(0, 'crowd', .7), H(60, 'suck', .5)], vol: .5 })];
   E.tracks.push(...more); await Promise.all(more.map(t => E.prepare(t))); S.map = null; S.auto = true; if (S.guide) goStep(STEPS.findIndex(q => q.id === 'map')); show2('song'); mapPlay(0); save();
 }
 
@@ -270,7 +270,7 @@ async function load() { try {
   E.bpm = o.bpm; S.bars = o.bars; E.live = { ...clean(), ...o.live }; E.teach = o.teach || {}; Object.assign(S, o.ui); const clips = (o.clips || []).filter(Boolean); if (!o.tracks.length && !clips.length) return;
   await E.start(); if (o.sr && o.sr !== E.sr) return; // recorded at another sound rate
   E.id = 1 + Math.max(0, ...o.tracks.map(t => t.id || 0)); let old = !o.ui;
-  E.tracks = o.tracks.map(t => { const q = E.newTrack({ bpm: o.bpm, ...t }); if (t.id) q.id = t.id; if (old) { q.role = t.raw ? t.onsets.length > t.bars * 2 ? 'beat' : 'vocal' : 'extra'; if (t.raw) { q.takes = [{ raw: t.raw, nudge: t.nudge, auto: t.auto, moved: t.moved, onsets: t.onsets, hits: t.hits, bars: t.bars, bpm: o.bpm }]; q.at = 0; } } return q; });
+  E.tracks = o.tracks.map(t => { const q = E.newTrack({ bpm: o.bpm, ...t }); if (t.id) q.id = t.id; if (!t.seq && t.role !== 'extra') q.name = ''; if (old) { q.role = t.raw ? t.onsets.length > t.bars * 2 ? 'beat' : 'vocal' : 'extra'; if (t.raw) { q.takes = [{ raw: t.raw, nudge: t.nudge, auto: t.auto, moved: t.moved, onsets: t.onsets, hits: t.hits, bars: t.bars, bpm: o.bpm }]; q.at = 0; } } return q; });
   S.clips = clips.map((c, i) => ({ type: 'k', name: `My sound ${i + 1}`, ...c })); S.map = o.map || null; if (S.map) { S.map.known = E.tracks.map(t => t.id); seen = E.tracks.map(t => t.id + t.role).join(); }
   await Promise.all([...E.tracks.map(t => E.prepare(t)), ...S.clips.map(c => E.clipRender(c))]);
 } catch (e) { console.warn(e); } finally { loaded = true; } }

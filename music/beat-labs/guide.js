@@ -1,5 +1,5 @@
 // The song guide: what to add next, and ideas for how. Also the styles, sound prompts and arrangement.
-export const ROLES = { vocal: 'Vocal', beat: 'Full beat', kick: 'Kick', snare: 'Snare', hats: 'Hi-hats', bass: 'Bass', tune: 'Melody', extra: 'Special sound' };
+export const ROLES = { vocal: 'Vocal', beat: 'Full beat', kick: 'Kick', snare: 'Snare', hats: 'Hi-hats', bass: 'Bass', tune: 'Melody', extra: 'Own sound' };
 export const STYLES = [
   { name: 'Hip-hop', bpm: 88, b: 'x.....x..xx.....', k: '....x.......x...', t: 'x.x.x.x.x.x.x.x.', scale: 'minor', about: 'relaxed, head-nodding' },
   { name: 'Pop', bpm: 104, b: 'x.......x.x.....', k: '....x.......x...', t: 'x.x.x.x.x.x.x.x.', scale: 'major', about: 'simple and bright' },
