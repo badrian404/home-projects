@@ -79,6 +79,9 @@ h1 { margin: 0; font-size: clamp(38px, 9vw, 60px); line-height: 1; letter-spacin
 .card .chk { margin-top: 12px; }
 .small { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 a { color: var(--hot); }
+.car #bar button { min-height: 60px; } .car #bar .ic { width: 60px; }
+.car .src { grid-template-columns: 1fr; } .car .src button { padding: 26px 24px; } .car .src b { font-size: 24px; } .car .src span { font-size: 17px; }
+.car #opts { bottom: 94px; } .car #all { bottom: 94px; } .car .ctl input[type=range] { height: 40px; } .car #title { bottom: 112px; }
 @media (max-width: 760px) {
   #srcName, #bRand, #bRain span { display: none; }
   #bar .sp { display: none; } #bar { justify-content: space-between; }

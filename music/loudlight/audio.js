@@ -16,9 +16,15 @@ export class Sound {
     this.audio = new Audio(); this.audio.controls = true; this.files = []; this.fileAt = 0;
     this.audio.addEventListener('ended', () => this.files.length && this.playFile((this.fileAt + 1) % this.files.length).catch(() => {}));
   }
-  async open() {
+  // silent: listen without ever opening the speakers. An open speaker output can pause music in other apps, on phones and in cars most of all.
+  async open(silent = false) {
+    const sink = silent ? { type: 'none' } : '';
+    if (this.ctx && this.silent !== silent) { this.stop(); try { await this.ctx.setSinkId?.(sink); } catch (e) {} }
+    this.silent = silent;
+    if (silent && this.audio.src) { this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load(); }
     if (!this.ctx) {
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      const o = { latencyHint: 'interactive' }; if (silent) o.sinkId = sink;
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)(o);
       this.an = this.ctx.createAnalyser();
       this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0; this.an.minDecibels = -110;
       // A longer window for the spectrogram: slower, but it separates neighbouring notes.
@@ -42,14 +48,15 @@ export class Sound {
   }
   // Microphone or any other input. The voice-call filters are off because they eat music.
   async mic(deviceId) {
-    await this.open();
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no mic'), { name: 'NoMicSupport' });
+    await this.open(true);
     const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     if (deviceId) audio.deviceId = { exact: deviceId };
     this.attach(await navigator.mediaDevices.getUserMedia({ audio }), 'mic');
   }
   // Sound already playing: the browser only hands it over through the screen sharing window.
   async device() {
-    await this.open();
+    await this.open(true);
     const s = await navigator.mediaDevices.getDisplayMedia({
       video: { frameRate: 1, width: 320 },
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },

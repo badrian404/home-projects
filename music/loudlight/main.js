@@ -5,12 +5,14 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=4';
-import { scenes, kit } from './scenes.js?v=4';
+import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=5';
+import { scenes, kit } from './scenes.js?v=5';
 
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
-const phone = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The Tesla browser names itself. ?car in the address forces the car screen, ?car=0 turns it off.
+const carQ = new URLSearchParams(location.search).get('car'), car = carQ !== null ? carQ !== '0' : /Tesla\/\d|TESLA_AUTO|QtCarBrowser/.test(navigator.userAgent);
+const phone = car || matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- Settings ----
 const PALS = { Sunset: 'ff2e63 ff7b2e ffd166 c2347f', Neon: '00f0ff 7a3cff ff2bd6 2b6bff', Aurora: '19ffa3 13b5ff 6b4dff 1be7c0', Ember: 'ff3b0a ffb000 fff0b0 a50f2d', Ocean: '0a5cff 00d0ff b8fff2 0a8fb8', Candy: 'ff7ac6 ffd27a 8affc1 8ab6ff', Rainbow: 'ff2d2d ffb52d 6dff2d 2dffe0 3f5bff e02dff', Toxic: 'b6ff00 00ff85 f2ff5e 0fa958', Royal: '6a00ff c300ff ffc34d 3015c9', Ice: 'dff6ff 7cc7ff 4c7dff a8f0ff', Rose: 'ff4d6d ffc2d1 ff8fab c9184a', Copper: 'ff9e5e 2ec4b6 ffe0b5 14746f', Vapor: 'ff71ce 01cdfe 05ffa1 b967ff', Mono: 'ffffff 8d99ae edf2f4 6c757d', Festival: '19d3e6 3f7bff 9a4dff ff4fb8 ff8a2b 19d3a2', 'Oil slick': 'e86bd0 f2c45a 4fd1b5 4b7bff 9a5bff', Reef: '35f0a0 2fc3ff 8a6bff ff7a6b 4dffcf b06bff' };
@@ -234,7 +236,7 @@ function closeStart() { $('start').hidden = true; $('bar').hidden = false; docum
 $('startX').onclick = closeStart;
 async function use(fn) {
   try { await fn(); } catch (e) {
-    const m = { NotAllowedError: 'The browser did not get permission. Press the button again and allow it.', NotFoundError: 'No microphone was found on this device.', NoSharedAudio: 'The share worked but had no sound in it. Try again and turn on “Also share tab audio” or “Also share system audio” in that window.', NotReadableError: 'Another program is using that input. Close it and try again.', NotSupportedError: 'This browser can’t share or play that sound. Try Chrome or Edge, or another file.' };
+    const m = { NotAllowedError: 'The browser did not get permission. Press the button again and allow it.', NotFoundError: 'No microphone was found on this device.', NoMicSupport: car ? 'This car’s browser doesn’t offer the microphone. It needs Tesla software 2026.26 or newer, and cars with the older Intel computer may not get it.' : 'This browser doesn’t offer the microphone to web pages.', NoSharedAudio: 'The share worked but had no sound in it. Try again and turn on “Also share tab audio” or “Also share system audio” in that window.', NotReadableError: 'Another program is using that input. Close it and try again.', NotSupportedError: 'This browser can’t share or play that sound. Try Chrome or Edge, or another file.' };
     note(m[e.name] || 'That sound could not be opened. Try another source.', 9000); refresh(); return;
   }
   warned = false; snd.quiet = 0; $('note').classList.remove('on'); refresh(); closeStart(); shown = 0; $('title').classList.add('on'); clearTimeout(titleT); titleT = setTimeout(() => $('title').classList.remove('on'), 3800);
@@ -259,6 +261,11 @@ $('calm').checked = S.calm; $('calm').onchange = e => calmSet(e.target.checked);
 const chromium = /Chrome\//.test(navigator.userAgent) && !/Mobile|Android/.test(navigator.userAgent) && navigator.mediaDevices?.getDisplayMedia;
 if (!chromium) { $('sDevice').disabled = true; if (phone) $('sDevice').firstElementChild.textContent = 'Playing in another app'; $('devText').textContent = phone ? 'Phones don’t let web pages listen to other apps. Play the music out loud and use Microphone.' : 'Needs Chrome or Edge on a computer. In this browser, use Microphone or Music files.'; $('sDevice').parentNode.append($('sDevice')); }
 
+if (car) {
+  document.body.classList.add('car'); ['sDevice', 'sFile', 'sDemo'].forEach(i => $(i).hidden = true);
+  $('sMic').firstElementChild.textContent = 'Listen with the microphone'; $('sMic').lastElementChild.textContent = 'Start a song in any app first, then press here and allow the microphone.';
+  document.querySelector('.lede').textContent = '28 3D worlds that move to the music in your car. Use it while parked.';
+}
 const from = id => scenes.findIndex(s => s.id === id); next = Math.max(0, from(location.hash.slice(1)) >= 0 ? from(location.hash.slice(1)) : from(S.last)); swap(); $('bar').hidden = true;
 addEventListener('hashchange', () => { const i = from(location.hash.slice(1)); if (i >= 0 && i !== at) go(i); });
 if (/[?&]test/.test(location.search)) window.LL = { get S() { return S; }, scenes, step, draw, go, snd, gl, build, size, set fade(v) { fade = v; }, hold: false };

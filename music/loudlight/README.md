@@ -5,7 +5,8 @@
 ## Sound sources
 
 - **Playing on this computer:** Chrome or Edge on a computer. The browser asks what to share: pick a tab and turn on its audio switch, or on Windows pick the entire screen with system audio. Phones and other browsers do not offer this.
-- **Microphone:** or any other audio input, with the voice-call filters off.
+- **Microphone:** or any other audio input, with the voice-call filters off. This mode never opens the speakers, so it does not interrupt music playing in other apps.
+- **Tesla browser:** detected automatically and offers only the microphone, with larger buttons. Needs software 2026.26 or newer. Add `?car` to the address to see it elsewhere.
 - **Music files:** choose or drop several and they play in order.
 - **Demo track:** made by the page.
 
