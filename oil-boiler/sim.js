@@ -36,7 +36,7 @@ export function settle(v1, v2, hours = 10, k = 1) {
 // Every valve you can turn: id, name, group, part it belongs to, normal opening (0 to 1). Sizes and flow rates are est.
 const each = (id, f, g, p, d) => ZONES.map((z, k) => [id + k, f(z.name), g, typeof p === 'string' ? p : p(k), d]);
 export const VALVES = [
-  ['o0', 'Oil valve at the filter', 'Oil', 'filter', 1], ['o1', 'Front tank valve', 'Oil', 'tv1', 1], ['o2', 'Back tank valve', 'Oil', 'tv2', 1],
+  ['o0', 'Oil valve at the filter', 'Oil', 'filter', 1], ['fd', 'Dirt in the filter cartridge', 'Oil', 'filter', .15], ['o1', 'Front tank valve', 'Oil', 'tv1', 1], ['o2', 'Back tank valve', 'Oil', 'tv2', 1],
   ['bd', 'Boiler drain', 'Taps that spill', 'retmain', 0], ...each('p', n => `${n} flushing tap`, 'Taps that spill', 'returns', 0), ['hd', 'Hot water drain', 'Taps that spill', 'hotdrain', 0], ['rv', 'Relief valve test lever', 'Taps that spill', 'relief', 0],
   ...each('s', n => `${n} supply valve`, 'Heating pipes', 'manifold', 1), ['sy', 'Second floor supply, upper yellow valve', 'Heating pipes', 'manifold', 1], ...each('r', n => `${n} return valve`, 'Heating pipes', 'returns', 1), ...each('h', n => `${n} zone valve, opened by hand`, 'Heating pipes', k => 'zv' + k, 0),
   ['cm', 'Main cold water valve', 'House water', 'fill', 1], ['cf', 'Fill valve to the boiler', 'House water', 'fill', 1], ['cc', 'Cold water to the coil', 'House water', 'fill', 1], ['mixT', 'Mixing valve setting', 'House water', 'mix', 120], ['shower', 'Shower tap', 'House water', 'hotpipe', 0],
@@ -85,7 +85,7 @@ export function simulate(o = {}) {
     const run = circ && pw && !f.pump, req = b;
     // GeniSys burner control
     tm += DT; const go = s => { st = s; tm = 0; }; // Oil: what the open valves can pass, against the 1.53 gal/h the pump wants. Starved, the pump loses pressure and the fire goes out.
-    const c1 = on1 && v1 > .8 ? 6 * P('o1') ** 2 : 0, c2 = on2 && v2 > .8 ? 6 * P('o2') ** 2 : 0, cap = dry ? 0 : series(c1 + c2, 6 * P('o0') ** 2), got = Math.min(1, cap / RATE);
+    const c1 = on1 && v1 > .8 ? 6 * P('o1') ** 2 : 0, c2 = on2 && v2 > .8 ? 6 * P('o2') ** 2 : 0, cap = dry ? 0 : series(c1 + c2, 6 * P('o0') ** 2, 10 * Math.max(0, 1 - P('fd')) ** 1.5), got = Math.min(1, cap / RATE);
     feed = feed < got ? Math.min(got, feed + DT / 1.5) : Math.max(got, feed - DT / 5); const sprays = (st === 2 || st === 3 || st === 4) && feed > .15;
     if (flame && (!sprays || feed < .55)) flame = 0; if (!flame && sprays && feed >= .55 && st <= 3 && !f.spark && tm >= 1) flame = 1;
     const sees = flame && !f.cad;
