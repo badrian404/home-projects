@@ -5,8 +5,9 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=6';
-import { scenes, kit } from './scenes.js?v=6';
+import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=7';
+import { Scope, F0, F1 } from './scope.js?v=7';
+import { scenes, kit } from './scenes.js?v=7';
 
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
@@ -28,7 +29,7 @@ const SEL = {
   res: ['Sharpness', 0, [[0, 'Automatic'], [.5, 'Fastest'], [.75, 'Balanced'], [1, 'Sharp'], [2, 'Sharpest']]],
   detail: ['Particle and mesh detail', phone ? .6 : 1, [[.4, 'Low'], [.6, 'Medium'], [1, 'High'], [1.6, 'Ultra']]]
 };
-const defaults = () => ({ ...Object.fromEntries(G.map(g => [g[0], g[4]])), ...Object.fromEntries(Object.entries(SEL).map(([k, s]) => [k, s[1]])), pal: 'Auto', rainMix: 1, rainN: 1.2, v: 2, hue: 0, cycle: .3, shuffle: true, autoLook: false, calm: still, per: {}, last: scenes[0].id });
+const defaults = () => ({ ...Object.fromEntries(G.map(g => [g[0], g[4]])), ...Object.fromEntries(Object.entries(SEL).map(([k, s]) => [k, s[1]])), pal: 'Auto', rainMix: 1, rainN: 1.2, v: 2, fLo: 20, fHi: 20000, fLin: false, hue: 0, cycle: .3, shuffle: true, autoLook: false, calm: still, per: {}, last: scenes[0].id });
 let S = defaults();
 try { const s = JSON.parse(localStorage.getItem('loudlight') || '{}'); if (!s.v) { delete s.pal; delete s.hue; } S = { ...S, ...s, v: 2 }; if (!PALS[S.pal]) S.pal = 'Auto'; } catch (e) {}
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('loudlight', JSON.stringify(S)); } catch (e) {} }, 300); };
@@ -75,12 +76,27 @@ comp.addPass(new RenderPass(stage, cam)); comp.addPass(clean); comp.addPass(afte
 
 let scale = 1; const scaleFor = {};
 function size() {
-  const w = innerWidth, h = innerHeight, r = S.res ? Math.min(devicePixelRatio, 3) * Math.min(1, S.res) * (S.res > 1 ? 1.25 : 1) : Math.min(devicePixelRatio, 1.75) * scale;
+  const w = innerWidth, h = innerHeight, r = S.res ? Math.min(devicePixelRatio, 3) * Math.min(1, S.res) * (S.res > 1 ? 1.25 : 1) : (cur?.s.cam.flat ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 1.75) * scale);
   gl.setPixelRatio(r); gl.setSize(w, h, false); comp.setPixelRatio(r); comp.setSize(w, h);
   cam.aspect = w / h; fx.uniforms.uAsp.value = w / h;
 }
 addEventListener('resize', size);
 
+// ---- Spectrum Lab ----
+const flat = () => !!cur?.s.cam.flat, scope = new Scope(gl, $('scope'), phone ? 2048 : 4096, () => ({ S, save, p: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v.value])) }));
+const BANDSET = [['All', 20, 20000], ['Bass', 20, 250], ['Voice', 80, 4000], ['Mids', 250, 4000], ['Highs', 4000, 20000], ['Birds', 1000, 10000]];
+function labUI() {
+  $('lab').hidden = !flat(); $('scope').hidden = !flat(); if (!flat()) return; const r = v => Math.round(v);
+  if (document.activeElement !== $('fLo')) $('fLo').value = r(S.fLo); if (document.activeElement !== $('fHi')) $('fHi').value = r(S.fHi);
+  [...$('bandset').children].forEach((b, i) => b.setAttribute('aria-pressed', r(S.fLo) === BANDSET[i][1] && r(S.fHi) === BANDSET[i][2]));
+  $('fLin').textContent = S.fLin ? 'Even scale' : 'Music scale'; $('fPause').textContent = scope.paused ? 'Resume' : 'Pause'; scope.top = $('lab').offsetTop + $('lab').offsetHeight + 8;
+}
+scope.onRange = labUI;
+$('bandset').append(...BANDSET.map(([t, a, b]) => el('button', { textContent: t, onclick: () => scope.setRange(a, b) })));
+const typed = () => { const a = +$('fLo').value, b = +$('fHi').value; if (a > 0 && b > 0) scope.setRange(Math.min(a, b), Math.max(a, b)); document.activeElement.blur(); labUI(); };
+for (const i of ['fLo', 'fHi']) { $(i).onchange = typed; $(i).onfocus = e => e.target.select(); }
+$('fLin').onclick = () => { S.fLin = !S.fLin; save(); labUI(); }; $('fPause').onclick = () => { scope.paused = !scope.paused; labUI(); }; $('fClear').onclick = () => { scope.clearPeaks(); scope.mark = null; };
+addEventListener('resize', () => setTimeout(labUI, 60));
 // ---- Scenes ----
 let cur = null, at = 0, P = {}, look = { yaw: 0, pitch: 0, vy: 0, vp: 0, zoom: 1, drag: false }, spinT = 0;
 const val = (s, p) => S.per[s.id]?.[p.k] ?? p.def;
@@ -95,12 +111,12 @@ function go(i, quick) { next = (i + scenes.length) % scenes.length; if (quick) {
 function swap() {
   at = next; next = null; const s = scenes[at]; setPalette(); build(); look.yaw = 0; look.pitch = 0; look.zoom = 1; spinT = 0; shown = 0; slowN = 0; after.uniforms.damp.value = 0;
   scale = scaleFor[s.id] || 1; size(); S.last = s.id; save(); history.replaceState(null, '', '#' + s.id);
-  $('visName').textContent = s.name; $('title').children[0].textContent = s.name; $('title').children[1].textContent = s.blurb;
+  scope.paused = false; scope.hover = scope.mark = null; labUI(); $('visName').textContent = s.name; $('title').children[0].textContent = s.name; $('title').children[1].textContent = s.blurb;
   if ($('start').hidden) { $('title').classList.add('on'); clearTimeout(titleT); titleT = setTimeout(() => $('title').classList.remove('on'), 3800); }
   document.querySelectorAll('#grid button').forEach((b, i) => b.setAttribute('aria-current', i === at)); if (tab === 'Visual' || tab === 'Look') drawTab();
 }
 let titleT, slowN = 0;
-const bag = []; const nextAuto = () => { if (!S.shuffle) return at + 1; if (!bag.length) bag.push(...scenes.keys()); let i; do i = bag.splice(Math.floor(Math.random() * bag.length), 1)[0]; while (i === at && bag.length); return i === at ? at + 1 : i; };
+const bag = []; const nextAuto = () => { if (!S.shuffle) return at + 1; if (!bag.length) bag.push(...[...scenes.keys()].filter(i => !scenes[i].cam.flat)); let i; do i = bag.splice(Math.floor(Math.random() * bag.length), 1)[0]; while (i === at && bag.length); return i === at ? at + 1 : i; };
 
 // ---- Frame ----
 const snd = new Sound(); let last = performance.now(), rowN = 0, rowAcc = 0, frames = 0, spent = 0;
@@ -121,6 +137,7 @@ function step(dt) {
     if (m) { for (let i = 0; i < FINE; i++) fineRow[i] = H(Math.min(2, snd.fine[i])); while (m--) { fRow = (fRow + 1) % FROWS; fineT.image.data.set(fineRow, fRow * FINE); } fineT.needsUpdate = true; }
     U.uFRow.value = (fRow - .5 + fAcc) / FROWS;
   }
+  if (flat()) { scope.step(dt, snd); return; }
   if (cur.step) cur.step(dt * sp, snd);
   // Camera
   const c = cur.s.cam, a = cam.aspect; look.vy *= Math.exp(-dt * 4); look.vp *= Math.exp(-dt * 4); if (!look.drag) { look.yaw += look.vy * dt; look.pitch += look.vp * dt; }
@@ -148,7 +165,7 @@ function step(dt) {
 }
 const fineRow = new Uint16Array(FINE); let fRow = 0, fAcc = 0;
 let kick = 0, flashAge = 9;
-const draw = () => comp.render(.016);
+const draw = () => flat() ? scope.draw(fade, palT) : comp.render(.016);
 function frame(now) {
   requestAnimationFrame(frame); if (window.LL?.hold) { last = now; return; }
   const raw = (now - last) / 1000, dt = Math.min(.1, Math.max(.001, raw)); last = now; shown += Math.min(raw, 1);
@@ -177,16 +194,17 @@ function drawTab() {
   } else if (tab === 'Look') {
     const g = el('div', { className: 'pals' }); for (const n of ['Auto', ...Object.keys(PALS)]) { const c = (PALS[n] || PALS[scenes[at].cam.pal]).split(' ').map(h => '#' + h), b = el('button', { onclick: () => { S.pal = n; setPalette(); save(); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } }, el('i'), n === 'Auto' ? 'Made for this visual' : n); b.firstChild.style.background = `linear-gradient(90deg,${c.join()},${c[0]})`; b.setAttribute('aria-pressed', S.pal === n); g.append(b); }
     o.push(el('h3', { textContent: 'Rainbow' }), pick('rain', rainBtn), slider('Rainbow strength', 0, 1, .05, S.rainMix, v => { S.rainMix = v; save(); }), slider('Rainbow repeats', .3, 5, .1, S.rainN, v => { S.rainN = v; save(); }), el('h3', { textContent: 'Colors' }), g, slider('Shift colors', 0, 1, .01, S.hue, v => { S.hue = v; save(); }), slider('Color drift', 0, 2, .05, S.cycle, v => { S.cycle = v; save(); }));
-    group('Look'); o.splice(o.findIndex(e => e.textContent === 'Effects') + 1, 0, pick('mirror'));
-  } else if (tab === 'Sound') { if (snd.kind === 'tap') o.push(el('h3', { textContent: 'Tempo' }), slider('Beats per minute', 55, 190, 1, Math.round(snd.bpm), v => { const b = (snd.t - snd.at0) * snd.bpm; snd.bpm = v; snd.at0 = snd.t - b / v; $('bpm').textContent = v; })); group('Sound'); o.push(check('calm', 'Calm mode: softer pulses, no flashes or shaking', () => $('calm').checked = S.calm), wide('Change sound source', openStart)); }
+    if (flat()) o.push(el('p', { className: 'small', textContent: 'Glow, trails, mirror and camera settings apply to the 3D visuals.' })); else { group('Look'); o.splice(o.findIndex(e => e.textContent === 'Effects') + 1, 0, pick('mirror')); }
+  } else if (tab === 'Sound') { group('Sound'); o.push(check('calm', 'Calm mode: softer pulses, no flashes or shaking', () => $('calm').checked = S.calm), wide('Change sound source', openStart)); }
   else {
     o.push(el('h3', { textContent: 'Hands-free show' }), pick('auto'), check('shuffle', 'Shuffle the order'), check('autoLook', 'New random look with each change'), wide('Surprise me now', randomLook), wide('Reset every setting', () => { const l = S.last; S = { ...defaults(), last: l }; $('calm').checked = S.calm; setPalette(); rainBtn(); scale = 1; size(); build(); drawTab(); save(); note('All settings are back to normal.'); }));
-    o.push(el('h3', { textContent: 'Shortcuts' }), el('p', { className: 'small', textContent: 'Left and right arrows change the visual. R random look, C rainbow colors, T tap the beat, O options, G all visuals, F full screen, M calm mode, Space pauses your music files. A game controller works too: shoulder buttons change the visual, A gives a random look and the sticks move the camera.' }));
+    o.push(el('h3', { textContent: 'Shortcuts' }), el('p', { className: 'small', textContent: 'Left and right arrows change the visual. R random look, C rainbow colors, O options, G all visuals, F full screen, M calm mode, Space pauses your music files. A game controller works too: shoulder buttons change the visual, A gives a random look and the sticks move the camera.' }));
   }
   $('pane').replaceChildren(...o); $('tabs').replaceChildren(...['Visual', 'Look', 'Sound', 'Auto'].map(t => { const b = el('button', { textContent: t, onclick: () => { tab = t; drawTab(); $('pane').scrollTop = 0; $('tabs').querySelector('[aria-selected=true]').focus(); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', t === tab); return b; }));
 }
 function randomLook() {
   const R = (a, b) => a + Math.random() * (b - a), ks = Object.keys(PALS), s = scenes[at];
+  if (s.cam.flat) { S.pal = ks[Math.floor(Math.random() * ks.length)]; S.hue = Math.random(); setPalette(); drawTab(); save(); return; }
   S.pal = ks[Math.floor(Math.random() * ks.length)]; S.hue = Math.random(); S.trails = Math.random() < .5 ? R(0, .5) : R(.5, .85); S.bloom = R(.4, 1.3); S.aberr = Math.random() < .5 ? .2 : R(.2, 1.2);
   S.mirror = Math.random() < .3 ? SEL.mirror[2][1 + Math.floor(Math.random() * 6)][0] : 0; S.per[s.id] = {};
   s.params.forEach(p => { const span = (p.max - p.min) * .32, v = Math.min(p.max, Math.max(p.min, p.def + R(-span, span))); S.per[s.id][p.k] = +(p.min + Math.round((v - p.min) / p.step) * p.step).toFixed(3); });
@@ -208,20 +226,24 @@ if (!document.documentElement.requestFullscreen) $('bFull').hidden = true;
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => toggle(b.closest('.panel').id, false));
 scenes.forEach((s, i) => $('grid').append(el('button', { onclick: () => { go(i); toggle('all', false); } }, el('img', { src: `shots/${s.id}.webp`, alt: '', loading: 'lazy', width: 320, height: 200 }), el('span', { textContent: s.name }))));
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /SELECT|TEXTAREA|AUDIO/.test(e.target.tagName)) return; const inRange = e.target.type === 'range', k = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey || e.altKey || (/SELECT|TEXTAREA|AUDIO/.test(e.target.tagName) || e.target.type === 'number')) return; const inRange = e.target.type === 'range', k = e.key.toLowerCase();
   if (k === 'escape') { if (!$('start').hidden && snd.kind) closeStart(); else toggle('opts', false); return; } if (!$('start').hidden) return;
-  if (k === 'arrowright' && !inRange) go((next ?? at) + 1); else if (k === 'arrowleft' && !inRange) go((next ?? at) - 1); else if (k === 'r') randomLook(); else if (k === 't' && snd.kind === 'tap') tapBeat(); else if (k === 'c') rainbow(); else if (k === 'o') toggle('opts'); else if (k === 'g') toggle('all'); else if (k === 'f') full(); else if (k === 'm') { calmSet(!S.calm); note(S.calm ? 'Calm mode on' : 'Calm mode off', 1800); }
+  if (k === 'arrowright' && !inRange) go((next ?? at) + 1); else if (k === 'arrowleft' && !inRange) go((next ?? at) - 1); else if (k === 'r') randomLook(); else if (k === 'p' && flat()) $('fPause').click(); else if (k === 'c') rainbow(); else if (k === 'o') toggle('opts'); else if (k === 'g') toggle('all'); else if (k === 'f') full(); else if (k === 'm') { calmSet(!S.calm); note(S.calm ? 'Calm mode on' : 'Calm mode off', 1800); }
   else if (k === ' ' && snd.kind === 'file' && e.target.tagName !== 'BUTTON') { e.preventDefault(); snd.audio.paused ? snd.audio.play() : snd.audio.pause(); }
 });
-const pts = new Map(), cv = $('view'); let pinch = 0;
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); look.drag = true; look.vy = look.vp = 0; pinch = 0; });
+const pts = new Map(), cv = $('view'); let pinch = 0, moved = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); look.drag = true; look.vy = look.vp = 0; pinch = 0; if (pts.size === 1) moved = 0; });
 cv.addEventListener('pointermove', e => {
+  if (flat() && e.pointerType === 'mouse') scope.hover = pts.size ? null : scope.fOf(e.clientX);
   const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+  moved += Math.hypot(dx, dy);
+  if (flat()) { if (pts.size === 1) { if (moved > 6) scope.pan(dx); } else { const [a, b] = [...pts.values()], d = Math.max(24, Math.abs(a[0] - b[0])), mid = (a[0] + b[0]) / 2; if (pinch) { scope.pan(dx / 2); scope.zoom(d / pinch, mid); } pinch = d; } return; }
   if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) look.zoom = Math.min(4, Math.max(.35, look.zoom * d / pinch)); pinch = d; return; }
   const s = cur.s.cam.fly ? .003 : -.005, v = cur.s.cam.fly ? .003 : .005; look.yaw += dx * s; look.pitch += dy * v; look.vy = dx * s * 30; look.vp = dy * v * 30;
 });
-const up = e => { pts.delete(e.pointerId); look.drag = pts.size > 0; pinch = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-cv.addEventListener('wheel', e => { e.preventDefault(); look.zoom = Math.min(4, Math.max(.35, look.zoom * Math.exp(-e.deltaY * .001))); }, { passive: false }); cv.addEventListener('dblclick', full);
+cv.addEventListener('pointerleave', () => { scope.hover = null; });
+const up = e => { if (flat() && e.type === 'pointerup' && pts.size === 1 && moved < 7) { const f = scope.fOf(e.clientX); scope.mark = scope.mark && Math.abs(Math.log2(f / scope.mark)) < .02 ? null : f; } pts.delete(e.pointerId); look.drag = pts.size > 0; pinch = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); if (flat()) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) scope.pan(-e.deltaX); else scope.zoom(Math.exp(-e.deltaY * .0016), e.clientX); return; } look.zoom = Math.min(4, Math.max(.35, look.zoom * Math.exp(-e.deltaY * .001))); }, { passive: false }); cv.addEventListener('dblclick', () => flat() ? scope.setRange(F0, F1) : full());
 const held = {}; function pads(dt) {
   for (const p of navigator.getGamepads?.() || []) { if (!p) continue; const on = (i, f) => { const k = p.index + '-' + i, d = p.buttons[i]?.pressed; if (d && !held[k]) { f(); wake(); } held[k] = d; }, ax = i => Math.abs(p.axes[i] || 0) > .15 ? p.axes[i] : 0;
     if ($('start').hidden) { on(4, () => go((next ?? at) - 1)); on(5, () => go((next ?? at) + 1)); on(14, () => go((next ?? at) - 1)); on(15, () => go((next ?? at) + 1)); on(0, randomLook); on(9, () => toggle('opts')); on(3, () => calmSet(!S.calm)); }
@@ -230,7 +252,7 @@ const held = {}; function pads(dt) {
 
 // ---- Sound sources ----
 let warned = false, lock;
-const label = { tap: 'Tap the beat', mic: 'Microphone', device: 'Shared sound', demo: 'Demo track' };
+const label = { mic: 'Microphone', device: 'Shared sound', demo: 'Demo track' };
 function openStart() { toggle('opts', false); $('startX').hidden = !snd.kind; $('start').hidden = false; $('bar').hidden = true; $('title').classList.remove('on'); wake(); }
 function closeStart() { $('start').hidden = true; $('bar').hidden = false; document.activeElement?.blur(); wake(); }
 $('startX').onclick = closeStart;
@@ -244,15 +266,13 @@ async function use(fn) {
 }
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && snd.kind) { snd.ctx?.resume(); try { lock ||= await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => lock = null); } catch (e) {} } });
 async function refresh() {
-  $('bTap').hidden = snd.kind !== 'tap'; $('bpm').textContent = Math.round(snd.bpm); if (!$('opts').hidden) drawTab();
   $('srcName').textContent = snd.kind === 'file' ? snd.files[snd.fileAt].name : label[snd.kind] || 'Choose sound'; $('player').replaceChildren(...(snd.kind === 'file' ? [snd.audio] : []));
   $('micRow').hidden = snd.kind !== 'mic'; if (snd.kind !== 'mic') return;
   const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'), id = snd.stream?.getAudioTracks()[0].getSettings().deviceId;
   $('micSel').replaceChildren(...list.map((d, i) => el('option', { value: d.deviceId, textContent: d.label || 'Input ' + (i + 1), selected: d.deviceId === id })));
 }
-snd.onAudio = e => { if (snd.kind !== 'file') return; if (e === 'play') $('srcName').textContent = snd.files[snd.fileAt].name; else note('This browser can’t play “' + snd.files[snd.fileAt].name + '”.'); };
-const tapBeat = () => { snd.tap(); $('bpm').textContent = Math.round(snd.bpm); $('bTap').classList.add('hit'); setTimeout(() => $('bTap').classList.remove('hit'), 90); };
-$('bTap').addEventListener('pointerdown', tapBeat); $('bTap').addEventListener('click', e => { if (!e.detail) tapBeat(); }); $('sTap').onclick = () => use(() => snd.tapMode());
+snd.audio.addEventListener('play', () => snd.kind === 'file' && ($('srcName').textContent = snd.files[snd.fileAt].name));
+snd.audio.addEventListener('error', () => { if (snd.kind === 'file') note('This browser can’t play “' + snd.files[snd.fileAt].name + '”.'); });
 snd.onEnd = k => { refresh(); note(k === 'mic' ? 'The microphone was turned off.' : 'Sharing stopped. Press Choose sound to start again.'); };
 $('sMic').onclick = () => use(() => snd.mic()); $('micSel').onchange = e => use(() => snd.mic(e.target.value)); $('sDemo').onclick = () => use(() => snd.demo()); $('sDevice').onclick = () => use(() => snd.device());
 $('sFile').onclick = () => $('file').click(); const load = fs => { const a = [...fs].filter(f => /^(audio|video)\//.test(f.type) || /\.(mp3|flac|m4a|ogg|opus|wav|aac)$/i.test(f.name)); a.length ? use(() => snd.load(a)) : note('Those files are not music this page can play.'); };
@@ -265,10 +285,10 @@ if (!chromium) { $('sDevice').disabled = true; if (phone) $('sDevice').firstElem
 
 if (car) {
   document.body.classList.add('car'); ['sDevice', 'sFile', 'sDemo'].forEach(i => $(i).hidden = true);
-  $('sTap').parentNode.prepend($('sTap')); $('sMic').lastElementChild.textContent = 'Follows the real sound, but the car switches its audio to this page and stops your music app.';
-  document.querySelector('.lede').textContent = '28 3D worlds that move to the music in your car. Use it while parked.';
+  $('sMic').firstElementChild.textContent = 'Listen with the microphone'; $('sMic').lastElementChild.textContent = 'Your car may pause the music app when this starts. If it does, press play in that app again.';
+  document.querySelector('.lede').textContent = '29 visuals that move to the music in your car. Use it while parked.';
 }
 const from = id => scenes.findIndex(s => s.id === id); next = Math.max(0, from(location.hash.slice(1)) >= 0 ? from(location.hash.slice(1)) : from(S.last)); swap(); $('bar').hidden = true;
 addEventListener('hashchange', () => { const i = from(location.hash.slice(1)); if (i >= 0 && i !== at) go(i); });
-if (/[?&]test/.test(location.search)) window.LL = { get S() { return S; }, scenes, step, draw, go, snd, gl, build, size, set fade(v) { fade = v; }, hold: false };
+if (/[?&]test/.test(location.search)) window.LL = { scope, get S() { return S; }, scenes, step, draw, go, snd, gl, build, size, set fade(v) { fade = v; }, hold: false };
 requestAnimationFrame(frame);

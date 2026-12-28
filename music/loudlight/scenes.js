@@ -1,7 +1,7 @@
 // The visuals. add(id, name, blurb, camera, own sliders, build). Each slider is also a shader uniform with the same name.
 import * as T from 'three';
-import { LOW, HIGH } from './audio.js?v=6';
-import { VS, RAY, COMMON } from './glsl.js?v=6';
+import { LOW, HIGH } from './audio.js?v=7';
+import { VS, RAY, COMMON } from './glsl.js?v=7';
 export const scenes = [];
 const add = (id, name, blurb, cam, params, make) => scenes.push({ id, name, blurb, cam, make,
   params: params.map(([k, label, min, max, def, step, rebuild]) => ({ k, label, min, max, def, step: step || (max - min) / 100, rebuild })) });
@@ -60,6 +60,9 @@ const LIT = `varying vec3 vC,vNm,vV;varying float vG;`;
 const SOLID = LIT + `void main(){vec3 n=normalize(vNm);if(!gl_FrontFacing)n=-n;vec3 v=normalize(vV);float f=pw(1.-max(0.,dot(n,v)),2.5);
  float d=.35+.65*max(0.,dot(n,normalize(vec3(.4,.8,.5))));vec3 h=normalize(v+vec3(.4,.8,.5));gl_FragColor=vec4(vC*(d*.55+vG)+vC*f*1.1+pw(max(0.,dot(n,h)),40.)*.5,1.);}`;
 
+// ---- Spectrum Lab (drawn by scope.js) ----
+add('spectrum-lab', 'Spectrum Lab', 'A precise sound analyzer. Drag or pinch to choose which frequencies to watch, and tap to measure one.', { flat: 1, d: 5, p: 0, s: 0, pal: 'Sunset' },
+  [['pHigh', 'Loudest level shown (dB)', -60, 0, 0, 5], ['pLow', 'Quietest level shown (dB)', -140, -40, -105, 5], ['pSecs', 'Seconds of history', 2, 30, 10, 1], ['pFocus', 'Detail: sharp timing to sharp pitch', -2, 2, 0, 1], ['pAvg', 'Curve smoothing', 0, 1, .15, .05], ['pFall', 'Peak line falls (dB a second)', 0, 40, 4, 1], ['pCon', 'Color contrast', .5, 3, 1.2, .1], ['pSplit', 'Graph size', .15, .8, .42, .01]], () => {});
 // ---- 0 ----
 add('sound-waterfall', 'Sound Waterfall', 'A live spectrogram as a river: low notes on the left, high on the right. New sound appears at the back, flows forward and pours over the edge.', { pal: 'Neon', d: 13, p: .42, s: .05, swing: .5, y: -.4, fine: 1, glow: .55 },
   [['pTall', 'Wave height', 0, 3, 1], ['pSpan', 'Seconds shown', 2, 8, 5, .5], ['pDrop', 'Fall height', 4.5, 10, 6.5], ['pMist', 'Spray', 0, 3, 1], ['pRain', 'Color by pitch', 0, 1, .45], ['pGuide', 'Pitch guide', 0, 1, .5]], k => {
