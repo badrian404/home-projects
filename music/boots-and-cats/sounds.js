@@ -1,0 +1,33 @@
+// Every built-in sound, made from scratch in code. Each entry fills an array of samples.
+const TAU = Math.PI * 2;
+const mk = (sr, sec, fn) => { const n = Math.round(sr * sec), o = new Float32Array(n); fn(o, n, sr); return finish(o, sr); };
+function finish(o, sr) {
+  let m = 1e-9, e = 0; for (const v of o) { m = Math.max(m, Math.abs(v)); e += v * v; }
+  const g = Math.min(0.85 / m, 0.26 / Math.sqrt(e / o.length)), f = Math.round(sr * 0.012);
+  for (let i = 0; i < o.length; i++) o[i] *= g * Math.min(1, (o.length - i) / f);
+  return o;
+}
+const rng = s => () => { s = (s * 16807) % 2147483647; return s / 1073741823.5 - 1; };
+// State-variable filter: returns {l, b, h} for low, band and high outputs.
+const svf = sr => { let l = 0, b = 0; return (x, f, q = 1) => { const c = 2 * Math.sin(Math.PI * Math.min(f, sr / 6.5) / sr); let h = 0; for (let k = 0; k < 2; k++) { l += c * 0.5 * b * 1; h = x - l - q * b; b += c * 0.5 * h; } return { l, b, h }; }; };
+const saw = p => 2 * (p - Math.floor(p + 0.5));
+
+export const SOUNDS = {
+  boots: { name: 'Boots', kind: 'b', make: sr => mk(sr, 0.32, (o, n) => { const r = rng(7), f = svf(sr); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += (52 + 150 * Math.exp(-t * 34)) / sr; o[i] = Math.sin(TAU * p) * Math.exp(-t * 13) + f(r(), 900, 0.8).l * 0.9 * Math.exp(-t * 95); } }) },
+  hat: { name: 'And', kind: 't', make: sr => mk(sr, 0.12, (o, n) => { const r = rng(11), f = svf(sr); for (let i = 0; i < n; i++) { const t = i / sr; o[i] = f(r(), 6800, 0.5).h * Math.exp(-t * 48) * Math.min(1, t * 1500); } }) },
+  cats: { name: 'Cats', kind: 'k', make: sr => mk(sr, 0.26, (o, n) => { const r = rng(13), a = svf(sr), b = svf(sr); for (let i = 0; i < n; i++) { const t = i / sr, x = r(); o[i] = a(x, 1700, 0.45).b * Math.exp(-t * 38) + b(x, 3600, 0.9).b * 0.75 * Math.exp(-t * 17) + Math.sin(TAU * 190 * t) * 0.5 * Math.exp(-t * 34); } }) },
+  clap: { name: 'Clap', kind: 'd', make: sr => mk(sr, 0.4, (o, n) => { const r = rng(17), f = svf(sr); for (let i = 0; i < n; i++) { const t = i / sr; let e = 0; for (const d of [0, 0.011, 0.023]) if (t >= d) e += Math.exp(-(t - d) * 190); if (t > 0.03) e += 0.75 * Math.exp(-(t - 0.03) * 16); o[i] = f(r(), 1500, 0.55).b * e; } }) },
+  horn: { name: 'Air horn', make: sr => mk(sr, 1.15, (o, n) => { const f = svf(sr); const ph = [0, 0, 0]; for (let i = 0; i < n; i++) { const t = i / sr; const seg = t < 0.16 ? t : t < 0.34 ? t - 0.19 : t - 0.38, len = t < 0.16 ? 0.13 : t < 0.34 ? 0.12 : 0.75; const e = seg < 0 ? 0 : Math.min(1, seg * 160) * (seg < len ? 1 : Math.exp(-(seg - len) * 45)); let x = 0; [466, 587, 698].forEach((q, k) => { ph[k] += q * (1 - 0.05 * Math.exp(-Math.max(0, seg) * 40)) / sr; x += saw(ph[k]); }); o[i] = Math.tanh(f(x, 2600, 0.8).l * 1.6) * e; } }) },
+  laser: { name: 'Laser', make: sr => mk(sr, 0.5, (o, n) => { let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += (140 + 3300 * Math.exp(-t * 11)) / sr; o[i] = (Math.sin(TAU * p) + 0.35 * saw(p)) * Math.exp(-t * 5); } }) },
+  scratch: { name: 'Scratch', make: sr => mk(sr, 0.62, (o, n) => { const r = rng(23), f = svf(sr); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, c = t * 5.2; const v = Math.abs(Math.sin(Math.PI * c * (1 + 0.25 * t))); p += (90 + 820 * v) / sr; const x = saw(p) * 0.6 + saw(p * 1.51) * 0.4 + r() * 0.5; o[i] = f(x, 500 + 3200 * v, 0.35).b * Math.pow(v, 0.7) * (c % 1 < 0.9 ? 1 : 0.2); } }) },
+  drop: { name: 'Bass drop', make: sr => mk(sr, 1.7, (o, n) => { let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += (32 + 150 * Math.exp(-t * 2.6)) / sr; o[i] = Math.tanh(Math.sin(TAU * p) * 1.9) * Math.min(1, t * 300) * Math.exp(-t * 1.5); } }) },
+  riser: { name: 'Riser', make: sr => mk(sr, 2, (o, n) => { const r = rng(29), f = svf(sr); let p = 0; for (let i = 0; i < n; i++) { const t = i / n; p += (180 * Math.pow(6, t)) / sr; o[i] = (f(r(), 400 + 6000 * t * t, 0.3).b * 0.9 + 0.35 * saw(p)) * Math.pow(t, 1.4); } }) },
+  siren: { name: 'Siren', make: sr => mk(sr, 1.6, (o, n) => { let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += (760 + 330 * Math.sin(TAU * 2.5 * t - 1.57)) / sr; o[i] = Math.tanh(Math.sin(TAU * p) * 2.2) * Math.min(1, t * 60) * Math.min(1, (1.6 - t) * 5); } }) },
+  crash: { name: 'Crash', make: sr => mk(sr, 1.8, (o, n) => { const r = rng(31), f = svf(sr), q = [2113, 3371, 4597, 5843, 7219]; for (let i = 0; i < n; i++) { const t = i / sr; let m = 0; for (const v of q) m += Math.sign(Math.sin(TAU * v * t)); o[i] = f(r() + m * 0.16, 4200, 0.7).h * (Math.exp(-t * 2.8) + 0.8 * Math.exp(-t * 30)); } }) },
+  suck: { name: 'Rewind', make: sr => mk(sr, 0.9, (o, n) => { const r = rng(37), f = svf(sr); let p = 0; for (let i = 0; i < n; i++) { const t = i / n; p += (120 + 900 * t * t) / sr; o[i] = (f(r(), 700 + 5200 * t, 0.4).b + 0.5 * saw(p) * (0.6 + 0.4 * Math.sin(TAU * 22 * t))) * Math.exp((t - 1) * 5); } }) },
+  wub: { name: 'Wub wub', make: sr => mk(sr, 1.2, (o, n) => { const f = svf(sr); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr; p += 55 / sr; const l = Math.pow(0.5 - 0.5 * Math.cos(TAU * 5 * t), 1.6); o[i] = Math.tanh(f(saw(p) + saw(p * 1.007) + Math.sin(TAU * p), 110 + 2100 * l, 0.28).l * 1.3) * Math.min(1, (1.2 - t) * 8); } }) },
+  bubble: { name: 'Bubble', make: sr => mk(sr, 0.34, (o, n) => { let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, s = t < 0.13 ? t : t - 0.13; p += ((t < 0.13 ? 330 : 520) + 2600 * s) / sr; o[i] = Math.sin(TAU * p) * Math.min(1, s * 400) * Math.exp(-s * 21); } }) },
+  arcade: { name: 'Arcade', make: sr => mk(sr, 0.62, (o, n) => { const notes = [523, 659, 784, 1047, 1319]; let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, k = Math.min(4, Math.floor(t / 0.065)), s = t - k * 0.065; p += notes[k] / sr; o[i] = (p % 1 < 0.35 ? 1 : -1) * Math.exp(-s * (k === 4 ? 9 : 5)); } }) },
+  crowd: { name: 'Crowd', make: sr => mk(sr, 2.1, (o, n) => { const r = rng(41), V = Array.from({ length: 26 }, (_, i) => ({ f: 170 + 15 * i + 40 * Math.abs(r()), p: 0, d: 0.16 * Math.abs(r()), w: 4 + 3 * Math.abs(r()), a: svf(sr), g: 620 + 24 * i })), h = svf(sr); for (let i = 0; i < n; i++) { const t = i / sr; let x = 0; for (const v of V) { const s = t - v.d; if (s < 0) continue; v.p += v.f * (1 + 0.18 * Math.min(1, s * 4) - 0.1 * s + 0.02 * Math.sin(v.w * TAU * t)) / sr; const q = saw(v.p); x += v.a(q, v.g, 0.35).b * Math.min(1, s * 12); } o[i] = (x * 0.12 + h(r(), 1800, 0.8).b * 0.55) * Math.exp(-t * 1.25) * Math.min(1, t * 14) * Math.min(1, (2.1 - t) * 3); } }) },
+};
+export const PADS = ['boots', 'hat', 'cats', 'clap', 'horn', 'scratch', 'laser', 'siren', 'drop', 'wub', 'riser', 'suck', 'crash', 'crowd', 'bubble', 'arcade'];

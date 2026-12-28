@@ -43,6 +43,12 @@ export const rooms = {
     <rect x="18" y="146" width="204" height="12" rx="6" fill="#3a2b2e"/><path d="M36 152h18M186 152h18" stroke="#ffd25a" stroke-width="3"/>
     <path d="M84 84q0-40 36-40t36 40" fill="none" stroke="#fff1dc" stroke-width="8"/><rect x="74" y="72" width="20" height="32" rx="9" fill="#fff1dc"/><rect x="146" y="72" width="20" height="32" rx="9" fill="#fff1dc"/>` },
 
+  'music/boots-and-cats': { wall: '#ffcc1f', art: `
+    <path d="M52 92c18-20 34-34 50-34q10 0 18 9 8-9 18-9c16 0 32 14 50 34-16 34-40 52-68 52s-52-18-68-52z" fill="#ff4f7b" stroke="#1d1457" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M66 92c18-10 38-14 54-10 16-4 36 0 54 10-14 22-32 32-54 32s-40-10-54-32z" fill="#1d1457"/><path d="M84 87q36-9 72 0l-4 12q-32-5-64 0z" fill="#fff"/><path d="M96 83v14M108 81v14M120 81v14M132 81v14M144 83v14" stroke="#1d1457" stroke-width="1.5"/><ellipse cx="120" cy="117" rx="22" ry="7" fill="#ff8fae"/>
+    <g font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="34" stroke="#1d1457" stroke-width="5" paint-order="stroke" stroke-linejoin="round"><text class="float" x="22" y="62" fill="#ff4f7b">B</text><text class="float" style="--d:-.8s" x="108" y="42" fill="#fff">T</text><text class="float" style="--d:-1.6s" x="194" y="62" fill="#43dcec">K</text></g>
+    <path d="M150 200v-10h22v-34h6v34h22v10z" fill="#1d1457"/><path d="M175 160l-9-20" stroke="#1d1457" stroke-width="6" stroke-linecap="round"/><rect x="146" y="118" width="22" height="30" rx="11" fill="#493cb0" stroke="#1d1457" stroke-width="4" transform="rotate(-24 157 133)"/>` },
+
   'pellet-stove': { wall: '#a13d36', art: `
     <path d="M132 0h18v62h-18z" fill="#2a2524"/><path d="M127 54h28v10h-28z" fill="#3b3433"/>
     <path d="M40 200h160v-10H40z" fill="#5b2320"/><rect x="66" y="62" width="112" height="120" rx="8" fill="#2f2928"/><path d="M58 60h128v10H58z" fill="#463d3b"/><path d="M76 182h12v9H76zM156 182h12v9h-12z" fill="#1d1918"/>

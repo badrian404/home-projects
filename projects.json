@@ -30,6 +30,13 @@
     "description": "A two-deck DJ mixer for your own songs. It finds the beats, matches the speed and shows both waveforms, with scratching, effects, sound pads, six automatic transitions and recording. A hands-on lesson teaches your first mix."
   },
   {
+    "folder": "music/boots-and-cats",
+    "section": "Music",
+    "name": "Boots & Cats",
+    "label": "Boots & Cats",
+    "description": "A beatbox helper that listens. Learn the three basic sounds, record loops from your microphone and stack them, then add auto-tune, voice effects and sound pads. Save the result as a song."
+  },
+  {
     "folder": "pellet-stove",
     "section": "Around the house",
     "name": "Working pellet stove",
