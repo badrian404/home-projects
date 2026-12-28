@@ -12,9 +12,12 @@ export class Sound {
     this.bass = this.mid = this.treb = this.level = this.beat = 0;
     this.hit = false; this.drop = false; this.peak = -30; this.quiet = 0;
     this.flux = []; this.sinceBeat = 9; this.slow = 0; this.sinceDrop = 0; this.t = 0;
-    this.onEnd = () => {};
-    this.audio = new Audio(); this.audio.controls = true; this.files = []; this.fileAt = 0;
-    this.audio.addEventListener('ended', () => this.files.length && this.playFile((this.fileAt + 1) % this.files.length).catch(() => {}));
+    this.onEnd = () => {}; this.bpm = 118; this.taps = []; this.at0 = 0;
+    this.files = []; this.fileAt = 0; this.onAudio = () => {}; this.audio = this.newAudio();
+  }
+  newAudio() {
+    const a = new Audio(); a.controls = true; a.addEventListener('ended', () => this.files.length && this.playFile((this.fileAt + 1) % this.files.length).catch(() => {}));
+    a.addEventListener('play', () => this.onAudio('play')); a.addEventListener('error', () => this.onAudio('error')); return a;
   }
   // silent: listen without ever opening the speakers. An open speaker output can pause music in other apps, on phones and in cars most of all.
   async open(silent = false) {
@@ -45,6 +48,27 @@ export class Sound {
     this.stop(); this.stream = stream; this.kind = kind;
     const n = this.ctx.createMediaStreamSource(stream); n.connect(this.an); this.nodes = [n];
     stream.getAudioTracks()[0].onended = () => { this.stop(); this.onEnd(kind); };
+  }
+  // Tap the beat: no microphone, no speakers, no audio engine at all. The visuals follow a made-up band at the tapped tempo.
+  async tapMode() { this.stop(); if (this.audio.src) { this.audio.removeAttribute('src'); this.audio.load(); } if (this.ctx) { const c = this.ctx; this.ctx = this.an = this.an2 = this.elNode = null; try { await c.close(); } catch (e) {} this.audio = this.newAudio(); } this.kind = 'tap'; this.at0 = this.t; }
+  tap(now = performance.now() / 1000) {
+    const l = this.taps; const gap = now - l[l.length - 1]; if (gap < .15 && gap >= 0) return; if (l.length && !(gap > 0 && gap < 2.2)) l.length = 0; l.push(now); if (l.length > 9) l.shift();
+    if (l.length > 1) { let b = 60 * (l.length - 1) / (now - l[0]); while (b > 190) b /= 2; while (b < 55) b *= 2; this.bpm = b; }
+    // Keep the bar count, but line the beat up with the finger.
+    this.at0 = this.t - Math.round((this.t - this.at0) * this.bpm / 60) * 60 / this.bpm;
+  }
+  band(x) {
+    const b = Math.max(0, (this.t - this.at0) * this.bpm / 60), n = Math.floor(b), p = b - n, e8 = Math.floor(b * 2), p8 = b * 2 - e8, s16 = Math.floor(b * 4), p16 = b * 4 - s16, bar = Math.floor(n / 4), part = Math.floor(n / 32) % 4;
+    const rnd = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5; return v - Math.floor(v); }, bump = (c, w) => Math.exp(-Math.pow((x - c) / w, 2)), calm = part === 2 && n % 32 < 24;
+    let v = .05 + .03 * Math.sin(x * 40 + b);
+    if (!calm) v += 1.05 * Math.exp(-p * 5.5) * Math.exp(-x * 9);
+    if (n % 2 && !calm) v += .75 * Math.exp(-p * 9) * (bump(.55, .22) + .4 * bump(.25, .06));
+    v += (e8 % 2 ? .6 : .25) * Math.exp(-p8 * 7) * bump(.9, .1);
+    const root = .13 + [0, .025, .055, .04][bar % 4]; v += .7 * Math.exp(-p8 * 1.8) * bump(root, .022) + .4 * bump(root + .11, .014) * Math.exp(-p8 * 2);
+    for (let h = 0; h < 4; h++) v += (.5 - h * .09) * Math.exp(-p16 * 1.1) * bump(root + .24 + Math.floor(rnd(s16 % 16 + bar % 2 * 16) * 7) * .024 + h * .083, .011) * (part ? 1 : .7);
+    for (let c = 0; c < 3; c++) v += .24 * (.6 + .4 * Math.sin(b * .4 + c)) * bump(root + .2 + c * .047, .013);
+    if (n % 32 >= 28) v += (n % 32 - 28 + p) / 4 * .5 * bump(.7, .25) * (.6 + .4 * Math.exp(-p16 * 3));
+    return clamp(v, 0, 1.2);
   }
   // Microphone or any other input. The voice-call filters are off because they eat music.
   async mic(deviceId) {
@@ -118,6 +142,7 @@ export class Sound {
   // 256 narrow bands from LOW to HIGH Hz, only worked out while a visual asks for them.
   readFine(dt, o) {
     const { fine } = this;
+    if (this.kind === 'tap') { for (let i = 0; i < FINE; i++) fine[i] = this.band(i / FINE) * Math.min(1.5, o.sens) * (.93 + .14 * Math.random()); return; }
     if (!this.kind || !this.an2) { for (let i = 0; i < FINE; i++) { const x = i / FINE, t = this.t; let v = 0; for (let h = 1; h < 7; h++) { const c = .12 + .1 * Math.sin(t * .5) + Math.log2(h) * .17 + .012 * Math.sin(t * 5); v += Math.exp(-Math.pow((x - c) * 75, 2)) / Math.sqrt(h); } fine[i] = Math.min(1, v * (.6 + .4 * Math.sin(t * 3)) + .8 * Math.exp(-((t * 1.6) % 1) * 7) * Math.exp(-x * 9) + .06 * Math.random()); } return; }
     const { fd2 } = this, bin = this.ctx.sampleRate / 8192; this.an2.getFloatFrequencyData(fd2); let top = -120;
     for (let i = 0; i < FINE; i++) {
@@ -130,7 +155,10 @@ export class Sound {
   }
   read(dt, o) {
     this.t += dt; const { bands, raw, prev, wave } = this; prev.set(raw); let lift = 0;
-    if (this.kind && this.an) {
+    if (this.kind === 'tap') {
+      const t = this.t; for (let i = 0; i < BANDS; i++) raw[i] = this.band(i / BANDS) * o.sens;
+      const k = .35 + .65 * raw[1]; for (let i = 0; i < WAVE; i++) wave[i] = k * (.6 * Math.sin(i * .05 + t * 4) + .3 * Math.sin(i * .13 - t * 7) + .15 * Math.sin(i * .37 + t * 11)); this.quiet = 0;
+    } else if (this.kind && this.an) {
       const { fd, td, edges } = this; this.an.getFloatFrequencyData(fd); this.an.getFloatTimeDomainData(td);
       let top = -120;
       for (let i = 0; i < BANDS; i++) {

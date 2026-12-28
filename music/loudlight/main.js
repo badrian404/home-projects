@@ -5,8 +5,8 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=5';
-import { scenes, kit } from './scenes.js?v=5';
+import { Sound, BANDS, ROWS, WAVE, FINE, FROWS } from './audio.js?v=6';
+import { scenes, kit } from './scenes.js?v=6';
 
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
@@ -178,10 +178,10 @@ function drawTab() {
     const g = el('div', { className: 'pals' }); for (const n of ['Auto', ...Object.keys(PALS)]) { const c = (PALS[n] || PALS[scenes[at].cam.pal]).split(' ').map(h => '#' + h), b = el('button', { onclick: () => { S.pal = n; setPalette(); save(); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } }, el('i'), n === 'Auto' ? 'Made for this visual' : n); b.firstChild.style.background = `linear-gradient(90deg,${c.join()},${c[0]})`; b.setAttribute('aria-pressed', S.pal === n); g.append(b); }
     o.push(el('h3', { textContent: 'Rainbow' }), pick('rain', rainBtn), slider('Rainbow strength', 0, 1, .05, S.rainMix, v => { S.rainMix = v; save(); }), slider('Rainbow repeats', .3, 5, .1, S.rainN, v => { S.rainN = v; save(); }), el('h3', { textContent: 'Colors' }), g, slider('Shift colors', 0, 1, .01, S.hue, v => { S.hue = v; save(); }), slider('Color drift', 0, 2, .05, S.cycle, v => { S.cycle = v; save(); }));
     group('Look'); o.splice(o.findIndex(e => e.textContent === 'Effects') + 1, 0, pick('mirror'));
-  } else if (tab === 'Sound') { group('Sound'); o.push(check('calm', 'Calm mode: softer pulses, no flashes or shaking', () => $('calm').checked = S.calm), wide('Change sound source', openStart)); }
+  } else if (tab === 'Sound') { if (snd.kind === 'tap') o.push(el('h3', { textContent: 'Tempo' }), slider('Beats per minute', 55, 190, 1, Math.round(snd.bpm), v => { const b = (snd.t - snd.at0) * snd.bpm; snd.bpm = v; snd.at0 = snd.t - b / v; $('bpm').textContent = v; })); group('Sound'); o.push(check('calm', 'Calm mode: softer pulses, no flashes or shaking', () => $('calm').checked = S.calm), wide('Change sound source', openStart)); }
   else {
     o.push(el('h3', { textContent: 'Hands-free show' }), pick('auto'), check('shuffle', 'Shuffle the order'), check('autoLook', 'New random look with each change'), wide('Surprise me now', randomLook), wide('Reset every setting', () => { const l = S.last; S = { ...defaults(), last: l }; $('calm').checked = S.calm; setPalette(); rainBtn(); scale = 1; size(); build(); drawTab(); save(); note('All settings are back to normal.'); }));
-    o.push(el('h3', { textContent: 'Shortcuts' }), el('p', { className: 'small', textContent: 'Left and right arrows change the visual. R random look, C rainbow colors, O options, G all visuals, F full screen, M calm mode, Space pauses your music files. A game controller works too: shoulder buttons change the visual, A gives a random look and the sticks move the camera.' }));
+    o.push(el('h3', { textContent: 'Shortcuts' }), el('p', { className: 'small', textContent: 'Left and right arrows change the visual. R random look, C rainbow colors, T tap the beat, O options, G all visuals, F full screen, M calm mode, Space pauses your music files. A game controller works too: shoulder buttons change the visual, A gives a random look and the sticks move the camera.' }));
   }
   $('pane').replaceChildren(...o); $('tabs').replaceChildren(...['Visual', 'Look', 'Sound', 'Auto'].map(t => { const b = el('button', { textContent: t, onclick: () => { tab = t; drawTab(); $('pane').scrollTop = 0; $('tabs').querySelector('[aria-selected=true]').focus(); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', t === tab); return b; }));
 }
@@ -210,7 +210,7 @@ scenes.forEach((s, i) => $('grid').append(el('button', { onclick: () => { go(i);
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || /SELECT|TEXTAREA|AUDIO/.test(e.target.tagName)) return; const inRange = e.target.type === 'range', k = e.key.toLowerCase();
   if (k === 'escape') { if (!$('start').hidden && snd.kind) closeStart(); else toggle('opts', false); return; } if (!$('start').hidden) return;
-  if (k === 'arrowright' && !inRange) go((next ?? at) + 1); else if (k === 'arrowleft' && !inRange) go((next ?? at) - 1); else if (k === 'r') randomLook(); else if (k === 'c') rainbow(); else if (k === 'o') toggle('opts'); else if (k === 'g') toggle('all'); else if (k === 'f') full(); else if (k === 'm') { calmSet(!S.calm); note(S.calm ? 'Calm mode on' : 'Calm mode off', 1800); }
+  if (k === 'arrowright' && !inRange) go((next ?? at) + 1); else if (k === 'arrowleft' && !inRange) go((next ?? at) - 1); else if (k === 'r') randomLook(); else if (k === 't' && snd.kind === 'tap') tapBeat(); else if (k === 'c') rainbow(); else if (k === 'o') toggle('opts'); else if (k === 'g') toggle('all'); else if (k === 'f') full(); else if (k === 'm') { calmSet(!S.calm); note(S.calm ? 'Calm mode on' : 'Calm mode off', 1800); }
   else if (k === ' ' && snd.kind === 'file' && e.target.tagName !== 'BUTTON') { e.preventDefault(); snd.audio.paused ? snd.audio.play() : snd.audio.pause(); }
 });
 const pts = new Map(), cv = $('view'); let pinch = 0;
@@ -230,7 +230,7 @@ const held = {}; function pads(dt) {
 
 // ---- Sound sources ----
 let warned = false, lock;
-const label = { mic: 'Microphone', device: 'Shared sound', demo: 'Demo track' };
+const label = { tap: 'Tap the beat', mic: 'Microphone', device: 'Shared sound', demo: 'Demo track' };
 function openStart() { toggle('opts', false); $('startX').hidden = !snd.kind; $('start').hidden = false; $('bar').hidden = true; $('title').classList.remove('on'); wake(); }
 function closeStart() { $('start').hidden = true; $('bar').hidden = false; document.activeElement?.blur(); wake(); }
 $('startX').onclick = closeStart;
@@ -244,13 +244,15 @@ async function use(fn) {
 }
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && snd.kind) { snd.ctx?.resume(); try { lock ||= await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => lock = null); } catch (e) {} } });
 async function refresh() {
+  $('bTap').hidden = snd.kind !== 'tap'; $('bpm').textContent = Math.round(snd.bpm); if (!$('opts').hidden) drawTab();
   $('srcName').textContent = snd.kind === 'file' ? snd.files[snd.fileAt].name : label[snd.kind] || 'Choose sound'; $('player').replaceChildren(...(snd.kind === 'file' ? [snd.audio] : []));
   $('micRow').hidden = snd.kind !== 'mic'; if (snd.kind !== 'mic') return;
   const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'), id = snd.stream?.getAudioTracks()[0].getSettings().deviceId;
   $('micSel').replaceChildren(...list.map((d, i) => el('option', { value: d.deviceId, textContent: d.label || 'Input ' + (i + 1), selected: d.deviceId === id })));
 }
-snd.audio.addEventListener('play', () => snd.kind === 'file' && ($('srcName').textContent = snd.files[snd.fileAt].name));
-snd.audio.addEventListener('error', () => { if (snd.kind === 'file') note('This browser can’t play “' + snd.files[snd.fileAt].name + '”.'); });
+snd.onAudio = e => { if (snd.kind !== 'file') return; if (e === 'play') $('srcName').textContent = snd.files[snd.fileAt].name; else note('This browser can’t play “' + snd.files[snd.fileAt].name + '”.'); };
+const tapBeat = () => { snd.tap(); $('bpm').textContent = Math.round(snd.bpm); $('bTap').classList.add('hit'); setTimeout(() => $('bTap').classList.remove('hit'), 90); };
+$('bTap').addEventListener('pointerdown', tapBeat); $('bTap').addEventListener('click', e => { if (!e.detail) tapBeat(); }); $('sTap').onclick = () => use(() => snd.tapMode());
 snd.onEnd = k => { refresh(); note(k === 'mic' ? 'The microphone was turned off.' : 'Sharing stopped. Press Choose sound to start again.'); };
 $('sMic').onclick = () => use(() => snd.mic()); $('micSel').onchange = e => use(() => snd.mic(e.target.value)); $('sDemo').onclick = () => use(() => snd.demo()); $('sDevice').onclick = () => use(() => snd.device());
 $('sFile').onclick = () => $('file').click(); const load = fs => { const a = [...fs].filter(f => /^(audio|video)\//.test(f.type) || /\.(mp3|flac|m4a|ogg|opus|wav|aac)$/i.test(f.name)); a.length ? use(() => snd.load(a)) : note('Those files are not music this page can play.'); };
@@ -263,7 +265,7 @@ if (!chromium) { $('sDevice').disabled = true; if (phone) $('sDevice').firstElem
 
 if (car) {
   document.body.classList.add('car'); ['sDevice', 'sFile', 'sDemo'].forEach(i => $(i).hidden = true);
-  $('sMic').firstElementChild.textContent = 'Listen with the microphone'; $('sMic').lastElementChild.textContent = 'Start a song in any app first, then press here and allow the microphone.';
+  $('sTap').parentNode.prepend($('sTap')); $('sMic').lastElementChild.textContent = 'Follows the real sound, but the car switches its audio to this page and stops your music app.';
   document.querySelector('.lede').textContent = '28 3D worlds that move to the music in your car. Use it while parked.';
 }
 const from = id => scenes.findIndex(s => s.id === id); next = Math.max(0, from(location.hash.slice(1)) >= 0 ? from(location.hash.slice(1)) : from(S.last)); swap(); $('bar').hidden = true;

@@ -6,7 +6,8 @@
 
 - **Playing on this computer:** Chrome or Edge on a computer. The browser asks what to share: pick a tab and turn on its audio switch, or on Windows pick the entire screen with system audio. Phones and other browsers do not offer this.
 - **Microphone:** or any other audio input, with the voice-call filters off. This mode never opens the speakers, so it does not interrupt music playing in other apps.
-- **Tesla browser:** detected automatically and offers only the microphone, with larger buttons. Needs software 2026.26 or newer. Add `?car` to the address to see it elsewhere.
+- **Tap the beat:** no microphone and no speakers. You tap the tempo and the visuals follow a made-up band at that speed.
+- **Tesla browser:** detected automatically, with larger buttons and only Tap the beat and Microphone. Using the microphone makes the car switch its audio to the browser, which stops other music apps. Add `?car` to the address to see it elsewhere.
 - **Music files:** choose or drop several and they play in order.
 - **Demo track:** made by the page.
 
@@ -29,6 +30,6 @@ Settings stay in the browser. Add `#black-hole` or another visual's id to the ad
 - `main.js`: renderer, effects, camera, options and controls.
 - `shots/<id>.webp`: list pictures, 320x200.
 
-When you change a `.js` or `.css` file, raise the `?v=` number in `index.html`, `main.js` and `scenes.js` so browsers don't mix old and new files.
+When you change a `.js` or `.css` file, raise the `?v=` number in `index.html`, `main.js` and `scenes.js`, and the version shown on the start screen, so browsers don't mix old and new files.
 
 `?test` in the address exposes `window.LL` for automated checks.

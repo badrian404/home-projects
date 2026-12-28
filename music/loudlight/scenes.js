@@ -1,7 +1,7 @@
 // The visuals. add(id, name, blurb, camera, own sliders, build). Each slider is also a shader uniform with the same name.
 import * as T from 'three';
-import { LOW, HIGH } from './audio.js?v=5';
-import { VS, RAY, COMMON } from './glsl.js?v=5';
+import { LOW, HIGH } from './audio.js?v=6';
+import { VS, RAY, COMMON } from './glsl.js?v=6';
 export const scenes = [];
 const add = (id, name, blurb, cam, params, make) => scenes.push({ id, name, blurb, cam, make,
   params: params.map(([k, label, min, max, def, step, rebuild]) => ({ k, label, min, max, def, step: step || (max - min) / 100, rebuild })) });

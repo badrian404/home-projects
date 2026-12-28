@@ -7,7 +7,7 @@
 <meta name="description" content="28 adjustable 3D visuals that move to the music playing on your computer, your microphone or your own files." />
 <meta name="theme-color" content="#05060a" />
 <link rel="icon" href="../../home/icons/music/loudlight.svg" />
-<link rel="stylesheet" href="style.css?v=5" />
+<link rel="stylesheet" href="style.css?v=6" />
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -22,6 +22,7 @@
   <button id="bAll" title="All visuals (G)"><span id="visName"></span></button>
   <button id="bNext" class="ic" aria-label="Next visual" title="Next (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   <span class="sp"></span>
+  <button id="bTap" hidden title="Tap in time with the music (T)">Tap beat <b id="bpm">118</b></button>
   <button id="bRain" aria-pressed="false" title="Rainbow colors on any visual (C)"><i></i><span>Rainbow</span></button>
   <button id="bRand" title="Random look (R)">Surprise me</button>
   <button id="bOpt" title="Options (O)">Options</button>
@@ -47,18 +48,19 @@
       <button id="sDevice"><b>Playing on this computer</b><span id="devText">A browser tab, or all sound on a Windows PC. In the window that opens, pick one and turn on its audio switch.</span></button>
       <button id="sMic"><b>Microphone</b><span>Hears the room and never uses your speakers, so music in other apps keeps playing.</span></button>
       <button id="sFile"><b>Music files</b><span>Choose songs, or drop them anywhere on this page.</span></button>
+      <button id="sTap"><b>Tap the beat</b><span>Your music keeps playing. No microphone, no speakers: tap along and the visuals keep your tempo.</span></button>
       <button id="sDemo"><b>Demo track</b><span>No music handy? Let the page play its own.</span></button>
     </div>
     <label class="row" id="micRow" hidden>Input <select id="micSel"></select></label>
     <div id="player"></div>
     <label class="chk"><input type="checkbox" id="calm" /> Calm mode: softer pulses, no flashes or shaking</label>
     <p class="small">Some visuals flash and move fast. The sound is only used to draw the picture. It is never recorded or sent anywhere.</p>
-    <p class="small"><a href="../../">Other Projects</a></p>
+    <p class="small"><a href="../../">Other Projects</a> · Version 6</p>
   </div>
 </main>
 <input type="file" id="file" accept="audio/*,video/mp4,.flac,.m4a,.ogg,.opus" multiple hidden />
 <noscript>Loudlight needs JavaScript and WebGL.</noscript>
-<script type="module" src="main.js?v=5"></script>
+<script type="module" src="main.js?v=6"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
