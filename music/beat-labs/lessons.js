@@ -1,4 +1,4 @@
-import { mouth } from './mouth.js?v=3';
+import { mouth } from './mouth.js?v=4';
 export const PATTERNS = [
   { name: 'Boots and cats', bpm: 80, steps: 'b.t.k.t.b.t.k.t.' },
   { name: 'Hip-hop nod', bpm: 88, steps: 'b.t.k..b.bt.k.t.' },

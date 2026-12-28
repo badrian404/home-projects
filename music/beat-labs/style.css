@@ -136,3 +136,4 @@ input[type=text]{font:650 17px Onest,sans-serif;color:#fff;background:#110b3a;bo
 @media(max-width:999px){.stage,.right{display:contents}.stage>*,.guide{order:0}.guide{order:1}.stage>.row{order:2}.right>*:not(.guide){order:3}.go button:disabled{opacity:1;color:#8d84c9}.face{height:clamp(130px,20vh,220px)}}
 @media(max-width:620px){.face{height:140px}#say{min-height:1.5em}}
 @media(max-width:999px){body:not([data-at=layers]) .stage>.row{order:4}}
+#inrow button{flex:1}#input{text-overflow:ellipsis}

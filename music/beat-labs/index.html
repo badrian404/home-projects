@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffcc1f">
 <link rel="icon" href="../../home/icons/music/beat-labs.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Onest:wght@400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -30,6 +30,7 @@
     <div class="row speed"><label for="bpm">Speed</label><input id="bpm" type="range" min="60" max="180" step="1"><output id="bpmv"></output></div>
     <div class="row" id="grow"><label for="guide">Beat to copy</label><select id="guide"></select></div>
     <div class="row mic"><button id="micb"></button><button id="hear" aria-pressed="true">Hear myself</button></div>
+    <div class="row" id="inrow"><label for="input">Input</label><select id="input" title="Which microphone to record from"></select><button id="find">Choose microphone</button></div>
   </section>
 
   <div class="right">
@@ -77,7 +78,7 @@
 
 <dialog id="lesson" aria-labelledby="lh"><button class="x" aria-label="Close lesson">×</button><div id="ldots"></div><h2 id="lh"></h2><div id="lbody"></div><div class="btns nav"><button id="lback">Back</button><button id="lnext" class="pop">Next</button></div></dialog>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

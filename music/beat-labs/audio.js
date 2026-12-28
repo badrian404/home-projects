@@ -1,5 +1,5 @@
-import { SOUNDS } from './sounds.js?v=3';
-import { Tuner } from './worklet.js?v=3';
+import { SOUNDS } from './sounds.js?v=4';
+import { Tuner } from './worklet.js?v=4';
 
 export const clean = () => ({ tune: false, key: 9, scale: 'minor', speed: 30, strength: 1, shift: 0, fx: 'none', amt: 0.6 });
 export const FX = [
@@ -23,7 +23,7 @@ function impulse(ctx, sec) {
 
 let modUrl;
 async function addModule(ctx) {
-  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=3', import.meta.url))).text()], { type: 'text/javascript' }));
+  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=4', import.meta.url))).text()], { type: 'text/javascript' }));
   await ctx.audioWorklet.addModule(modUrl);
 }
 
@@ -142,13 +142,13 @@ export class Engine extends EventTarget {
   get pos() { return this.playing ? (this.ctx.currentTime - this.outLat - this.T0) / this.bar : 0; }
 
   // ---- Microphone ----
-  async mic(phones) {
+  async mic(phones, device = '') {
     await this.start(); this.phones = phones;
     this.stream?.getTracks().forEach(t => t.stop()); this.src?.disconnect(); this.ear?.port.postMessage('end');
     this.stream = null;
-    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !phones, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !phones, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(device && { deviceId: { exact: device } }) } });
     this.stream = st; this.inLat = st.getAudioTracks()[0].getSettings().latency;
-    st.getAudioTracks()[0].onended = () => { this.stream = null; this.emit('mic'); };
+    st.getAudioTracks()[0].onended = () => { if (this.stream !== st) return; this.stream = null; this.level = 0; this.listen = false; if (this.rec) this.stop(); this.emit('mic'); this.emit('unplugged'); };
     this.src = this.ctx.createMediaStreamSource(st);
     const ear = this.ear = new AudioWorkletNode(this.ctx, 'ear', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit', processorOptions: { ch: 1, hits: true } });
     ear.port.onmessage = e => this.heard(e.data);

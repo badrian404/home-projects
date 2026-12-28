@@ -1,8 +1,8 @@
-import { Engine, FX, clean, MAX_LAYERS } from './audio.js?v=3';
-import { SOUNDS, PADS } from './sounds.js?v=3';
-import { mouth } from './mouth.js?v=3';
-import { startLesson, PATTERNS } from './lessons.js?v=3';
-import { ROLES, STYLES, STEPS, PROMPTS, FILLS, WHY, lane, suggestMap, placeLayer } from './guide.js?v=3';
+import { Engine, FX, clean, MAX_LAYERS } from './audio.js?v=4';
+import { SOUNDS, PADS } from './sounds.js?v=4';
+import { mouth } from './mouth.js?v=4';
+import { startLesson, PATTERNS } from './lessons.js?v=4';
+import { ROLES, STYLES, STEPS, PROMPTS, FILLS, WHY, lane, suggestMap, placeLayer } from './guide.js?v=4';
 
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids.filter(k => k != null && k !== false)); return e; };
@@ -23,12 +23,39 @@ function getMic() {
     d.onclose = () => { if (!used) done(false); };
     d.querySelectorAll('.btns button').forEach(b => b.onclick = async () => {
       used = true; d.close();
-      try { await E.mic(b.value === '1'); done(true); }
+      try { await openMic(b.value === '1'); done(true); }
       catch (e) { toast(e.name === 'NotFoundError' ? 'No microphone found. Plug one in and try again.' : e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it in the address bar, then try again.' : 'The microphone could not start. Another app may be using it.'); done(false); }
     });
   });
 }
-E.addEventListener('mic', paint);
+E.addEventListener('mic', () => { paint(); inputs(); });
+E.addEventListener('unplugged', () => toast('The microphone was disconnected. Plug it back in or choose another one.'));
+// Which microphone to use. Browsers only tell the names once the microphone has been allowed.
+let input = { id: '', name: '' }; try { input = JSON.parse(localStorage.getItem('beat-labs-input')) || input; } catch { }
+async function openMic(phones) {
+  await inputs();
+  try { await E.mic(phones, input.id); }
+  catch (e) { if (!input.id || !['OverconstrainedError', 'NotFoundError', 'NotReadableError'].includes(e.name)) throw e;
+    const was = input.name; await E.mic(phones); toast(`${was || 'The chosen microphone'} is not available, so the default one is on.`); }
+}
+async function inputs() {
+  let all = []; try { all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch { }
+  const named = all.some(d => d.label), usual = all.find(d => d.deviceId === 'default')?.label.replace(/^Default - /, ''), list = all.filter(d => d.label && !['default', 'communications'].includes(d.deviceId)), box = $('#input');
+  $('#find').hidden = named; box.hidden = !named; if (!named) return;
+  // Device ids can change between visits, so fall back to the name.
+  if (input.id && !list.some(d => d.deviceId === input.id)) { const same = list.find(d => d.label === input.name); if (same) input.id = same.deviceId; }
+  box.replaceChildren(el('option', { value: '', textContent: usual ? `Default (${usual})` : 'Default microphone' }), ...list.map(d => el('option', { value: d.deviceId, textContent: d.label })));
+  if (input.id && !list.some(d => d.deviceId === input.id)) box.append(el('option', { value: input.id, textContent: `${input.name} (not connected)` }));
+  // Show the one that is really in use, which can differ when the chosen one is missing.
+  const live = E.stream?.getAudioTracks()[0].getSettings().deviceId; box.value = live && live !== input.id && list.every(d => d.deviceId !== input.id) ? '' : input.id;
+}
+$('#find').onclick = getMic;
+$('#input').onchange = async e => {
+  const o = e.target.selectedOptions[0]; input = { id: o.value, name: o.value ? o.textContent.replace(/ \(not connected\)$/, '') : '' }; try { localStorage.setItem('beat-labs-input', JSON.stringify(input)); } catch { }
+  if (!E.stream) return; e.target.disabled = true;
+  try { await openMic(E.phones); } catch { toast('That microphone could not start. Another app may be using it.'); paint(); } finally { e.target.disabled = false; inputs(); }
+};
+navigator.mediaDevices?.addEventListener?.('devicechange', inputs); inputs();
 $('#micb').onclick = async () => { if (E.stream) { E.stream.getTracks().forEach(t => t.stop()); E.stream = null; E.level = 0; E.listen = false; E.rebuildLive(); paint(); } else await getMic(); };
 $('#hear').onclick = () => { if (!E.phones) return toast('This needs headphones, or the speakers would howl. Turn the microphone off and on to change your answer.'); E.hear = !E.hear; E.setHear(); paint(); };
 
@@ -300,7 +327,7 @@ requestAnimationFrame(frame);
 function paint() {
   const rec = !!E.rec, s = step(); $('#rec').classList.toggle('on', rec); $('#rec span').textContent = rec ? E.rec.again ? 'Stop rolling' : 'Cancel' : 'Record'; $('#play').textContent = E.playing ? 'Stop' : S.view === 'song' && S.map ? 'Play song' : 'Play'; $('#play').disabled = !E.playing && !E.tracks.length && !E.guide;
   $$('[data-bars]').forEach(b => { b.ariaPressed = String(+b.dataset.bars === S.bars); b.disabled = rec; }); $('#click').ariaPressed = String(E.click);
-  $('#bpm').value = E.bpm; $('#bpm').disabled = rec; $('#bpmv').textContent = E.bpm + ' BPM';
+  $('#bpm').value = E.bpm; $('#bpm').disabled = $('#input').disabled = rec; $('#bpmv').textContent = E.bpm + ' BPM';
   $('#micb').textContent = E.stream ? 'Microphone on' : 'Turn microphone on'; $('#hear').ariaPressed = String(E.phones && E.hear); $('#snap').ariaPressed = String(E.snap); $('#save').textContent = E.tap ? 'Stop and save' : 'Save song'; $('#save').classList.toggle('pop', !!E.tap);
   if (!rec && !E.song) say(E.listen ? 'Listening. Make any noise.' : s?.role ? `${doneStep(s) ? 'Record another take' : 'Next'}: ${ROLES[s.role].toLowerCase()}.` : s ? { style: 'Pick a style to hear it.', extra: 'Time to make strange noises.', map: 'Shape the song.', done: 'Play it from the start.' }[s.id] : !E.tracks.length ? 'Press Record and make a beat with your mouth.' : 'Press Record to add a layer.');
   if (S.target !== 'mic' && !E.tracks.includes(S.target) && !S.clips.includes(S.target)) S.target = 'mic'; if (S.view !== 'lab' && S.clips.includes(S.target)) S.target = 'mic'; if (S.view === 'lab' && S.target === 'mic' && S.clips.includes(S.snd)) S.target = S.snd;
