@@ -92,8 +92,8 @@ export function simulate(o = {}) {
     feed = feed < got ? Math.min(got, feed + DT / 1.5) : Math.max(got, feed - DT / 5); const sprays = (st === 2 || st === 3 || st === 4) && feed > .15;
     if (flame && (!sprays || feed < .55)) flame = 0; if (!flame && sprays && feed >= .55 && st <= 3 && !f.spark && tm >= 1) flame = 1;
     const sees = flame && !f.cad;
-    if (!pw) { if (st < 7) go(0); flame = 0; }
-    else if (st === 0) { if (req) { go(1); mark('start', t); } }
+    if (!pw || f.held && st > 0 && st < 7) { if (st < 7) go(0); flame = 0; }   // holding the button keeps the burner off, control manual table 2
+    else if (st === 0) { if (req && !f.held) { go(1); mark('start', t); } }
     else if (st === 1) { if (!req) go(0); else if (tm >= VOD) { go(2); mark('valve', t); } }
     else if (st === 2) { if (!req) go(5); else if (sees) { if (tm >= 1.5) { go(3); mark('flame', t); } } else if (tm >= TFI) { flame = 0; locks++; go(locks >= 3 ? 8 : 7); lost++; } }
     else if (st === 3) { if (!sees) { flame = 0; go(6); retries++; } else if (!req) go(5); else if (tm >= CARRY) { go(4); mark('run', t); } }
