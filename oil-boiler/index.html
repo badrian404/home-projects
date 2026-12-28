@@ -41,11 +41,11 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 <main class="app">
 <section id="stage" aria-label="3D oil boiler. Drag to turn, scroll or pinch to zoom, click a part to read about it.">
 <div id="load">Building the boiler…</div><svg id="lines" aria-hidden="true"></svg><div id="labs"></div>
-<div class="title"><h1>Working oil boiler</h1><p>Peerless WBV-04-150, four zones, two tanks. Model version 20</p></div>
+<div class="title"><h1>Working oil boiler</h1><p>Peerless WBV-04-150, four zones, two tanks. Model version 21</p></div>
 <div id="corner"><button id="mini">Pause</button><button id="hide" title="Shortcut: H">Hide menus</button></div>
 <div id="fly" hidden><p><b>Free camera.</b> Drag to look around. <span class="kb">W A S D or arrows to move, E up, Q down, Shift for speed, Esc to leave.</span></p><div class="pad"><button data-k="u">Up</button><button data-k="f">Forward</button><button data-k="d">Down</button><button data-k="l">Left</button><button data-k="b">Back</button><button data-k="r">Right</button></div></div>
 <div id="spill" class="num" hidden><span> </span><button id="mop">Mop up</button></div>
-<div id="cutp" hidden><div class="seg" id="cutx" role="group" aria-label="Direction of the cut"><button data-x="x">Side</button><button data-x="z">Front</button><button data-x="y">Top</button></div><input type="range" id="cutr" step=".1" aria-label="Position of the cut"><div class="btns"><button id="cutf" aria-pressed="false">Other half</button><button id="cuta" aria-pressed="false">Cut pipes too</button><button id="cutt">Pressure tank</button><button id="cutc">Pump</button><button id="cuth">Water coil</button><button id="cutq">Oil filter</button><button id="cut0">Reset</button></div></div>
+<div id="cutp" hidden><div class="seg" id="cutx" role="group" aria-label="Direction of the cut"><button data-x="x">Side</button><button data-x="z">Front</button><button data-x="y">Top</button></div><input type="range" id="cutr" step=".1" aria-label="Position of the cut"><div class="btns"><button id="cutf" aria-pressed="false">Other half</button><button id="cuta" aria-pressed="false">Cut pipes too</button><button id="cutt">Pressure tank</button><button id="cutc">Pump</button><button id="cuth">Water coil</button><button id="cutq">Oil filter</button><button id="cutm">Burner motor</button><button id="cute">Flame sensor</button><button id="cut0">Reset</button></div></div>
 <div class="tools">
 <div class="seg" id="views" role="group" aria-label="View"><button data-v="closed">Closed</button><button data-v="cut">Cutaway</button><button data-v="xray">X-ray</button></div>
 <label class="rng">Explode <input type="range" id="exp" min="0" max="1" step=".01" value="0"></label>
@@ -118,14 +118,16 @@ body.clean{overflow:hidden}.clean #side,.clean #steps,.clean #dock,.clean .more{
 <li><b>From the owner:</b> the HydroStat settings, tank sizes and positions, where the fill goes, how both tanks feed one line through their own valves and the floor tee, and that they even out over a few hours, which is how the smart gauge can report both. The zone names come from the valve labels.</li>
 <li><b>Estimated:</b> house heat loss, radiator sizes, room warm-up, pump flow, flue temperature, watts, the 45 °F cold water, flame length and brightness, the 120 °F mixing valve, and the burner's start and stop delays, which a technician can program. Three lockouts leading to a hard lockout is also an estimate.</li>
 <li><b>Valves and leaks:</b> how much each valve passes at each opening, how fast water spills, the tub and pressure tank sizes, and the suction reading are estimates. So are the pump’s exact amps: its plate says 0.71 A, and the model lets it draw a little less at low flow. The way they affect each other follows the real layout. The model also lets air out by itself when you refill, which a real system does not.</li>
+<li><b>Flame sensor:</b> drawn from photos of the real one. Its ohm limits are the maker’s, the 600 ohm reading is a typical value, and the yellow dots stand for firelight.</li>
+<li><b>Inside of the burner motor:</b> the type, speed, sealed bearings, capacitor and cooling air follow Carlin’s data sheet. The inside sizes, the place of the capacitor, the 1.5 amps and the 170 watts are estimates.</li>
 <li><b>Inside of the oil filter:</b> the 10 micron wool felt cartridge is the real type. The specks are drawn far larger than life, and how much a clogged cartridge slows the oil is an estimate.</li>
 <li><b>Inside of the boiler:</b> the castings, fire chamber, coil barrel, linings and plates follow the exploded view and dimension drawings in the boiler manual. The thickness of the iron and the water spaces is not printed there, so it is estimated.</li>
 <li><b>Assumed fitted:</b> a draft regulator on the flue, and a HydroStat probe that senses low water. The Economy dial is treated as off.</li>
 <li><b>Moved or simplified:</b> the oil tanks are pulled in beside the boiler, the zone pipes end at stand-in radiators, supply branches are matched to zones by guess, and the pipe route to the outside fill port and vent is a guess too. Do not use this for repairs.</li></ul></section>
 <p><a href="../" style="color:var(--hot)">Other Projects</a></p>
 </div>
-<!-- Raise the version number (v20) everywhere in this file with each change, so browsers fetch the new files. -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./sim.js":"./sim.js?v=20","./logic.js":"./logic.js?v=20","./boiler.js":"./boiler.js?v=20","./effects.js":"./effects.js?v=20","./fluid.js":"./fluid.js?v=20","./parts.js":"./parts.js?v=20"}}</script>
-<script type="module" src="./main.js?v=20"></script>
+<!-- Raise the version number (v21) everywhere in this file with each change, so browsers fetch the new files. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./sim.js":"./sim.js?v=21","./logic.js":"./logic.js?v=21","./boiler.js":"./boiler.js?v=21","./effects.js":"./effects.js?v=21","./fluid.js":"./fluid.js?v=21","./parts.js":"./parts.js?v=21"}}</script>
+<script type="module" src="./main.js?v=21"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
