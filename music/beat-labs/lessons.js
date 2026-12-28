@@ -1,4 +1,4 @@
-import { mouth } from './mouth.js?v=1';
+import { mouth } from './mouth.js?v=2';
 export const PATTERNS = [
   { name: 'Boots and cats', bpm: 80, steps: 'b.t.k.t.b.t.k.t.' },
   { name: 'Hip-hop nod', bpm: 88, steps: 'b.t.k..b.bt.k.t.' },
@@ -15,12 +15,12 @@ const L = [
   { h: 'Cats: the snare', type: 'k', snd: 'cats', body: ['Whisper a hard "Ka" with a burst of air behind it.', ['Lift the back of your tongue to the roof of your mouth.', 'Build pressure, then let it burst out.', 'Stop the air quickly so it snaps.']], tip: 'Another way is "Pff": pop your lips like the kick, then blow through them.' },
   { h: 'Put it together', play: true, body: ['Whisper "boots and cats and", then drop the vowels: B T K T. Listen for one bar, then copy it in the next. This happens four times.'] },
   { h: 'Where to breathe', body: ['New beatboxers run out of air after a few bars. Two tricks fix that:', ['Take tiny sips of air through your nose on the hi-hats.', 'Make the snare while breathing in: suck air sharply past the side of your tongue. It takes practice, and then you never have to stop.', 'Slow down. A steady slow beat sounds better than a messy fast one.']] },
-  { h: 'Make your first loop', body: ['You have everything you need. Record it like this:', ['Do "boots and cats and" for the first loop. Four ticks count you in.', 'Add a second loop: hum a low note with Monster on.', 'Add a third: sing "ooh" with Auto-tune on.', 'Tap a loop and turn on Fix my timing if it wobbles.']], end: 'loop' },
+  { h: 'Build a song', body: ['You know enough to make a whole song. The song guide goes one layer at a time:', ['Start with a short vocal idea.', 'Pick a style, then add the kick, snare and hi-hats one by one.', 'Hum a bass line, invent a sound of your own, and arrange it all into a song.']], end: 'guide' },
   { h: 'Beats to try next', body: ['Pick one to hear it and see its letters light up. Copy it slowly first.'], end: 'beats', tips: ['Five minutes every day beats one long session.', 'Record yourself and listen back. You hear things you can\'t notice while doing them.', 'Change one sound at a time, such as the last snare in a bar.'] },
 ];
 
 let at = 0, done = new Set();
-export function startLesson(X) {
+export function startLesson(X, first) {
   const { E, el } = X, D = document.querySelector('#lesson'), $ = q => D.querySelector(q); let off = [], raf = 0;
   const clear = () => { off.forEach(f => f()); off = []; cancelAnimationFrame(raf); };
   const list = a => el('ul', {}, ...a.map(t => el('li', { textContent: t })));
@@ -29,7 +29,7 @@ export function startLesson(X) {
     $('#ldots').replaceChildren(...L.map((q, j) => el('button', { className: j === i ? 'on' : done.has(j) || j < i ? 'done' : '', ariaLabel: q.h, title: q.h, onclick: () => go(j) })));
     s.body.forEach(b => B.append(Array.isArray(b) ? list(b) : el('p', { textContent: b })));
     if (s.type) sound(s, B, i); if (s.play) practice(B, i);
-    if (s.end === 'loop') B.append(el('button', { className: 'pop', textContent: 'Record my first loop', onclick: X.record }));
+    if (s.end === 'guide') B.append(el('button', { className: 'pop', textContent: 'Open the song guide', onclick: X.guide }));
     if (s.end === 'beats') { const r = el('div', { className: 'btns' }); PATTERNS.forEach((p, j) => r.append(el('button', { textContent: p.name, onclick: () => X.copy(j) }))); B.append(r, el('h3', { textContent: 'Getting better' }), list(s.tips)); }
     $('#lback').style.visibility = i ? '' : 'hidden'; $('#lnext').textContent = i === L.length - 1 ? 'Finish' : 'Next';
   }
@@ -82,5 +82,5 @@ export function startLesson(X) {
     off.push(() => { if (run) end(true); });
   }
   $('#lback').onclick = () => go(at - 1); $('#lnext').onclick = () => at === L.length - 1 ? D.close() : go(at + 1);
-  D.onclose = clear; D.showModal(); go(at === L.length - 1 ? 0 : at);
+  D.onclose = clear; D.showModal(); go(first ?? (at === L.length - 1 ? 0 : at));
 }

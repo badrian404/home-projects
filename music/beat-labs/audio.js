@@ -1,4 +1,5 @@
-import { SOUNDS } from './sounds.js?v=1';
+import { SOUNDS } from './sounds.js?v=2';
+import { Tuner } from './worklet.js?v=2';
 
 export const clean = () => ({ tune: false, key: 9, scale: 'minor', speed: 30, strength: 1, shift: 0, fx: 'none', amt: 0.6 });
 export const FX = [
@@ -22,7 +23,7 @@ function impulse(ctx, sec) {
 
 let modUrl;
 async function addModule(ctx) {
-  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=1', import.meta.url))).text()], { type: 'text/javascript' }));
+  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=2', import.meta.url))).text()], { type: 'text/javascript' }));
   await ctx.audioWorklet.addModule(modUrl);
 }
 
@@ -54,16 +55,32 @@ export function voiceChain(ctx, v, bpm, phase = 0, tell = false) {
   return { input, out, nodes, kill() { nodes.forEach(n => { n.port.postMessage('end'); n.disconnect(); }); osc.forEach(o => o.stop()); out.disconnect(); } };
 }
 
-// Put each sound on its nearest sixteenth note.
-export function tighten(x, onsets, step) {
-  const o = new Float32Array(x.length), pre = 240, f = 160, N = x.length;
-  const s = onsets.filter(v => v > -pre && v < N - 200).sort((a, b) => a - b);
-  if (!s.length) return x;
+// Move each sound: onto its nearest sixteenth note, or to where it belongs at another speed.
+export function moveSounds(x, onsets, n, place) {
+  const o = new Float32Array(n), pre = 240, f = 160, N = x.length, s = onsets.filter(v => v > -pre && v < N - 200).sort((a, b) => a - b);
   for (let i = 0; i < s.length; i++) {
-    const a = Math.max(0, s[i] - pre), b = i + 1 < s.length ? s[i + 1] - pre : N, at = Math.round(s[i] / step) * step - (s[i] - a);
-    for (let j = a; j < b; j++) o[(((at + j - a) % N) + N) % N] += x[j] * Math.min(1, (j - a) / f, (b - j) / f);
+    const a = Math.max(0, s[i] - pre), b = i + 1 < s.length ? s[i + 1] - pre : N, at = Math.round(place(s[i])) - (s[i] - a);
+    for (let j = a; j < b; j++) o[(((at + j - a) % n) + n) % n] += x[j] * Math.min(1, (j - a) / f, (b - j) / f);
   }
   return o;
+}
+// Change the length of a sung or spoken part without changing its pitch.
+export function stretch(x, n) {
+  const N = 2048, H = N / 2, S = 480, k = x.length / n, o = new Float32Array(n), g = i => x[i] || 0; let last = -1;
+  for (let i = -1; i * H < n; i++) {
+    const want = Math.round(i * H * k); let at = want;
+    if (last > -1) { const nat = last + H; let bs = -1e9; const sc = (p, st) => { let ab = 0, bb = 1e-6; for (let j = 0; j < H; j += st) { const q = g(p + j); ab += g(nat + j) * q; bb += q * q; } return ab / Math.sqrt(bb); };
+      for (let d = -S; d <= S; d += 6) { const v = sc(want + d, 6); if (v > bs) { bs = v; at = want + d; } } const c = at; bs = -1e9; for (let d = -5; d <= 5; d++) { const v = sc(c + d, 3); if (v > bs) { bs = v; at = c + d; } } }
+    for (let j = 0; j < N; j++) { const q = i * H + j; if (q >= 0 && q < n) o[q] += g(at + j) * (0.5 - 0.5 * Math.cos(2 * Math.PI * j / N)); }
+    last = at;
+  }
+  return o;
+}
+// How much of a recording is a held note, and which one.
+export function pitchOf(x, sr) {
+  const t = new Tuner(sr), o = new Float32Array(128), f = []; let loud = 0;
+  for (let i = 0, k = 0; i + 128 <= x.length; i += 128) { t.process(x.subarray(i, i + 128), o); if (++k % 3 === 0 && t.level > 0.012) { loud++; if (t.freq) f.push(t.freq); } }
+  f.sort((a, b) => a - b); return { voiced: loud ? f.length / loud : 0, f: f[f.length >> 1] || 0, secs: loud * 384 / sr };
 }
 
 export function wav(buf) {
@@ -84,6 +101,8 @@ export function features(p, sr) {
   for (let i = 1; i < N / 2; i++) { const f = i * sr / N; if (f < 40) continue; const e = re[i] * re[i] + im[i] * im[i]; all += e; cen += e * Math.log2(f); if (f < 350) low += e; if (f > 5000) high += e; }
   return [cen / all, 3 * Math.sqrt(low / all), 3 * Math.sqrt(high / all)];
 }
+export const DRUMS = ['beat', 'kick', 'snare', 'hats'];
+export const MAX_LAYERS = 8, MAX_TAKES = 8;
 export const TEACH0 = { b: [7.6, 2.6, 0.3], t: [12.8, 0.2, 2.7], k: [11.2, 1, 1.2] };
 export function sortHit(f, teach) {
   let best = 'k', bd = 1e9;
@@ -95,7 +114,7 @@ const MARGIN = 0.25, POST = 0.3;
 export class Engine extends EventTarget {
   constructor() {
     super(); this.bpm = 90; this.tracks = []; this.playing = false; this.counting = false; this.rec = null; this.click = true; this.guide = null; this.guideOn = true; this.live = clean();
-    this.phones = true; this.hear = true; this.hist = []; this.hits = []; this.bufs = {}; this.teach = {}; this.snap = false; this.level = 0; this.id = 1;
+    this.phones = true; this.hear = true; this.hist = []; this.hits = []; this.bufs = {}; this.teach = {}; this.snap = false; this.level = 0; this.id = 1; this.fin = []; this.held = null; this.song = null; this.listen = false; this.deaf = 0; this.noise = 0.004;
   }
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
   async start() {
@@ -114,7 +133,8 @@ export class Engine extends EventTarget {
     })();
   }
   toBuf(x) { const b = this.ctx.createBuffer(1, x.length, this.sr); b.copyToChannel(x, 0); return b; }
-  get barN() { return Math.round(240 / this.bpm * this.sr / 16) * 16; }
+  barAt(bpm) { return Math.round(240 / bpm * this.sr / 16) * 16; }
+  get barN() { return this.barAt(this.bpm); }
   get bar() { return this.barN / this.sr; }
   get outLat() { return Math.min(0.4, (this.ctx.baseLatency || 0) + (this.ctx.outputLatency || 0)); }
   get lat() { return this.outLat + Math.min(0.1, this.inLat || 0.012); }
@@ -138,10 +158,27 @@ export class Engine extends EventTarget {
     if (m.data) {
       const d = m.data[0]; let p = 0; for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i]));
       this.level = p; this.hist.push({ frame: m.frame, d }); if (this.hist.length > 45 * this.sr / 1024) this.hist.shift();
+      if (this.listen) this.catch(p, m.frame);
     } else {
       const f = features(m.piece, this.sr), h = { frame: m.hit, f, type: sortHit(f, this.teach), t: m.hit / this.sr };
       this.hits.push(h); if (this.hits.length > 600) this.hits.shift(); this.emit('hit', h);
     }
+  }
+  // Sound Lab: cut every sound out of the microphone by itself.
+  catch(p, frame) {
+    this.noise += (Math.min(p, this.noise * 3) - this.noise) * (p < this.noise ? 0.3 : 0.01); this.noise = Math.max(0.002, this.noise);
+    const on = Math.max(0.03, this.noise * 5), g = this.gate;
+    if (this.ctx.currentTime < this.deaf) { this.gate = null; return; }
+    if (!g) { if (p > on) this.gate = { a: frame - 1024, end: frame + 1024, top: p }; return; }
+    g.top = Math.max(g.top, p); if (p > Math.max(on * 0.5, g.top * 0.05)) g.end = frame + 1024;
+    if (frame - g.end > this.sr * 0.2 || frame - g.a > this.sr * 4) { this.gate = null; if (g.end - g.a > this.sr * 0.03) this.idea(this.slice(g.a, g.end - g.a + 1024)); }
+  }
+  async idea(x) {
+    let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); let a = x.findIndex(v => Math.abs(v) > m * 0.1), b = x.length; while (b > a && Math.abs(x[b - 1]) < m * 0.03) b--;
+    a = Math.max(0, a - Math.round(this.sr * 0.006)); const y = x.slice(a, Math.min(x.length, b + Math.round(this.sr * 0.03))), g = 0.8 / m; for (let i = 0; i < y.length; i++) y[i] *= g * Math.min(1, i / 60, (y.length - i) / 200);
+    const q = pitchOf(y, this.sr), head = new Float32Array(2048); head.set(y.subarray(0, 2048));
+    const type = q.voiced > 0.5 && q.secs > 0.12 ? (q.f < 150 ? 'low' : 'note') : sortHit(features(head, this.sr), this.teach);
+    this.emit('idea', await this.clipRender({ id: 'c' + Date.now() + this.id++, raw: y, voice: clean(), type, f: q.f }));
   }
   slice(from, n) {
     const o = new Float32Array(n);
@@ -176,64 +213,86 @@ export class Engine extends EventTarget {
   }
   dry(t) {
     if (!t.raw) return null;
-    const n = t.bars * this.barN, m = Math.round(MARGIN * this.sr) + t.nudge, f = Math.round(this.sr * 0.004);
+    const n = t.bars * this.barAt(t.bpm), m = Math.round(MARGIN * this.sr) + t.nudge, f = Math.round(this.sr * 0.004), g = this.barAt(t.bpm) / 16, N = t.bars * this.barN, on = t.onsets.map(o => o.at - t.nudge);
     let x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = (t.raw[i + m] || 0) * Math.min(1, i / f, (n - i) / f);
-    if (t.tight) x = tighten(x, t.onsets.map(o => o.at - t.nudge), this.barN / 16);
-    return x;
+    if (N !== n && DRUMS.includes(t.role) && on.length) return moveSounds(x, on, N, v => (t.tight ? Math.round(v / g) * g : v) * N / n);
+    if (t.tight && on.length) x = moveSounds(x, on, n, v => Math.round(v / g) * g);
+    return N === n ? x : stretch(x, N);
   }
   async prepare(t) {
-    const my = t.job = (t.job || 0) + 1, b = await this.render(this.dry(t), t.voice, t.bars * this.barN, t.hits);
-    if (t.job !== my) return; t.buf = b; if (this.playing && this.tracks.includes(t)) this.run(t); this.emit('track', t);
+    const my = t.job = (t.job || 0) + 1, k = t.bpm / this.bpm, b = await this.render(this.dry(t), t.voice, t.bars * this.barN, t.hits.map(h => ({ ...h, t: h.t * k })));
+    if (t.job !== my) return; t.buf = b; if (this.playing && this.tracks.includes(t) && this.held !== t) this.run(t); this.emit('track', t);
+  }
+  async setBpm(b) {
+    const was = this.playing && !this.rec && !this.song; this.stop(); this.bpm = b; const my = this.bj = (this.bj || 0) + 1;
+    await Promise.all(this.tracks.map(t => this.prepare(t))); if (was && my === this.bj) this.play();
   }
   run(t, at = 0) {
     const c = this.ctx, w = Math.max(at, this.T0, c.currentTime + 0.03), g = c.createGain(), s = c.createBufferSource();
     this.stopTrack(t, w); if (!t.buf) return;
     s.buffer = t.buf; s.loop = true; const n = t.bars * this.barN, off = ((Math.round((w - this.T0) * this.sr) % n) + n) % n;
     g.gain.setValueAtTime(0, w); g.gain.linearRampToValueAtTime(1, w + (off < 64 ? 0.001 : 0.008));
-    t.out ||= c.createGain(); t.out.connect(this.loopBus); t.out.gain.value = t.mute ? 0 : t.vol;
+    t.out ||= c.createGain(); t.door ||= c.createGain(); t.out.connect(t.door); t.door.connect(this.loopBus); t.out.gain.value = t.mute ? 0 : t.vol;
     s.connect(g).connect(t.out); s.start(w, off / this.sr); t.play = { s, g };
   }
   stopTrack(t, w = this.ctx.currentTime) { if (!t.play) return; const { s, g } = t.play; g.gain.setTargetAtTime(0, w, 0.004); s.stop(w + 0.05); t.play = null; }
   mix(t) { t.out?.gain.setTargetAtTime(t.mute ? 0 : t.vol, this.ctx.currentTime, 0.015); }
 
   // ---- Playing and recording ----
-  play(count = false) {
+  // song: {secs, from} plays the song map; otherwise all layers repeat.
+  play(count = false, song = null) {
     if (this.playing) return;
-    this.playing = true; this.T0 = Math.ceil((this.ctx.currentTime + 0.12 + (count ? this.bar : 0)) * this.sr) / this.sr; this.next = count ? -16 : 0;
-    this.tracks.forEach(t => this.run(t)); this.rebuildLive(); this.emit('state');
+    this.song = song; this.playing = true; this.T0 = Math.ceil((this.ctx.currentTime + 0.12 + (count ? this.bar : 0)) * this.sr) / this.sr; this.next = count ? -16 : 0;
+    this.tracks.forEach(t => this.run(t)); this.doors(); this.rebuildLive(); this.emit('state');
   }
-  stop() { this.rec = null; if (!this.playing) return; this.playing = false; this.tracks.forEach(t => this.stopTrack(t)); (this.sched || []).forEach(s => { try { s.stop(); } catch {} }); this.sched = []; this.emit('state'); }
-  record(bars) {
-    if (this.rec) return this.cancel();
-    if (this.playing) { const L = bars * this.bar, k = Math.max(0, Math.ceil((this.ctx.currentTime + 0.3 - this.T0) / L)); this.rec = { start: this.T0 + k * L }; }
-    else { this.play(true); this.rec = { start: this.T0 }; }
-    const v = structuredClone(this.live); Object.assign(this.rec, { bars, hits: [], voice: v }); this.emit('state');
+  // Open and close each layer at the right sections.
+  doors() {
+    const now = this.ctx.currentTime;
+    for (const t of this.tracks) { const p = t.door?.gain; if (!p) continue; p.cancelScheduledValues(0); if (this.song) automate(p, this.song.secs.slice(this.song.from), t.id, this.T0, this.bar, now); else p.setValueAtTime(1, now); }
   }
-  cancel() { if (this.rec?.track) return; this.rec = null; this.emit('state'); }
-  // Copy the last take out of the running microphone history, then line it up with the beat.
-  take(r, t) {
-    const n = r.bars * this.barN, a = Math.round((r.start + this.lat - MARGIN) * this.sr);
+  stop() {
+    const f = this.fin; this.rec = null; this.held = null; this.fin = []; this.early1 = null; if (!this.playing) return; this.playing = false; this.song = null;
+    this.tracks.forEach(t => this.stopTrack(t)); if (this.tmp) { this.stopTrack(this.tmp); this.tmp = null; } (this.sched || []).forEach(s => { try { s.stop(); } catch {} }); this.sched = []; f.forEach(r => this.finish(r)); this.emit('state');
+  }
+  // into: the layer that gets another take. again: keep recording take after take.
+  record({ bars, into = null, role = null, again = false }) {
+    if (this.rec) return this.cancel(); if (this.song) this.stop();
+    let start; if (this.playing) { const L = bars * this.bar; start = this.T0 + Math.max(0, Math.ceil((this.ctx.currentTime + 0.3 - this.T0) / L)) * L; } else { this.play(true); start = this.T0; }
+    const ses = { into, role, voice: structuredClone(into ? into.voice : this.live), n: 0 };
+    this.rec = { start, bars, hits: [], again, ses, bpm: this.bpm }; if (into) { this.held = into; this.stopTrack(into, start); } this.emit('state');
+  }
+  cancel() {
+    const r = this.rec; if (!r || r.near) return; this.rec = null; this.held = null; const t = r.ses.into; if (t && !this.fin.length && this.playing) this.run(t); this.emit('state'); if (r.again && r.ses.n) this.emit('rolled', t);
+  }
+  // Copy a take out of the running microphone history and line it up with the beat.
+  capture(r) {
+    const n = r.bars * this.barN, a = Math.round((r.start + this.lat - MARGIN) * this.sr), k = { raw: null, nudge: 0, auto: undefined, moved: 0, onsets: [], hits: r.hits, bars: r.bars, bpm: r.bpm };
     if (this.stream) {
-      t.raw = this.slice(a, n + Math.round((MARGIN + POST) * this.sr));
+      k.raw = this.slice(a, n + Math.round((MARGIN + POST) * this.sr));
       const s0 = Math.round((r.start + this.lat) * this.sr);
-      t.onsets = this.hits.filter(h => h.frame > s0 - MARGIN * this.sr * 0.5 && h.frame < s0 + n).map(h => ({ at: h.frame - s0, type: h.type }));
-      const g = this.barN / 16; let cx = 0, cy = 0; for (const o of t.onsets) { cx += Math.cos(o.at / g * 2 * Math.PI); cy += Math.sin(o.at / g * 2 * Math.PI); }
-      t.nudge = t.onsets.length > 2 && Math.hypot(cx, cy) / t.onsets.length > 0.5 ? Math.round(Math.atan2(cy, cx) / 2 / Math.PI * g) : 0;
+      k.onsets = this.hits.filter(h => h.frame > s0 - MARGIN * this.sr * 0.5 && h.frame < s0 + n).map(h => ({ at: h.frame - s0, type: h.type }));
+      const g = this.barN / 16; let cx = 0, cy = 0; for (const o of k.onsets) { cx += Math.cos(o.at / g * 2 * Math.PI); cy += Math.sin(o.at / g * 2 * Math.PI); }
+      k.nudge = k.onsets.length > 2 && Math.hypot(cx, cy) / k.onsets.length > 0.5 ? Math.round(Math.atan2(cy, cx) / 2 / Math.PI * g) : 0;
+      if (!k.onsets.length && rms(k.raw) < 0.004) k.raw = null;
     }
-    t.hits = r.hits;
+    return k;
   }
   async early(r) {
-    const t = r.track = this.newTrack({ bars: r.bars, voice: r.voice }); this.take(r, t);
+    r.near = true; const u = this.newTrack({ ...this.capture(r), voice: r.ses.voice, role: r.ses.role || 'beat', vol: r.ses.into?.vol ?? 0.9 });
     // Get the loop ready just before the bar ends so it carries straight on.
-    const b = await this.render(this.dry(t), t.voice, t.bars * this.barN, t.hits); if (!this.playing) return;
-    t.buf = b; this.run(t, r.start + r.bars * this.bar);
+    const b = await this.render(this.dry(u), u.voice, u.bars * this.barN, u.hits); if (!this.playing || r.done) return;
+    u.buf = b; this.tmp = u; this.run(u, r.start + r.bars * this.bar);
   }
   async finish(r) {
-    this.rec = null; const t = r.track; this.take(r, t); const quiet = !t.hits.length && (!t.raw || !t.onsets.length && rms(t.raw) < 0.004);
-    if (quiet) { this.stopTrack(t); this.emit('state'); this.emit('empty'); return; }
-    this.tracks.push(t); this.emit('state'); await this.prepare(t); this.emit('recorded', t);
+    r.done = true; const k = this.capture(r), s = r.ses; let t = s.into; const u = this.tmp; this.tmp = null;
+    if (!k.raw && !k.hits.length) { if (u) this.stopTrack(u); if (!r.again) { this.held = null; if (t && this.playing) this.run(t); this.emit('state'); this.emit('empty'); } return; }
+    if (!t) { t = s.into = this.newTrack({ voice: s.voice, role: s.role || this.guess(k) }); this.tracks.push(t); if (this.rec?.ses === s) this.held = t; }
+    if (t.takes.length >= MAX_TAKES) t.takes.shift(); t.takes.push(k); this.useTake(t, t.takes.length - 1, false); s.n++;
+    if (!r.again) this.held = null; this.emit('state'); await this.prepare(t); if (u) this.stopTrack(u, this.ctx.currentTime + 0.03); this.emit('recorded', { t, again: r.again });
   }
-  newTrack(o) { return { id: this.id++, name: '', bars: 1, raw: null, nudge: 0, onsets: [], hits: [], voice: clean(), tight: false, vol: 0.9, mute: false, ...o }; }
+  guess(k) { if (!k.raw) return 'extra'; const p = pitchOf(k.raw, this.sr); return p.voiced > 0.35 ? (p.f < 110 ? 'bass' : 'vocal') : 'beat'; }
+  useTake(t, i, go = true) { const old = t.takes[t.at]; if (old && go) Object.assign(old, { nudge: t.nudge, auto: t.auto, moved: t.moved }); t.at = i; Object.assign(t, t.takes[i]); return go ? this.prepare(t) : null; }
+  newTrack(o) { return { id: this.id++, name: '', role: 'extra', takes: [], at: -1, seq: null, bpm: this.bpm, bars: 1, raw: null, nudge: 0, onsets: [], hits: [], voice: clean(), tight: false, vol: 0.9, mute: false, ...o }; }
   remove(t) { this.stopTrack(t); this.tracks = this.tracks.filter(x => x !== t); this.emit('state'); }
 
   tick() {
@@ -242,15 +301,18 @@ export class Engine extends EventTarget {
     if (now - (this.T0 + this.next * st) > 1) this.next = Math.ceil((now - this.T0) / st);
     while (this.T0 + this.next * st < now + 0.12) {
       const at = this.T0 + this.next * st, n = ((this.next % 16) + 16) % 16, recNow = this.rec && at >= this.rec.start - 0.01, quiet = !this.phones && recNow;
-      if (n % 4 === 0 && (this.click || this.next < 0) && !quiet) this.tone(n ? 1100 : 1650, at, this.next < 0 ? 0.5 : 0.22);
-      if (this.guide && this.guideOn && this.next >= 0 && !quiet) { const q = this.guide[n], id = { b: 'boots', t: 'hat', k: 'cats' }[q]; if (id) this.hit(id, at, 0.5); }
+      if (n % 4 === 0 && ((this.click && !this.song) || this.next < 0) && !quiet) this.tone(n ? 1100 : 1650, at, this.next < 0 ? 0.5 : 0.22);
+      if (this.guide && this.guideOn && !this.song && this.next >= 0 && !quiet) { const q = this.guide[n], id = { b: 'boots', t: 'hat', k: 'cats' }[q]; if (id) this.hit(id, at, 0.5); }
       this.next++;
     }
+    if (this.song && now > this.T0 + this.song.secs.slice(this.song.from).reduce((a, x) => a + x.bars, 0) * this.bar + 0.15) return this.stop();
+    const late = this.lat + 0.12, endOf = q => q.start + q.bars * this.bar;
     if (r) {
-      const end = r.start + r.bars * this.bar;
-      if (!r.track && now > end - Math.min(0.4, r.bars * this.bar * 0.3)) this.early(r);
-      if (now > end + this.lat + 0.12) this.finish(r);
+      const end = endOf(r);
+      if (r.again) { if (now > end) { this.fin.push(r); r.ses.count = (r.ses.count || 0) + 1; if (r.ses.count < MAX_TAKES) this.rec = { ...r, start: end, hits: [] }; else { this.rec = null; this.held = null; this.emit('rolled', r.ses.into); } this.emit('state'); } }
+      else { if (!r.near && now > end - Math.min(0.4, r.bars * this.bar * 0.3)) this.early(r); if (now > end + late) { this.rec = null; this.finish(r); } }
     }
+    while (this.fin.length && now > endOf(this.fin[0]) + late) this.finish(this.fin.shift());
   }
   tone(f, at, g) { const c = this.ctx, o = c.createOscillator(), e = c.createGain(); o.frequency.value = f; e.gain.setValueAtTime(g, at); e.gain.exponentialRampToValueAtTime(0.001, at + 0.05); o.connect(e).connect(this.master); o.start(at); o.stop(at + 0.06); (this.sched ||= []).push(o); if (this.sched.length > 60) this.sched.splice(0, 20); }
   hit(id, at = 0, g = 0.8, buf) { const s = this.ctx.createBufferSource(), e = this.ctx.createGain(); s.buffer = buf || this.bufs[id]; e.gain.value = g; s.connect(e).connect(this.master); s.start(at); return s; }
@@ -263,19 +325,21 @@ export class Engine extends EventTarget {
     if (r) { const L = r.bars * this.bar; let t = (at || now - this.outLat) - r.start; if (this.snap) t = Math.round(t / st) * st; if (t > -0.12 && t < L) r.hits.push({ id, t: Math.max(0, t) % L, data: clip ? clip.buf.getChannelData(0).slice() : undefined }); }
   }
 
-  // ---- Own sounds ----
-  clipStart() { this.clipAt = Math.round(this.ctx.currentTime * this.sr); }
-  async clipEnd() {
-    const n = Math.min(4 * this.sr, Math.round(this.ctx.currentTime * this.sr) - this.clipAt), x = this.slice(this.clipAt, n); this.clipAt = null;
-    let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); if (m < 0.01) return null;
-    let a = x.findIndex(v => Math.abs(v) > m * 0.12), b = x.length; while (b > a && Math.abs(x[b - 1]) < m * 0.03) b--;
-    a = Math.max(0, a - Math.round(this.sr * 0.006)); const y = x.slice(a, Math.min(x.length, b + Math.round(this.sr * 0.03))), g = 0.8 / m; for (let i = 0; i < y.length; i++) y[i] *= g * Math.min(1, i / 60, (y.length - i) / 200);
-    return this.clipRender({ id: 'c' + this.id++, raw: y, voice: structuredClone(this.live) });
-  }
   async clipRender(c) { c.buf = await this.render(c.raw, c.voice, c.raw.length, [], false); return c; }
 
+  // Steps for one sound: a layer drawn on the grid instead of recorded.
+  seqHits(on, src, clip) { const st = 240 / this.bpm / 16; return on.flatMap((g, i) => g ? [{ id: src, t: i * st, g: 0.8, data: clip ? clip.buf.getChannelData(0).slice() : undefined }] : []); }
+  seqLayer(src, clip, on, role = 'extra', name = '') { const t = this.newTrack({ role, name, seq: { src, on: [...on] }, hits: this.seqHits(on, src, clip) }); this.tracks.push(t); return this.prepare(t).then(() => t); }
+  seqSet(t, clip) { t.bpm = this.bpm; t.hits = this.seqHits(t.seq.on, t.seq.src, clip); return this.prepare(t); }
+
   // ---- Saving ----
-  async song(repeats, build) {
+  async mapWav(secs) {
+    const T = this.tracks.filter(t => t.buf && !t.mute), sec = secs.reduce((a, x) => a + x.bars, 0) * this.bar, c = new OfflineAudioContext(2, Math.ceil((sec + 0.6) * this.sr), this.sr), l = c.createDynamicsCompressor(), e = c.createGain();
+    l.threshold.value = -8; l.ratio.value = 12; l.attack.value = 0.003; l.release.value = 0.12; e.gain.value = 0.68; l.connect(e).connect(c.destination);
+    for (const t of T) { const s = c.createBufferSource(), g = c.createGain(), d = c.createGain(); s.buffer = t.buf; s.loop = true; g.gain.value = t.vol; automate(d.gain, secs, t.id, 0, this.bar, 0); s.connect(g).connect(d).connect(l); s.start(0); }
+    return wav(await c.startRendering());
+  }
+  async song4(repeats, build) {
     const T = this.tracks.filter(t => t.buf && !t.mute), big = Math.max(...T.map(t => t.bars)) * this.barN, steps = build ? T.length - 1 : 0, n = big * (repeats + steps);
     const c = new OfflineAudioContext(2, n + this.sr, this.sr), l = c.createDynamicsCompressor(); l.threshold.value = -8; l.ratio.value = 12; l.attack.value = 0.003; l.release.value = 0.12; const e = c.createGain(); e.gain.value = 0.68; l.connect(e).connect(c.destination);
     T.forEach((t, i) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = t.buf; s.loop = true; g.gain.value = t.vol; g.gain.setValueAtTime(t.vol, n / this.sr); g.gain.linearRampToValueAtTime(0, n / this.sr + 0.3); s.connect(g).connect(l); s.start(build ? i * big / this.sr : 0); s.stop(n / this.sr + 0.35); });
@@ -288,3 +352,11 @@ export class Engine extends EventTarget {
   }
 }
 export const rms = x => { let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / x.length); };
+
+function automate(p, secs, id, t0, bar, now) {
+  let at = t0, was = null;
+  for (const s of secs) { const v = s.on.includes(id) ? 1 : 0;
+    if (at <= now + 0.01) p.setValueAtTime(v, now); else if (v !== was) { p.setValueAtTime(was ?? v, Math.max(now, at - 0.008)); p.linearRampToValueAtTime(v, at); }
+    was = v; at += s.bars * bar; }
+  if (was) { p.setValueAtTime(1, at - 0.004); p.linearRampToValueAtTime(0, at + 0.12); }
+}
