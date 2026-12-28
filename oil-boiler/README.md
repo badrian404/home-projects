@@ -27,7 +27,7 @@ Then open http://localhost:8000. It needs an internet connection, because three.
 
 The chart under the model shows boiler water, the electricity used by the burner motor and the circulator (watts or amps), or both.
 
-The last stage, Free play, has no script: set the four thermostats and run two showers, a washing machine and five sinks to see whether the boiler keeps up. Right-click a valve (press and hold on a phone) to turn it in place.
+The first stage, Free play, has no script: set the four thermostats and run two showers, a washing machine and five sinks to see whether the boiler keeps up. Right-click a valve (press and hold on a phone) to turn it in place.
 
 ## What is estimated
 

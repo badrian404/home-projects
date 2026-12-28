@@ -14,6 +14,7 @@ let S, stages = [], cur = -1, started = false;
 
 // ---------- stages ----------
 const DEF = [
+  ['Free play', m => m.free ? 0 : undefined, 'xray', 'You run the house: four thermostats, two showers, a washing machine and five sinks. The boiler has to keep up with all of it.', 'Try: both showers and every sink at once, and watch the tap water temperature drop.', ['fx0', 'fx1', 'fx2', 'fx3', 'fx7', 'mix', 'coil', 'circ'], [[-14, 122, 352], [-54, 79, 0]]],
   ['Standby', () => 0, 'closed', 'The thermostats are happy and the burner is off, but the boiler is still hot. It has to be: the tap water is heated inside it.', 'Watch for: the HydroStat reading creeping down toward 148 °F.', ['jacket', 'hydro', 'circ', 'burner', 'exptank', 'scoop', 'flue', 'retmain', 'mix', 'hotpipe', 'hotdrain'], [[58, 74, 214], [-2, 44, 0]]],
   ['Burner starts', m => m.start, 'closed', 'The water reaches 148 °F, which is the 167 °F low limit minus 19 °F. The HydroStat powers the burner. Motor and igniter come on first with the oil still shut off, so fresh air sweeps the firebox.', 'Watch for: green MTR and IGN lights on the burner control.', ['primary', 'motor', 'igniter', 'pump', 'filter', 'hydro'], [[34, 36, 96], [-1, 14, 14]]],
   ['Ignition', m => m.valve, 'cut', 'The oil valve opens. Oil at 150 psi leaves the nozzle as fog, a 14,000 volt spark lights it, and the light sensor has 15 seconds to see flame.', 'Watch for: the spray cone, the spark, and fire filling the chamber.', ['nozzle', 'tube', 'target', 'door', 'primary', 'cadcell'], [[57, 24, 28], [0, 13.5, 3]]],
@@ -28,10 +29,9 @@ const DEF = [
   ['Oil delivery', m => m.truck ?? m.truckU, 'cut', 'Outside the house, the driver unscrews the cap, lets it hang on its chain, and connects the hose to the top of the pipe. Oil goes in through the fill port at 80 gallons a minute, and the air it pushes out comes whistling from the vent right beside it.', 'Watch for: red oil going down the pipe and in through the wall, pale air coming out of the vent.', ['fillport', 'ventcap'], [[112, 126, -132], [77, 104, -44]]],
   ['Tanks fill', m => (m.truck ?? m.truckU) + 50, 'cut', 'The truck pumps 80 gallons a minute into the back tank. The bottom line is too thin to keep up, so the back tank fills first and spills over the top pipe into the front one. ', 'Watch for: the two levels, then oil crossing over the top.', ['tank1', 'tank2', 'fillpipe', 'cross', 'whistle', 'float', 'cap', 'tv1', 'tee'], [[118, 82, 172], [84, 41, 0]]],
   ['Whistle stops', m => m.full - 24, 'cut', 'Air leaving the front tank has to pass through this little brass whistle, so it sings all through the delivery. When the oil climbs to the end of the tube below it, the air is cut off and it falls silent. That is the driver’s signal to stop.', 'Watch for: the oil closing in on the tube, then the sound rings vanishing. Turn the whistle sound on under House to hear it.', ['whistle', 'float', 'ventpipe', 'tank1'], [[73, 60, 50], [79, 52.5, 14]]],
-  ['Free play', m => m.free ? 0 : undefined, 'xray', 'You run the house: four thermostats, two showers, a washing machine and five sinks. The boiler has to keep up with all of it.', 'Try: both showers and every sink at once, and watch the tap water temperature drop.', ['fx0', 'fx1', 'fx2', 'fx3', 'fx7', 'mix', 'coil', 'circ'], [[-14, 122, 352], [-54, 79, 0]]],
 ].map(([title, at, view, text, watch, focus, [cam, tgt]]) => ({ title, at, view, text, watch, focus, cam, tgt }));
 
-const FREE = DEF.length - 1;
+const FREE = 0;
 function recompute() {
   S = simulate({ ...st.o, events: st.events, free: st.free ? st.hours : 0 }); st.t = Math.min(st.t, S.dur);
   stages = DEF.map((d, i) => ({ ...d, a: st.free && i !== FREE ? undefined : d.at(S.marks) })); let nx = S.dur;
@@ -193,6 +193,8 @@ const css = getComputedStyle(document.documentElement), COL = Object.fromEntries
 $('#rows').innerHTML = GROUPS.map(([k, n]) => `<div class="row" style="grid-template-columns:14px 118px minmax(0,1fr) 62px"><i style="background:${COL[k]}"></i><span>${n}</span><span class="bar"><b id="b-${k}" style="background:${COL[k]}"></b></span><em id="w-${k}"></em></div>`).join('');
 $('#zones').innerHTML = ZONES.map((z, k) => `<div class="zn"><div><b>${z.name}</b><small id="zs${k}"></small></div><strong class="num" id="zr${k}"></strong><div class="st"><button data-z="${k}" data-d="-1" aria-label="${z.name}: lower the thermostat">−</button><span class="num" id="zt${k}"></span><button data-z="${k}" data-d="1" aria-label="${z.name}: raise the thermostat">+</button></div></div>`).join('');
 $('#zones').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = +b.dataset.z, v = clamp(sample(st.t).set[k] + +b.dataset.d, 40, 80); act('z' + k, v); };
+// A note for small screens, shown until you close it
+{ const b = $('#small'); let seen = false; try { seen = !!localStorage.getItem('boiler-small'); } catch { } b.hidden = seen; $('#smallok').onclick = () => { b.hidden = true; try { localStorage.setItem('boiler-small', 1); } catch { } }; }
 // ---------- free play ----------
 $('#fixs').innerHTML = FIX.map((f, k) => `<button data-k="${k}" aria-pressed="false"><b>${f.name}</b><small class="num"></small></button>`).join('');
 const isOn = (s, k) => k === 2 ? s.wash > 0 : !!(s.fon >> k & 1), flip = k => act(FIX[k].id, isOn(sample(st.t), k) ? 0 : 1);
@@ -222,7 +224,7 @@ function hud(s) {
   playHud(s); syncValves(s); { const n = valveNews(s), t = n.join(' ') || 'Everything is at its normal setting. Slide one and watch the model.', q = $('#vmsg'), c = Object.keys(s.vp).some(k => k !== 'shower' && Math.abs(s.vp[k] - VDEF[k]) > .004), x = n.length || !c ? t : 'Changed, with no visible effect at this moment.'; if (!$('#t-valve').hidden && q.textContent !== x) q.textContent = x; const wet = s.floor > .02 || s.leak - s.hd > .02, b = $('#spill'); b.hidden = !wet; if (wet) { const y = `${nice(s.floor)} gal on the floor${s.leak > .02 ? `, ${nice(s.leak)} gal/min escaping` : ''}. Pressure ${s.psi} psi`; if (b.firstChild.textContent !== y) b.firstChild.textContent = y; } }
   program(s); faults(s); screens(s); heads.forEach(h => h());
 }
-function buildList() { $('#list').innerHTML = stages.map((s, i) => `<button data-i="${i}" ${s.a === undefined && !st.free && i !== FREE ? 'disabled' : ''}>${s.title}<i></i></button>`).join(''); }
+function buildList() { $('#list').innerHTML = stages.map((s, i) => `<button data-i="${i}" ${s.a === undefined && !st.free && i !== FREE ? 'disabled' : ''}>${s.title}<i></i></button>`).join(''); $('#list').children[stageAt(st.t)]?.setAttribute('aria-current', 'step'); }
 $('#list').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
 function enter(k) { const same = k === cur; cur = k; const s = stages[k]; $('#snum').textContent = `Stage ${k + 1} of ${stages.length}`; $('#stitle').textContent = s.title; $('#stext').textContent = s.text; $('#swatch').textContent = s.watch; [...$('#list').children].forEach((b, i) => { i === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
   const b = $('#list').children[k], L = $('#list'); if (b) L.scrollLeft = b.offsetLeft - L.offsetLeft - L.clientWidth / 2 + b.offsetWidth / 2; if (st.follow && !same) { if (!st.lock && +$('#exp').value < .02) setView(s.view); anchors.flue.y = s.view === 'cut' ? 43 : 66; aim(s.cam, s.tgt); } mkLabels(); if (st.zoom === 'stage') charts(); }
@@ -231,8 +233,8 @@ let stopAt = null;
 function setPlay(v) { if (v === st.free) return; const was = { t: st.t, events: st.events }; st.free = v; ({ t: st.t, events: st.events } = st.keep || { t: 0, events: [] }); st.keep = was; recompute(); syncPlay(); applyView(); if (v) tab('load'); }
 function go(k) { k = clamp(k, 0, stages.length - 1); if (k === FREE) { if (!st.free) { setPlay(true); stopAt = null; setFig(false); setFollow(!fly.on); cur = -1; flow.settle(sample(st.t), 1.5); play(true); return save(); } setFollow(!fly.on); cur = -1; return; } if (st.free) setPlay(false); const s = stages[k]; if (!s || s.a === undefined) return; setFig(false); st.t = s.a; stopAt = k < stages.length - 1 ? s.b : null; setFollow(!fly.on); cur = -1; flow.settle(sample(st.t), 1.5); play(true); save(); }
 function play(on) { st.playing = on; $('#play').textContent = $('#mini').textContent = on ? 'Pause' : 'Play'; }
-$('#play').onclick = () => { if (!st.playing && st.t >= S.dur - .5) return st.free ? restart() : go(0); if (!st.playing) stopAt = null; play(!st.playing); };
-const step = d => { let k = stageAt(st.t); if (st.free) return go(d > 0 ? 0 : FREE - 1); do k += d; while (stages[k] && stages[k].a === undefined && k !== FREE); if (stages[k]) go(k); else if (d > 0) go(0); };
+$('#play').onclick = () => { if (!st.playing && st.t >= S.dur - .5) return st.free ? restart() : go(1); if (!st.playing) stopAt = null; play(!st.playing); };
+const step = d => { let k = stageAt(st.t); if (st.free) return go(d > 0 ? 1 : stages.length - 1); do k += d; while (stages[k] && stages[k].a === undefined && k !== FREE); if (stages[k]) go(k); else if (d > 0) go(1); };
 $('#next').onclick = () => step(1); $('#prev').onclick = () => step(-1);
 // "Hide menus" leaves only the machine on screen
 const isClean = () => document.body.classList.contains('clean'); function clean(v) { document.body.classList.toggle('clean', v); $('#hide').textContent = v ? 'Show menus' : 'Hide menus'; if (!v) mkLabels(); }

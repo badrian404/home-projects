@@ -22,6 +22,8 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 #fly{position:absolute;right:16px;bottom:74px;width:252px;background:rgba(12,39,45,.86);border-radius:8px;padding:10px;z-index:2;font-size:14px;line-height:1.35}#fly[hidden]{display:none}#fly p{margin-bottom:8px;color:#dfe8e6}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pad button{padding:0;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none}.pad button:active{background:var(--hot);color:#2b1206}.flying canvas{cursor:grab}@media(hover:none){.kb{display:none}}@media(max-width:900px){#fly{right:10px;bottom:118px;width:216px;padding:8px}}.clean #fly{bottom:16px}
 .keys{display:flex;flex-wrap:wrap;gap:2px 16px;margin:4px 0 2px}.keys b{font-weight:600}.keys [hidden],.chead [hidden],canvas[hidden]{display:none!important}
 #fplay{margin-bottom:12px}#fplay[hidden],#shower[hidden]{display:none}#fplay h4{font:600 20px "Barlow Condensed",sans-serif;margin:12px 0 6px}#fixs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#fixs button{text-align:left;padding:7px 12px;line-height:1.25}#fixs b,#fixs small{display:block}#fixs b{font-weight:600}#fixs small{font-size:14px;color:var(--mute)}#fixs button[aria-pressed=true]{background:#5b3a2a;color:var(--ink)}#fixs button[aria-pressed=true] small{color:#ffc59f}#hwmsg{margin:10px 0 2px}#fplay .btns{margin-top:8px}#fplay .btns button{flex:1}#setall button{flex:1;padding:0}
+#small{display:none}@media(max-width:900px){#small:not([hidden]){display:flex;gap:10px;align-items:center;position:absolute;left:8px;right:8px;top:62px;max-width:460px;background:#5b3a2a;border-radius:8px;padding:8px 8px 8px 12px;z-index:4;font-size:14px;line-height:1.35}#small button{flex:none}}
+#list button:first-child{position:sticky;left:0;z-index:2;box-shadow:6px 0 8px #0c272d}
 #vpop{position:absolute;width:270px;max-width:calc(100% - 16px);background:rgba(12,39,45,.97);border-radius:8px;padding:8px 12px 12px;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.35)}#vpop[hidden]{display:none}#vpop .vr{border:0}#vpop .vr button{font-weight:600}#vpop .seg button{flex:1;padding:0 4px;min-height:40px;font-size:14px}#vpop input{outline-offset:-7px}#vpop p{font-size:14px;line-height:1.35;margin:8px 0 0}
 #cutp{position:absolute;left:16px;bottom:74px;width:316px;max-width:calc(100% - 32px);background:rgba(12,39,45,.96);border-radius:8px;padding:12px;z-index:3}#cutp[hidden],#cutb[hidden],#spill[hidden]{display:none}#cutp .seg button{flex:1}#cutp input{width:100%;height:44px;margin:4px 0;accent-color:var(--hot)}#cutp .btns button{flex:1 1 130px}.clean #cutp{bottom:16px}
 #spill{position:absolute;left:18px;top:86px;z-index:2;display:flex;gap:10px;align-items:center;background:#1c5a78;border-radius:6px;padding:4px 4px 4px 12px;font-weight:500;line-height:1.25;max-width:min(420px,calc(100% - 36px))}#spill button{flex:none;background:#0f2f36}
@@ -44,8 +46,9 @@ button,select,input{font:500 16px/1.2 Barlow,sans-serif;color:var(--ink)}button{
 <main class="app">
 <section id="stage" aria-label="3D oil boiler. Drag to turn, scroll or pinch to zoom, click a part to read about it, right-click a valve to turn it.">
 <div id="load">Building the boiler…</div><svg id="lines" aria-hidden="true"></svg><div id="labs"></div>
-<div class="title"><h1>Working oil boiler</h1><p>Peerless WBV-04-150, four zones, two tanks. Model version 23</p></div>
+<div class="title"><h1>Working oil boiler</h1><p>Peerless WBV-04-150, four zones, two tanks. Model version 24</p></div>
 <div id="corner"><button id="mini">Pause</button><button id="hide" title="Shortcut: H">Hide menus</button></div>
+<div id="small" role="note" hidden><p><b>Best on a large screen.</b> This model has a lot to show. Use a computer or tablet, or make this window wider.</p><button id="smallok">OK</button></div>
 <div id="vpop" role="dialog" aria-label="Turn this valve" hidden></div>
 <div id="fly" hidden><p><b>Free camera.</b> Drag to look around. <span class="kb">W A S D or arrows to move, E up, Q down, Shift for speed, Esc to leave.</span></p><div class="pad"><button data-k="u">Up</button><button data-k="f">Forward</button><button data-k="d">Down</button><button data-k="l">Left</button><button data-k="b">Back</button><button data-k="r">Right</button></div></div>
 <div id="spill" class="num" hidden><span> </span><button id="mop">Mop up</button></div>
@@ -132,8 +135,8 @@ body.clean{overflow:hidden}.clean #side,.clean #steps,.clean #dock,.clean .more{
 <li><b>Moved or simplified:</b> the oil tanks are pulled in beside the boiler, the zone pipes end at stand-in radiators, supply branches are matched to zones by guess, and the pipe route to the outside fill port and vent is a guess too. Do not use this for repairs.</li></ul></section>
 <p><a href="../" style="color:var(--hot)">Other Projects</a></p>
 </div>
-<!-- Raise the version number (v23) everywhere in this file with each change, so browsers fetch the new files. -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./sim.js":"./sim.js?v=23","./logic.js":"./logic.js?v=23","./boiler.js":"./boiler.js?v=23","./effects.js":"./effects.js?v=23","./fluid.js":"./fluid.js?v=23","./parts.js":"./parts.js?v=23"}}</script>
-<script type="module" src="./main.js?v=23"></script>
+<!-- Raise the version number (v24) everywhere in this file with each change, so browsers fetch the new files. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./sim.js":"./sim.js?v=24","./logic.js":"./logic.js?v=24","./boiler.js":"./boiler.js?v=24","./effects.js":"./effects.js?v=24","./fluid.js":"./fluid.js?v=24","./parts.js":"./parts.js?v=24"}}</script>
+<script type="module" src="./main.js?v=24"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
