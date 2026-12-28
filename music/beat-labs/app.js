@@ -1,8 +1,8 @@
-import { Engine, FX, clean, MAX_LAYERS } from './audio.js?v=4';
-import { SOUNDS, PADS } from './sounds.js?v=4';
-import { mouth } from './mouth.js?v=4';
-import { startLesson, PATTERNS } from './lessons.js?v=4';
-import { ROLES, STYLES, STEPS, PROMPTS, FILLS, WHY, lane, suggestMap, placeLayer } from './guide.js?v=4';
+import { Engine, FX, clean, MAX_LAYERS } from './audio.js?v=5';
+import { SOUNDS, PADS } from './sounds.js?v=5';
+import { mouth } from './mouth.js?v=5';
+import { startLesson, PATTERNS } from './lessons.js?v=5';
+import { ROLES, STYLES, STEPS, PROMPTS, FILLS, WHY, lane, suggestMap, placeLayer } from './guide.js?v=5';
 
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids.filter(k => k != null && k !== false)); return e; };
@@ -39,7 +39,8 @@ async function openMic(phones) {
     const was = input.name; await E.mic(phones); toast(`${was || 'The chosen microphone'} is not available, so the default one is on.`); }
 }
 async function inputs() {
-  let all = []; try { all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch { }
+  let all = [], every = []; try { every = await navigator.mediaDevices.enumerateDevices(); all = every.filter(d => d.kind === 'audioinput'); } catch { }
+  outputs(every.filter(d => d.kind === 'audiooutput'));
   const named = all.some(d => d.label), usual = all.find(d => d.deviceId === 'default')?.label.replace(/^Default - /, ''), list = all.filter(d => d.label && !['default', 'communications'].includes(d.deviceId)), box = $('#input');
   $('#find').hidden = named; box.hidden = !named; if (!named) return;
   // Device ids can change between visits, so fall back to the name.
@@ -49,6 +50,32 @@ async function inputs() {
   // Show the one that is really in use, which can differ when the chosen one is missing.
   const live = E.stream?.getAudioTracks()[0].getSettings().deviceId; box.value = live && live !== input.id && list.every(d => d.deviceId !== input.id) ? '' : input.id;
 }
+// Where the music plays. Only some browsers let a page choose.
+let output = { id: '', name: '' }; try { output = JSON.parse(localStorage.getItem('beat-labs-output')) || output; } catch { }
+const canOut = 'setSinkId' in (window.AudioContext || class { }).prototype; $('#outrow').hidden = !canOut;
+async function useOut(id) { try { await E.setOut(id); return true; } catch { await E.setOut('').catch(() => { }); return false; } }
+function outputs(all) {
+  if (!canOut) return;
+  const named = all.some(d => d.label), usual = all.find(d => d.deviceId === 'default')?.label.replace(/^Default - /, ''), list = all.filter(d => d.label && !['default', 'communications'].includes(d.deviceId)), box = $('#output');
+  $('#findout').hidden = named; box.hidden = !named; if (!named) return;
+  let there = list.find(d => d.deviceId === output.id); if (output.id && !there && (there = list.find(d => d.label === output.name))) output.id = there.deviceId;
+  box.replaceChildren(el('option', { value: '', textContent: usual ? `Default (${usual})` : 'Default speakers' }), ...list.map(d => el('option', { value: d.deviceId, textContent: d.label })));
+  const want = there ? output.id : ''; box.value = want;
+  if ((E.sink || '') !== want) { if (E.sink && !want && E.stream && E.phones && E.hear) { E.hear = false; E.mon.gain.value = 0; E.setHear(); $('#hear').ariaPressed = 'false'; } if (E.sink && !want) toast(`${output.name} was disconnected, so the music plays on the default device.`); useOut(want); }
+}
+E.addEventListener('noout', () => { E.setOut('').catch(() => { }); $('#output').value = ''; });
+$('#findout').onclick = async () => {
+  try { const m = await navigator.mediaDevices.getUserMedia({ audio: true }); await inputs(); m.getTracks().forEach(t => t.stop()); $('#output').focus(); }
+  catch { toast('Browsers only list speakers after the microphone is allowed. Allow it in the address bar, then try again.'); }
+};
+$('#output').onchange = async e => {
+  const o = e.target.selectedOptions[0], mic = E.stream;
+  // Headphones may have become speakers, so close the microphone before the sound moves, then ask again.
+  if (mic) { E.stream = null; mic.getTracks().forEach(t => t.stop()); E.level = 0; E.listen = false; E.rebuildLive(); }
+  if (await useOut(o.value)) { output = { id: o.value, name: o.value ? o.textContent : '' }; try { localStorage.setItem('beat-labs-output', JSON.stringify(output)); } catch { } }
+  else { output = { id: '', name: '' }; e.target.value = ''; toast('That device could not play. The default one is on.'); }
+  paint(); if (mic) await getMic();
+};
 $('#find').onclick = getMic;
 $('#input').onchange = async e => {
   const o = e.target.selectedOptions[0]; input = { id: o.value, name: o.value ? o.textContent.replace(/ \(not connected\)$/, '') : '' }; try { localStorage.setItem('beat-labs-input', JSON.stringify(input)); } catch { }
@@ -327,7 +354,7 @@ requestAnimationFrame(frame);
 function paint() {
   const rec = !!E.rec, s = step(); $('#rec').classList.toggle('on', rec); $('#rec span').textContent = rec ? E.rec.again ? 'Stop rolling' : 'Cancel' : 'Record'; $('#play').textContent = E.playing ? 'Stop' : S.view === 'song' && S.map ? 'Play song' : 'Play'; $('#play').disabled = !E.playing && !E.tracks.length && !E.guide;
   $$('[data-bars]').forEach(b => { b.ariaPressed = String(+b.dataset.bars === S.bars); b.disabled = rec; }); $('#click').ariaPressed = String(E.click);
-  $('#bpm').value = E.bpm; $('#bpm').disabled = $('#input').disabled = rec; $('#bpmv').textContent = E.bpm + ' BPM';
+  $('#bpm').value = E.bpm; $('#bpm').disabled = $('#input').disabled = $('#output').disabled = rec; $('#bpmv').textContent = E.bpm + ' BPM';
   $('#micb').textContent = E.stream ? 'Microphone on' : 'Turn microphone on'; $('#hear').ariaPressed = String(E.phones && E.hear); $('#snap').ariaPressed = String(E.snap); $('#save').textContent = E.tap ? 'Stop and save' : 'Save song'; $('#save').classList.toggle('pop', !!E.tap);
   if (!rec && !E.song) say(E.listen ? 'Listening. Make any noise.' : s?.role ? `${doneStep(s) ? 'Record another take' : 'Next'}: ${ROLES[s.role].toLowerCase()}.` : s ? { style: 'Pick a style to hear it.', extra: 'Time to make strange noises.', map: 'Shape the song.', done: 'Play it from the start.' }[s.id] : !E.tracks.length ? 'Press Record and make a beat with your mouth.' : 'Press Record to add a layer.');
   if (S.target !== 'mic' && !E.tracks.includes(S.target) && !S.clips.includes(S.target)) S.target = 'mic'; if (S.view !== 'lab' && S.clips.includes(S.target)) S.target = 'mic'; if (S.view === 'lab' && S.target === 'mic' && S.clips.includes(S.snd)) S.target = S.snd;

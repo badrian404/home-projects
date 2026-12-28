@@ -1,5 +1,5 @@
-import { SOUNDS } from './sounds.js?v=4';
-import { Tuner } from './worklet.js?v=4';
+import { SOUNDS } from './sounds.js?v=5';
+import { Tuner } from './worklet.js?v=5';
 
 export const clean = () => ({ tune: false, key: 9, scale: 'minor', speed: 30, strength: 1, shift: 0, fx: 'none', amt: 0.6 });
 export const FX = [
@@ -23,7 +23,7 @@ function impulse(ctx, sec) {
 
 let modUrl;
 async function addModule(ctx) {
-  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=4', import.meta.url))).text()], { type: 'text/javascript' }));
+  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=5', import.meta.url))).text()], { type: 'text/javascript' }));
   await ctx.audioWorklet.addModule(modUrl);
 }
 
@@ -120,7 +120,7 @@ export class Engine extends EventTarget {
   async start() {
     if (this.ready) { if (this.ctx.state !== 'running') this.ctx.resume(); return this.ready; }
     this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-    this.ctx.resume();
+    this.ctx.resume(); if (this.sink) this.setOut(this.sink).catch(() => this.emit('noout'));
     return this.ready = (async () => {
       const c = this.ctx; this.sr = c.sampleRate;
       await addModule(c);
@@ -132,6 +132,8 @@ export class Engine extends EventTarget {
       setInterval(() => this.tick(), 25);
     })();
   }
+  // Which speakers or headphones to play on; '' is the computer's default.
+  async setOut(id) { this.sink = id; if (this.ctx?.setSinkId) await this.ctx.setSinkId(id); }
   toBuf(x) { const b = this.ctx.createBuffer(1, x.length, this.sr); b.copyToChannel(x, 0); return b; }
   barAt(bpm) { return Math.round(240 / bpm * this.sr / 16) * 16; }
   get barN() { return this.barAt(this.bpm); }
