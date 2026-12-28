@@ -1,5 +1,5 @@
-import { SOUNDS } from './sounds.js?v=5';
-import { Tuner } from './worklet.js?v=5';
+import { SOUNDS } from './sounds.js?v=6';
+import { Tuner } from './worklet.js?v=6';
 
 export const clean = () => ({ tune: false, key: 9, scale: 'minor', speed: 30, strength: 1, shift: 0, fx: 'none', amt: 0.6 });
 export const FX = [
@@ -23,7 +23,7 @@ function impulse(ctx, sec) {
 
 let modUrl;
 async function addModule(ctx) {
-  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=5', import.meta.url))).text()], { type: 'text/javascript' }));
+  modUrl ||= URL.createObjectURL(new Blob([await (await fetch(new URL('./worklet.js?v=6', import.meta.url))).text()], { type: 'text/javascript' }));
   await ctx.audioWorklet.addModule(modUrl);
 }
 

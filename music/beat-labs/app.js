@@ -1,8 +1,9 @@
-import { Engine, FX, clean, MAX_LAYERS } from './audio.js?v=5';
-import { SOUNDS, PADS } from './sounds.js?v=5';
-import { mouth } from './mouth.js?v=5';
-import { startLesson, PATTERNS } from './lessons.js?v=5';
-import { ROLES, STYLES, STEPS, PROMPTS, FILLS, WHY, lane, suggestMap, placeLayer } from './guide.js?v=5';
+import { Engine, FX, clean, MAX_LAYERS } from './audio.js?v=6';
+import { SOUNDS, PADS } from './sounds.js?v=6';
+import { mouth } from './mouth.js?v=6';
+import { startLesson, PATTERNS } from './lessons.js?v=6';
+import { pack, unpack, toRate } from './project.js?v=6';
+import { ROLES, STYLES, STEPS, PROMPTS, FILLS, WHY, lane, suggestMap, placeLayer } from './guide.js?v=6';
 
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids.filter(k => k != null && k !== false)); return e; };
@@ -10,7 +11,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const E = new Engine(), lips = mouth($('#lips'));
 const NOTES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], COL = { b: '#ff4f7b', t: '#ffcc1f', k: '#43dcec' }, LET = { b: 'B', t: 'T', k: 'K' };
 const KIND = { b: ['Kick', 'kick'], t: ['Hi-hat', 'hats'], k: ['Snare', 'snare'], low: ['Low hum', 'bass'], note: ['Note', 'tune'] };
-const S = { bars: 2, target: 'mic', clips: [], view: 'layers', guide: true, step: 0, idea: 0, style: 0, styled: false, prompt: 0, snd: null, draft: Array(16).fill(0), map: null, auto: true };
+const S = { bars: 2, target: 'mic', clips: [], view: 'layers', guide: true, step: 0, idea: 0, style: 0, styled: false, prompt: 0, snd: null, draft: Array(16).fill(0), map: null, auto: true, title: '' };
 
 const say = t => { if ($('#say').textContent !== t) $('#say').textContent = t; };
 let tt; function toast(t, act, fn) { const b = $('#toast'); b.replaceChildren(t); if (act) b.append(el('button', { textContent: act, onclick() { b.classList.remove('show'); fn(); } })); b.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => b.classList.remove('show'), act ? 7000 : 4500); }
@@ -184,7 +185,7 @@ function drawWave(t) {
   let mi = -1; t.peaks.forEach((m, i) => { const at = (i + 1) * k / E.sr; while (mi + 1 < marks.length && marks[mi + 1][0] < at) mi++; g.fillStyle = COL[marks[Math.max(0, mi)]?.[1]] || '#b79bff'; const y = Math.max(2, m / top * h * .9); g.fillRect(i * w / n, (h - y) / 2, w / n * .7, y); });
   t.img = g.getImageData(0, 0, w, h);
 }
-$('#clear').onclick = () => { const old = E.tracks, m = S.map; E.stop(); E.tracks = []; S.map = null; S.auto = true; goStep(0); toast('Everything cleared.', 'Undo', () => { E.tracks = old; S.map = m; paint(); save(); }); };
+$('#clear').onclick = () => { const old = E.tracks, m = S.map; E.stop(); E.tracks = []; S.map = null; S.auto = true; const name = S.title; S.title = ''; goStep(0); toast('Everything cleared.', 'Undo', () => { E.tracks = old; S.map = m; S.title = name; paint(); save(); }); };
 
 async function demo() {
   await E.start(); E.stop(); E.tracks = []; S.style = 0; S.styled = true; await E.setBpm(88); const st = STYLES[0], on = p => [...p].map(c => +(c === 'x')), quiet = (t, v) => { t.vol = v; };
@@ -307,26 +308,55 @@ addEventListener('keydown', e => {
 $$('dialog .x').forEach(b => b.onclick = () => b.closest('dialog').close());
 const down = (blob, name) => { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 async function busy(b, fn) { const t = b.textContent; b.disabled = true; b.textContent = 'Mixing'; try { await fn(); $('#savebox').close(); toast('Saved to your downloads.'); } finally { b.disabled = false; b.textContent = t; } }
-$('#save').onclick = () => { if (E.tap) return $('#show').click(); const any = E.tracks.some(t => t.buf && !t.mute); if (any && !S.map) S.map = suggestMap(E.tracks); $('#sbs').hidden = $('#sbl').hidden = !any; if (any) $('#sbt').textContent = `Your song map: ${S.map.map(s => s.name).join(', ')}. ${mmss(secsLen())} long, saved as a WAV file.`; $('#savebox').showModal(); };
-$('#dlm').onclick = e => busy(e.target, async () => down(await E.mapWav(S.map), 'beat-labs-song.wav'));
-$('#dl').onclick = e => busy(e.target, async () => down(await E.song4(+$('#reps').value, $('#build').checked), 'beat-labs-loop.wav'));
-$('#show').onclick = async () => { await E.start(); if (E.tap) { down(await E.takeEnd(), 'beat-labs-live.wav'); toast('Show saved to your downloads.'); } else { E.takeStart(); $('#savebox').close(); toast('Recording the show. Press Stop and save when you finish.'); } paint(); };
+$('#save').onclick = () => {
+  if (E.tap) return $('#show').click(); const any = E.tracks.some(t => t.buf && !t.mute); if (any && !S.map) S.map = suggestMap(E.tracks);
+  $('#title').value = S.title; $('#sbs').hidden = $('#sbl').hidden = !any; $('#sbp').hidden = !E.tracks.length && !S.clips.length; if (any) $('#sbt').textContent = `Your song map: ${S.map.map(s => s.name).join(', ')}. ${mmss(secsLen())} long, saved as a WAV file.`; $('#savebox').showModal();
+};
+$('#title').oninput = e => { S.title = e.target.value.trim(); save(); };
+const fname = (end) => (S.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'My song') + end;
+const saveProject = async () => down(await pack(snapshot()), fname('.beatlabs'));
+$('#dlp').onclick = e => busy(e.target, saveProject);
+$('#open').onclick = () => { $('#file').value = ''; $('#file').click(); };
+$('#file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => { const f = e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); if (!E.rec && !document.querySelector('dialog[open]')) openFile(f); });
+async function openFile(f) {
+  if (E.rec) return toast('Finish recording first.');
+  let o; try { o = await unpack(f); } catch (e) { return toast(e.friendly ? e.message : 'That file could not be opened.'); }
+  if (E.tracks.length || S.clips.length) {
+    const d = $('#askopen'), a = await new Promise(y => { d.returnValue = ''; d.querySelectorAll('button').forEach(b => b.onclick = () => d.close(b.value)); d.onclose = () => y(d.returnValue); d.showModal(); });
+    if (!a) return; if (a === 'save') await saveProject();
+  }
+  try { await E.start(); E.stop(); listen(false); S.snd = null; S.target = 'mic'; S.want = null; o.title ||= f.name.replace(/\.beatlabs$/i, '').slice(0, 40); await restore(o); setGuide(); quietGuide(); paint(); save(); toast(`${S.title} is open. Press Play to hear it.`); }
+  catch (e) { console.error(e); toast('That song could not be loaded.'); }
+}
+$('#dlm').onclick = e => busy(e.target, async () => down(await E.mapWav(S.map), fname('.wav')));
+$('#dl').onclick = e => busy(e.target, async () => down(await E.song4(+$('#reps').value, $('#build').checked), fname(' loop.wav')));
+$('#show').onclick = async () => { await E.start(); if (E.tap) { down(await E.takeEnd(), fname(' live.wav')); toast('Show saved to your downloads.'); } else { E.takeStart(); $('#savebox').close(); toast('Recording the show. Press Stop and save when you finish.'); } paint(); };
 
 // Everything is kept in this browser so a reload doesn't lose it. The database keeps the app's first name.
 const db = () => new Promise((y, n) => { const r = indexedDB.open('boots-and-cats', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => y(r.result); r.onerror = () => n(r.error); });
+function snapshot() {
+  const few = (t, k) => Object.fromEntries(k.map(q => [q, t[q]])), keep = ['id', 'name', 'role', 'takes', 'at', 'seq', 'bpm', 'bars', 'raw', 'nudge', 'auto', 'moved', 'onsets', 'hits', 'voice', 'tight', 'vol', 'mute'];
+  E.tracks.forEach(t => { const k = t.takes[t.at]; if (k) Object.assign(k, few(t, ['nudge', 'auto', 'moved'])); });
+  return { sr: E.sr, title: S.title, bpm: E.bpm, bars: S.bars, live: E.live, tracks: E.tracks.map(t => few(t, keep)), clips: S.clips.map(c => few(c, ['id', 'name', 'type', 'raw', 'voice'])), ui: few(S, ['guide', 'step', 'style', 'styled', 'view', 'auto']), map: S.map && S.map.map(s => ({ name: s.name, bars: s.bars, on: [...s.on] })) };
+}
 let st; function save() { clearTimeout(st); st = setTimeout(async () => { if (!loaded) return; try {
-  const keep = ['id', 'name', 'role', 'takes', 'at', 'seq', 'bpm', 'bars', 'raw', 'nudge', 'auto', 'moved', 'onsets', 'hits', 'voice', 'tight', 'vol', 'mute'], few = (t, k) => Object.fromEntries(k.map(q => [q, t[q]]));
-  const o = { sr: E.sr, bpm: E.bpm, bars: S.bars, live: E.live, teach: E.teach, tracks: E.tracks.map(t => few(t, keep)), clips: S.clips.map(c => few(c, ['id', 'name', 'type', 'raw', 'voice'])), ui: few(S, ['guide', 'step', 'style', 'styled', 'view', 'auto']), map: S.map && S.map.map(s => ({ ...s })) };
+  const o = { ...snapshot(), teach: E.teach };
   const d = await db(); d.transaction('s', 'readwrite').objectStore('s').put(o, 'now'); } catch (e) { console.warn(e); } }, 500); }
-let loaded = false;
-async function load() { try {
-  const d = await db(), o = await new Promise((y, n) => { const r = d.transaction('s').objectStore('s').get('now'); r.onsuccess = () => y(r.result); r.onerror = n; }); if (!o) return;
-  E.bpm = o.bpm; S.bars = o.bars; E.live = { ...clean(), ...o.live }; E.teach = o.teach || {}; Object.assign(S, o.ui); const clips = (o.clips || []).filter(Boolean); if (!o.tracks.length && !clips.length) return;
-  await E.start(); if (o.sr && o.sr !== E.sr) return; // recorded at another sound rate
+async function restore(o) {
+  E.bpm = o.bpm; S.bars = o.bars; E.live = { ...clean(), ...o.live }; S.title = o.title || ''; Object.assign(S, o.ui); const clips = (o.clips || []).filter(Boolean);
+  if (!o.tracks.length && !clips.length) { E.tracks = []; S.clips = []; S.map = null; return; }
+  await E.start(); await toRate(o, E.sr);
   E.id = 1 + Math.max(0, ...o.tracks.map(t => t.id || 0)); let old = !o.ui;
   E.tracks = o.tracks.map(t => { const q = E.newTrack({ bpm: o.bpm, ...t }); if (t.id) q.id = t.id; if (!t.seq && t.role !== 'extra') q.name = ''; if (old) { q.role = t.raw ? t.onsets.length > t.bars * 2 ? 'beat' : 'vocal' : 'extra'; if (t.raw) { q.takes = [{ raw: t.raw, nudge: t.nudge, auto: t.auto, moved: t.moved, onsets: t.onsets, hits: t.hits, bars: t.bars, bpm: o.bpm }]; q.at = 0; } } return q; });
   S.clips = clips.map((c, i) => ({ type: 'k', name: `My sound ${i + 1}`, ...c })); S.map = o.map || null; if (S.map) { S.map.known = E.tracks.map(t => t.id); seen = E.tracks.map(t => t.id + t.role).join(); }
   await Promise.all([...E.tracks.map(t => E.prepare(t)), ...S.clips.map(c => E.clipRender(c))]);
+}
+let loaded = false;
+async function load() { try {
+  const d = await db(), o = await new Promise((y, n) => { const r = d.transaction('s').objectStore('s').get('now'); r.onsuccess = () => y(r.result); r.onerror = n; }); if (!o) return;
+  E.teach = o.teach || {}; await restore(o);
 } catch (e) { console.warn(e); } finally { loaded = true; } }
 
 // ---- Moving parts ----
@@ -354,7 +384,7 @@ requestAnimationFrame(frame);
 function paint() {
   const rec = !!E.rec, s = step(); $('#rec').classList.toggle('on', rec); $('#rec span').textContent = rec ? E.rec.again ? 'Stop rolling' : 'Cancel' : 'Record'; $('#play').textContent = E.playing ? 'Stop' : S.view === 'song' && S.map ? 'Play song' : 'Play'; $('#play').disabled = !E.playing && !E.tracks.length && !E.guide;
   $$('[data-bars]').forEach(b => { b.ariaPressed = String(+b.dataset.bars === S.bars); b.disabled = rec; }); $('#click').ariaPressed = String(E.click);
-  $('#bpm').value = E.bpm; $('#bpm').disabled = $('#input').disabled = $('#output').disabled = rec; $('#bpmv').textContent = E.bpm + ' BPM';
+  document.title = (S.title ? S.title + ', ' : '') + 'Beat Labs'; $('#open').disabled = rec; $('#bpm').value = E.bpm; $('#bpm').disabled = $('#input').disabled = $('#output').disabled = rec; $('#bpmv').textContent = E.bpm + ' BPM';
   $('#micb').textContent = E.stream ? 'Microphone on' : 'Turn microphone on'; $('#hear').ariaPressed = String(E.phones && E.hear); $('#snap').ariaPressed = String(E.snap); $('#save').textContent = E.tap ? 'Stop and save' : 'Save song'; $('#save').classList.toggle('pop', !!E.tap);
   if (!rec && !E.song) say(E.listen ? 'Listening. Make any noise.' : s?.role ? `${doneStep(s) ? 'Record another take' : 'Next'}: ${ROLES[s.role].toLowerCase()}.` : s ? { style: 'Pick a style to hear it.', extra: 'Time to make strange noises.', map: 'Shape the song.', done: 'Play it from the start.' }[s.id] : !E.tracks.length ? 'Press Record and make a beat with your mouth.' : 'Press Record to add a layer.');
   if (S.target !== 'mic' && !E.tracks.includes(S.target) && !S.clips.includes(S.target)) S.target = 'mic'; if (S.view !== 'lab' && S.clips.includes(S.target)) S.target = 'mic'; if (S.view === 'lab' && S.target === 'mic' && S.clips.includes(S.snd)) S.target = S.snd;

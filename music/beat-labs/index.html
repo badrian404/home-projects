@@ -8,14 +8,16 @@
 <meta name="theme-color" content="#ffcc1f">
 <link rel="icon" href="../../home/icons/music/beat-labs.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Onest:wght@400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
   <h1>Beat Labs</h1>
   <a href="../../">Other Projects</a>
   <button id="learn">Learn the sounds</button>
+  <button id="open">Open song</button>
   <button id="save">Save song</button>
+  <input type="file" id="file" hidden>
 </header>
 <main>
   <section class="stage" aria-label="Record">
@@ -71,15 +73,19 @@
   <p class="small">Next, your browser asks to use the microphone. Recordings stay on this device.</p></dialog>
 
 <dialog id="savebox" aria-labelledby="sbh"><button class="x" aria-label="Close">×</button><h2 id="sbh">Save song</h2>
-  <div id="sbs"><p id="sbt"></p><button id="dlm" class="pop">Save the whole song</button></div>
+  <div class="row"><label for="title">Song name</label><input type="text" id="title" maxlength="40" placeholder="My song"></div>
+  <div id="sbp"><h3>To keep editing</h3><p>A Beat Labs file holds everything: layers, takes, lab sounds, effects and the song map. Send it to anyone, and they can press Open song and carry on.</p><button id="dlp" class="pop">Save a Beat Labs file</button><p class="small">It includes every voice recording in the song, unused takes too.</p></div>
+  <div id="sbs"><h3>To listen</h3><p id="sbt"></p><button id="dlm">Save the whole song</button></div>
   <div id="sbl"><h3>Just the layers, repeating</h3><div class="row"><label for="reps">Play them</label><select id="reps"><option value="1">1 time</option><option value="2">2 times</option><option value="4" selected>4 times</option><option value="8">8 times</option><option value="16">16 times</option></select></div>
   <label class="chk"><input type="checkbox" id="build" checked> Start with one layer and add the others one by one</label>
   <button id="dl">Save the loop</button></div>
   <h3>Record a live show</h3><p>Captures everything you hear: layers, pads and your voice if Hear myself is on.</p><button id="show">Start recording the show</button></dialog>
 
+<dialog id="askopen" aria-labelledby="aoh"><h2 id="aoh">Open another song?</h2><p>It replaces the song you have now. Save yours first if you want to come back to it.</p><div class="btns"><button value="save" class="pop">Save mine, then open</button><button value="go">Open without saving</button><button value="">Cancel</button></div></dialog>
+
 <dialog id="lesson" aria-labelledby="lh"><button class="x" aria-label="Close lesson">×</button><div id="ldots"></div><h2 id="lh"></h2><div id="lbody"></div><div class="btns nav"><button id="lback">Back</button><button id="lnext" class="pop">Next</button></div></dialog>
 
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 <script data-goatcounter="https://badrian404.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
