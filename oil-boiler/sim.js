@@ -65,7 +65,7 @@ export function simulate(o = {}) {
   o = { ...DEFAULTS, ...o }; const T = { shower: 900, showerEnd: 1380, first: 1800, all: 4200 }, max = Math.ceil(5.2 * 3600 / DT);
   const S = Object.fromEntries(KEYS.map(k => [k, new Float32Array(max)])); S.g = Object.fromEntries(GROUPS.map(([k]) => [k, new Float32Array(max)])); S.e = Object.fromEntries(ELEC.map(([k]) => [k, new Float32Array(max)]));
   S.zv = ZONES.map(() => new Float32Array(max)); S.room = ZONES.map(() => new Float32Array(max)); S.set = ZONES.map(() => new Float32Array(max)); S.zw = ZONES.map(() => new Float32Array(max)); S.zq = ZONES.map(() => new Float32Array(max)); S.want = ZONES.map(() => new Float32Array(max));
-  S.fl = SPOTS.map(() => new Float32Array(max)); S.lk = SPOTS.map(() => new Float32Array(max));
+  S.pa = new Float32Array(max); S.fl = SPOTS.map(() => new Float32Array(max)); S.lk = SPOTS.map(() => new Float32Array(max));
   const user = [...(o.events || [])].sort((a, b) => a.t - b.t), sc = [[T.first, 'z0', ZONES[0].day], [T.all, 'z1', ZONES[1].day], [T.all + 30, 'z2', ZONES[2].day], [T.all + 60, 'z3', ZONES[3].day], [T.shower, 'shower', 1], [T.showerEnd, 'shower', 0]];
   // Once you change a thermostat or tap yourself, the script leaves it alone.
   const ev = [...sc.filter(([t, k]) => !user.some(e => e.k === k && e.t <= t)).map(([t, k, v]) => ({ t, k, v })), ...user].sort((a, b) => a.t - b.t);
@@ -124,7 +124,7 @@ export function simulate(o = {}) {
     if (M.truckU !== undefined && end === Infinity && t > Math.max(M.truckU, M.sat ?? 1e9) + 900) end = t;
     const V = { tb, iron, ret: Q ? back / Q : tb, gpm: Q, psi, stack, state: st, timer: tm, req, call, motor, ign, valve, flame, circ: run ? 1 : 0, hold: call && !circ ? 1 : 0, cad: sees ? 1 : 0, draw, thru: C.thru, tc: C.tc, tap: draw ? C.out : 0, used, h1: d1, h2: d2, v1, v2, truck, relief, oilp: motor ? (st === 1 || st === 5 ? 150 : 150 * Math.min(1, feed) ** 2) : 0, out: heat, spill, power: pw ? 1 : 0, water: low ? 0 : 1, burnW: burn, raw: over, shv: f.shower || 0, sh, hd, leak: out + hd, feedw, floor, tub, lvl: f.lowwater ? .7 : lvl, suck: motor ? cap > 0 ? Math.min(25, 1.5 + 6 * (RATE / Math.max(.05, cap)) ** 2 * .5) : 25 : 0, qa, lev, xt: clamp(1 - vol / VT), feed, rvq };
     for (const k of KEYS) S[k][i] = V[k]; for (let k = 0; k < 4; k++) { S.g['z' + k][i] = g[k]; S.zv[k][i] = open[k]; S.room[k][i] = room[k]; S.set[k][i] = set[k]; S.zw[k][i] = zw[k]; S.zq[k][i] = qz[k]; S.want[k][i] = want[k]; } S.g.dhw[i] = C.q; S.g.loss[i] = loss;
-    S.e.motor[i] = motor * 170; S.e.ign[i] = ign * 45; S.e.circ[i] = circ && pw ? (f.pump ? 60 : 80) : 0; S.e.ctl[i] = pw ? 9 + (valve ? 9 : 0) + zv.reduce((a, x) => a + (x > .02 ? 6 : 0), 0) : 0;
+    S.e.motor[i] = motor * 170; S.e.ign[i] = ign * 45; S.pa[i] = circ && pw ? (f.pump ? .95 : .58 + .13 * clamp(Q / 9)) : 0; S.e.circ[i] = circ && pw ? (f.pump ? 60 : 115 * S.pa[i] * .98) : 0; S.e.ctl[i] = pw ? 9 + (valve ? 9 : 0) + zv.reduce((a, x) => a + (x > .02 ? 6 : 0), 0) : 0;
     if (t >= end) { i++; break; }
   }
   S.n = i; S.dur = (i - 1) * DT; S.marks = M; S.T = T; S.o = o; S.kwh = 0; for (let k = 0; k < i; k++) for (const [e] of ELEC) S.kwh += S.e[e][k] * DT / 3.6e6;
