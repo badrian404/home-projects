@@ -25,6 +25,8 @@ Then open http://localhost:8000. It needs an internet connection, because three.
 | `fluid.js` | 2D fluid solver for the firebox, and the nozzle spray patterns |
 | `effects.js` | Flame, water, oil and air |
 
+The chart under the model shows boiler water, the electricity used by the burner motor and the circulator (watts or amps), or both.
+
 ## What is estimated
 
 - Ratings, control steps and limits come from the equipment plates and manuals. The manuals are not included here.
