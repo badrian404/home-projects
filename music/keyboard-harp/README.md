@@ -12,6 +12,16 @@ Live at https://badrian404.github.io/home-projects/music/keyboard-harp/
 - Computer keyboard > "5 chord columns and strum keys" splits the keyboard in two instead, with four rows of strings on the right (`6`-`=` down to `N`-`/`).
 - Arrow keys change key and octave.
 
+## Second keyboard (Windows)
+
+One keyboard can play only the harp while the other works in any program, even with the harp in the background. Browsers can't tell keyboards apart, so this uses a small helper in `second-keyboard/`:
+
+- `HarpKeyboard.cs` captures the chosen keyboard through the [Interception](https://github.com/oblitum/Interception) driver (free for non-commercial use, installed separately) and sends key positions to the page over `ws://127.0.0.1:47821`. It accepts connections only from the live site and `localhost`. While no harp page is connected, the keyboard types as usual.
+- `start.cmd` compiles it with the C# compiler built into Windows and runs it.
+- `second-keyboard.zip` holds both files for the page's download link. Rebuild it after editing either one: `cd second-keyboard && zip -X ../second-keyboard.zip HarpKeyboard.cs start.cmd`
+
+Setup steps are on the page under "Play on a second keyboard". Limits: two keyboards on one wireless receiver can't be told apart, and Interception can stop seeing a keyboard after many replugs or sleeps until Windows restarts. To remove the driver, run `install-interception /uninstall` as administrator and restart.
+
 ## MIDI in
 
 Play from a MIDI keyboard, or from another program through a virtual port. Low keys pick chords (one finger, or real chords in any inversion) and high keys strum. Velocity and the sustain pedal work, and the split point can be moved.
