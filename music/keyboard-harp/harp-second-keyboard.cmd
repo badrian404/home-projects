@@ -745,6 +745,7 @@ class Link
         Keys[39] = "Digit0"; Keys[98] = "Numpad0"; Keys[42] = "Backspace"; Keys[44] = "Space"; Keys[45] = "Minus"; Keys[46] = "Equal";
         Keys[47] = "BracketLeft"; Keys[48] = "BracketRight"; Keys[51] = "Semicolon"; Keys[52] = "Quote"; Keys[54] = "Comma"; Keys[55] = "Period"; Keys[56] = "Slash";
         Keys[79] = "ArrowRight"; Keys[80] = "ArrowLeft"; Keys[81] = "ArrowDown"; Keys[82] = "ArrowUp";
+        for (int i = 1; i <= 12; i++) Keys[57 + i] = "F" + i;
         Keys[84] = "NumpadDivide"; Keys[85] = "NumpadMultiply"; Keys[86] = "NumpadSubtract"; Keys[87] = "NumpadAdd";
     }
 }

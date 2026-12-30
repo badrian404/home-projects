@@ -101,7 +101,7 @@ li{margin:5px 0}
 <p>Slide along a row of keys. Each row up is an octave higher.</p>
 <div id="tones" class="rows"></div></section>
 <section class="side harp"><h2>Harp strings</h2>
-<p>Drag across the strings, or press Space to strum them all. <span id="legend">The keys marked under a string play it too. N means the number pad.</span></p>
+<p>Drag across the strings, or press Space to strum them all. <span id="legend">The keys marked under a string play it too. N means the number pad.</span> <span id="fleg" hidden>On the second keyboard, slide along F1 to F12 to strum.</span></p>
 <canvas id="cv" aria-label="Harp strings, drag across to strum"></canvas></section>
 </div>
 
@@ -217,6 +217,7 @@ const PL={
 "Connecting the keyboard. This takes a few seconds.":"Łączę klawiaturę. To potrwa kilka sekund.",
 "The harp keyboard isn’t plugged in. Use the same USB port as before, or choose it again in the Keyboard Harp window.":"Klawiatura harfy nie jest podłączona. Użyj tego samego portu USB co wcześniej albo wybierz ją ponownie w oknie Harfy.",
 "Something needs attention. Look at the Keyboard Harp window on this PC.":"Coś wymaga uwagi. Sprawdź okno Harfy na tym komputerze.",
+"On the second keyboard, slide along F1 to F12 to strum.":"Na drugiej klawiaturze przesuń palcem po klawiszach od F1 do F12, aby zagrać na strunach.",
 "Other Projects":"Inne projekty","None":"Brak",
 "MIDI not connected":"Brak połączenia MIDI","MIDI connected":"MIDI połączone","Choose a MIDI port":"Wybierz port MIDI",
 "That MIDI port stopped responding. Choose another.":"Ten port MIDI przestał odpowiadać. Wybierz inny.","This browser has no MIDI. Use Chrome or Edge.":"Ta przeglądarka nie obsługuje MIDI. Użyj Chrome lub Edge.",
@@ -250,6 +251,7 @@ function mapKeys(){
   if(S.cols===5)RIGHT.forEach((r,y)=>r.forEach((c,x)=>RM[c]={x,o:3-y}));
   else{const side=[0,3,2,1].flatMap(y=>ROWS[y].slice(9)),pad=["1","2","3","4","5","6","7","8","9","Divide","Multiply","Subtract"].map(k=>"Numpad"+k);
     for(const l of [side,pad])l.forEach((c,n)=>{RM[c]={n};(STR[n]??=[]).push(c)})}
+  for(let n=0;n<12;n++)RM["F"+(n+1)]={n}; // second keyboard only: on the main one, F5 and friends belong to the browser
 }
 const LAB={Minus:"-",Equal:"=",BracketLeft:"[",BracketRight:"]",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/",NumpadDivide:"N/",NumpadMultiply:"N*",NumpadSubtract:"N-"};
 const lab=c=>LAB[c]||c.replace(/Key|Digit/,"").replace("Numpad","N");
@@ -374,7 +376,7 @@ function release(c){
 const mark=c=>els[c]&&els[c].classList.toggle("down",held.has(c));
 addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
-  if(LM[c]||RM[c]){e.preventDefault();if(!e.repeat)press(c);return}
+  if(LM[c]||RM[c]&&!/^F\d/.test(c)){e.preventDefault();if(!e.repeat)press(c);return}
   if(/^(INPUT|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName))return;
   if(command(c,e.repeat))e.preventDefault();
 });
@@ -391,7 +393,7 @@ addEventListener("blur",()=>[...held].forEach(c=>{if(!far.has(c))release(c)}));
 const far=new Set();let ws=null,wsT=0,kbMsg="",kbWant=false,kbOn=false;
 const KBMSG={taking:"Connecting the keyboard. This takes a few seconds.",missing:"The harp keyboard isn’t plugged in. Use the same USB port as before, or choose it again in the Keyboard Harp window."};
 function kbShow(msg,setup=false){kbMsg=msg;
-  $("kb2d").hidden=!kbWant||kbOn;$("kb2setup").hidden=!setup;$("kb2s").textContent=tr(msg);$("kb2s").dataset.setup=setup?1:"";
+  $("kb2d").hidden=!kbWant||kbOn;$("kb2setup").hidden=!setup;$("fleg").hidden=!kbOn;$("kb2s").textContent=tr(msg);$("kb2s").dataset.setup=setup?1:"";
   $("kb2").setAttribute("aria-pressed",kbOn);$("kb2").textContent=tr(kbOn?"Second keyboard on":kbWant?"Cancel second keyboard":"Connect second keyboard")}
 function farDrop(){for(const c of [...far]){far.delete(c);release(c)}}
 async function kbHelp(){let no=false; // no answer: offer the download and keep looking
@@ -554,7 +556,7 @@ function paint(){
 const cv=$("cv"),cx=cv.getContext("2d");
 const sx=(i,w)=>(i+.5)*w/stringCount();
 function draw(ts){flowTick(ts);
-  const w=cv.clientWidth,H=cv.clientHeight,h=H-(S.cols===9?62:26),r=devicePixelRatio||1;
+  const w=cv.clientWidth,H=cv.clientHeight,fy=S.cols===9?68:32,h=H-(kbOn?fy+12:S.cols===9?62:26),r=devicePixelRatio||1;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(w*r);cv.height=Math.round(H*r)}
   cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,H);
   const f0=hz(48+12*S.oct),N=stringCount(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -567,7 +569,8 @@ function draw(ts){flowTick(ts);
     cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo(x+b*2,(y+h)/2,x,h-6);cx.stroke();amp[i]=a*.965}
   const small=w/N<34;cx.textAlign="center";cx.textBaseline="middle";const ff=' "Avenir Next","Segoe UI",system-ui,sans-serif';
   for(let i=0;i<N;i++){const x=sx(i,w),nn=noteName(i);cx.fillStyle="#eef4f1";cx.font="600 "+(small?11:14)+"px"+ff;cx.fillText(small?nn.replace(/-?\d+$/,""):nn,x,h+12);
-    if(S.cols===9&&STR[i]){cx.fillStyle="#a3bcbc";cx.font=(small?10:12)+"px"+ff;STR[i].forEach((c,k)=>{const l=lab(c);cx.fillText(l,x,h+(l[0]==="N"?50:32))})}}
+    if(S.cols===9&&STR[i]){cx.fillStyle="#a3bcbc";cx.font=(small?10:12)+"px"+ff;STR[i].forEach((c,k)=>{const l=lab(c);cx.fillText(l,x,h+(l[0]==="N"?50:32))})}
+    if(kbOn&&i<12){cx.fillStyle="#f0b955";cx.font=(small?10:12)+"px"+ff;cx.fillText("F"+(i+1),x,h+fy)}}
   requestAnimationFrame(draw);
 }
 const ptr=new Map();
