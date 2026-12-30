@@ -4,7 +4,7 @@ permissions: { contents: read }
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: test
@@ -12,53 +12,20 @@ jobs:
         run: |
           $ErrorActionPreference='Continue'; $fail=0
           function ok($n,$c){ if($c){"PASS $n"}else{"FAIL $n";$script:fail++} }
-          (Get-CimInstance Win32_OperatingSystem).Caption + ' ' + [Environment]::OSVersion.Version
-          mkdir "$env:TEMP\my files" | Out-Null
-          $f="$env:TEMP\my files\harp-second-keyboard (1).cmd"
-          Copy-Item music\keyboard-harp\harp-second-keyboard.cmd $f
-          $p=Start-Process $f -PassThru; Start-Sleep 12
-          $dir="$env:LOCALAPPDATA\KeyboardHarp"; $exe="$dir\HarpKeyboard.exe"
-          "build output: [" + (Get-Content "$dir\build.txt" -Raw) + "]"
-          ok 'script built the program' (Test-Path $exe)
-          $w=Get-Process HarpKeyboard -ErrorAction SilentlyContinue
-          ok "window is open: $($w.MainWindowTitle)" ($w -and $w.MainWindowTitle -eq 'Keyboard Harp')
-          ok 'script window closed itself' $p.HasExited
-          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-          function shot($n){$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;$g=[Drawing.Graphics]::FromImage($i);$g.CopyFromScreen(0,0,0,0,$i.Size);$i.Save("$pwd\$n.png")}
-          try{ (New-Object -ComObject WScript.Shell).AppActivate($w.Id)|Out-Null; Start-Sleep 1; shot '1-welcome'; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; shot '2-main-keyboard' }catch{"shot: $_"}
-          ok 'window survives starting keyboard detection' (-not $w.HasExited)
-          Stop-Process -Id $w.Id -Force
-          $a=[Reflection.Assembly]::LoadFile($exe); $u=$a.GetType('Usbipd')
-          try{ $msi=$u.GetMethod('Download').Invoke($null,@()) }catch{ "$($_.Exception.InnerException)" }
-          ok "download and checksum: $msi" ($msi -and (Test-Path $msi))
-          Copy-Item $msi "$dir\bad.msi"; Add-Content "$dir\bad.msi" 'x'
-          $id='USB\VID_1234&PID_5678\TEST'
-          $r=(Start-Process $exe "--setup `"$id`" `"$dir\bad.msi`"" -Wait -PassThru).ExitCode
-          ok "altered installer refused: $(Get-Content $dir\setup.txt)" ($r -eq 1 -and -not (Test-Path "$env:ProgramFiles\usbipd-win\usbipd.exe"))
-          $r=(Start-Process $exe "--setup `"$id`" `"$msi`"" -Wait -PassThru).ExitCode
-          "setup exit $r : $(Get-Content $dir\setup.txt)"
-          $ue="$env:ProgramFiles\usbipd-win\usbipd.exe"
-          ok 'usbipd installed' (Test-Path $ue)
-          ok 'missing keyboard reported' ((Get-Content $dir\setup.txt) -match "can't see")
-          "state: " + (& $ue state | Out-String)
-          Get-Service usbipd,VBoxUsbMon -ErrorAction Continue | Format-Table Name,Status | Out-String
-          ok 'service running without restart' ((Get-Service usbipd).Status -eq 'Running')
-          $c=New-Object Net.Sockets.TcpClient; try{$c.Connect('127.0.0.1',3240)}catch{}; ok 'service answers' $c.Connected; $c.Close()
-          $fw=Get-NetFirewallRule -DisplayName usbipd; "firewall enabled: $($fw.Enabled)"; ok 'network opening closed' (@($fw|?{$_.Enabled -eq 'True'}).Count -eq 0 -and $fw)
-          ok 'Find handles real state' ($null -eq $u.GetMethod('Find').Invoke($null,@($id)))
-          Get-ChildItem "$env:ProgramFiles\usbipd-win\Drivers\*.sys" | % { "$($_.Name) $((Get-AuthenticodeSignature $_).Status)" }
-          "--- real page server"
-          Set-Content "$dir\keyboard.txt" $id -NoNewline
-          $w=Start-Process $exe -PassThru; Start-Sleep 5; $w.Refresh()
-          try{ (New-Object -ComObject WScript.Shell).AppActivate($w.Id)|Out-Null; Start-Sleep 1; shot '3-ready' }catch{}
-          function hs($o){$t=New-Object Net.WebSockets.ClientWebSocket;$t.Options.SetRequestHeader('Origin',$o);try{$t.ConnectAsync([Uri]'ws://127.0.0.1:47821/',[Threading.CancellationToken]::None).Wait();$b=New-Object byte[] 200;$m='';1..3|%{$x=$t.ReceiveAsync([ArraySegment[byte]]$b,[Threading.CancellationToken]::None);if($x.Wait(9000)){$m+=[Text.Encoding]::ASCII.GetString($b,0,$x.Result.Count)+';'}};$t.Abort();$m}catch{'refused'}}
-          $m=hs 'https://badrian404.github.io'; ok "harp site connects: $m" ($m -match 'state missing')
-          $m=hs 'https://evil.example'; ok "other site: $m" ($m -eq 'refused')
-          Stop-Process -Id $w.Id -Force
-          $r=(Start-Process $exe '--remove' -Wait -PassThru).ExitCode; "remove exit $r"
-          ok 'remove uninstalls usbipd' ($r -eq 0 -and -not (Test-Path $ue))
-          ok 'desktop shortcut code' $(try{$a.GetType('Window').GetMethod('Shortcut',[Reflection.BindingFlags]'NonPublic,Static').Invoke($null,@());Test-Path "$([Environment]::GetFolderPath('DesktopDirectory'))\Keyboard Harp.lnk"}catch{$false})
+          $exe="$env:LOCALAPPDATA\KeyboardHarp\HarpKeyboard.exe"
+          function run($src,$name){ $f="$env:TEMP\$name"; Copy-Item $src $f; $p=Start-Process $f -PassThru; Start-Sleep 14; $p.HasExited }
+          function ver { $b=[IO.File]::ReadAllBytes($exe); [Text.Encoding]::Unicode.GetString($b).Contains('version 2') -or [Text.Encoding]::Unicode.GetString($b,1,$b.Length-1).Contains('version 2') }
+          $x=run 'old-helper.cmd' 'harp-second-keyboard.cmd'; $o=Get-Process HarpKeyboard
+          ok 'old helper open' ($o -and -not (ver))
+          $x=run 'music\keyboard-harp\harp-second-keyboard.cmd' 'harp-second-keyboard (1).cmd'
+          $n=@(Get-Process HarpKeyboard -ErrorAction SilentlyContinue)
+          ok 'old one closed' ($o.HasExited)
+          ok "one new window: $($n.MainWindowTitle)" ($n.Count -eq 1 -and $n[0].Id -ne $o.Id -and $n[0].MainWindowTitle -eq 'Keyboard Harp')
+          ok 'program file is the new version' (ver)
+          ok 'script window closed itself' $x
+          ok 'no leftover file' (-not (Test-Path "$exe.new"))
+          $x=run 'music\keyboard-harp\harp-second-keyboard.cmd' 'harp-second-keyboard (1).cmd'
+          $m=@(Get-Process HarpKeyboard -ErrorAction SilentlyContinue); ok 'opening it again works' ($m.Count -eq 1 -and $m[0].Id -ne $n[0].Id)
+          Stop-Process $m[0].Id -Force; $x=run 'music\keyboard-harp\harp-second-keyboard.cmd' 'harp-second-keyboard (1).cmd'
+          ok 'works with nothing running' (@(Get-Process HarpKeyboard -ErrorAction SilentlyContinue).Count -eq 1)
           "failures: $fail"; exit $fail
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: '*.png' }

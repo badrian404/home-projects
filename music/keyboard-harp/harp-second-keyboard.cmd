@@ -22,12 +22,22 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+rem  Close an older copy first, so this one can take its place
+taskkill /im HarpKeyboard.exe >nul 2>nul
+set TRIES=0
+:replace
 move /y "%EXE%.new" "%EXE%" >nul 2>nul
-if not exist "%EXE%" (
-  echo Could not save the program in "%DIR%".
+if not exist "%EXE%.new" goto run
+set /a TRIES+=1
+if %TRIES%==5 taskkill /f /im HarpKeyboard.exe >nul 2>nul
+if %TRIES%==10 (
+  echo Could not update the program. Close the Keyboard Harp window, then open this file again.
   pause
   exit /b 1
 )
+ping -n 2 127.0.0.1 >nul
+goto replace
+:run
 start "" "%EXE%"
 exit /b
 */
@@ -696,6 +706,7 @@ class Link
         if (r[2] == 1) return;                       // too many keys at once: keep the last good state
         var now = new HashSet<string>();
         for (int i = 2; i < 8; i++) { string k; if (Keys.TryGetValue(r[i], out k)) now.Add(k); }
+        for (int i = 0; i < 8; i++) if ((r[0] & 1 << i) != 0) now.Add(Keys[224 + i]);
         foreach (string k in new List<string>(down)) if (!now.Contains(k)) { down.Remove(k); Send("up " + k); }
         foreach (string k in now) if (down.Add(k)) Send("down " + k);
     }
@@ -745,6 +756,10 @@ class Link
         Keys[39] = "Digit0"; Keys[98] = "Numpad0"; Keys[42] = "Backspace"; Keys[44] = "Space"; Keys[45] = "Minus"; Keys[46] = "Equal";
         Keys[47] = "BracketLeft"; Keys[48] = "BracketRight"; Keys[51] = "Semicolon"; Keys[52] = "Quote"; Keys[54] = "Comma"; Keys[55] = "Period"; Keys[56] = "Slash";
         Keys[79] = "ArrowRight"; Keys[80] = "ArrowLeft"; Keys[81] = "ArrowDown"; Keys[82] = "ArrowUp";
+        for (int i = 1; i <= 12; i++) Keys[57 + i] = "F" + i;
+        Keys[40] = "Enter"; Keys[43] = "Tab"; Keys[49] = Keys[50] = "Backslash"; Keys[53] = "Backquote"; Keys[57] = "CapsLock"; Keys[101] = "ContextMenu";
+        string[] mods = { "Control", "Shift", "Alt", "Meta" };                       // sent as bits, numbered here as USB does
+        for (int i = 0; i < 8; i++) Keys[224 + i] = mods[i % 4] + (i < 4 ? "Left" : "Right");
         Keys[84] = "NumpadDivide"; Keys[85] = "NumpadMultiply"; Keys[86] = "NumpadSubtract"; Keys[87] = "NumpadAdd";
     }
 }
@@ -824,7 +839,7 @@ class PageServer
             c.ReceiveTimeout = 0;
             lock (coming)
             {
-                lock (pages) { pages.Add(c); Frame(c, "state " + (state == "idle" ? "taking" : state)); }
+                lock (pages) { pages.Add(c); Frame(c, "version 2"); Frame(c, "state " + (state == "idle" ? "taking" : state)); }
                 joined = true;
                 link.Want(true);
             }
