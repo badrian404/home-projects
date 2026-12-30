@@ -27,6 +27,14 @@ Limits: the harp keyboard must be USB (its own cable or receiver), in the same p
 
 An earlier version used the Interception driver. Don't use that: it has an old-style signature that Windows 11 is phasing out, and a blocked keyboard filter can stop every keyboard and mouse from working. To remove it, run `install-interception /uninstall` as administrator and restart.
 
+## Sound, tempo and chord details
+
+- Below the keys, the page lists the current chord: its name, bass note and chord notes with octave, MIDI number and frequency, plus every harp string.
+- Volume sliders: chords, harp, bass, metronome and overall. The first three also send MIDI CC 7 on channels 2, 1 and 3.
+- Piano, Guitar and Organ change the chord instrument only, and send a program change on channel 2.
+- The arpeggio has its own tempo (40 to 200 BPM). If it equals the metronome's, the two stay in step.
+- String scales: Ionian for major, Aeolian for minor, Mixolydian for sevenths, Dorian for minor sevenths.
+
 ## MIDI in
 
 Play from a MIDI keyboard, or from another program through a virtual port. Low keys pick chords (one finger, or real chords in any inversion) and high keys strum. Velocity and the sustain pedal work, and the split point can be moved.
