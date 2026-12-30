@@ -258,6 +258,7 @@ const PL={
 "<b>Chord scale, Chord and tensions, Chord notes:</b> choose which notes the strings play.":"<b>Skala akordowa, Akord + tensions, Składowe akordu:</b> wybierz, jakie dźwięki grają struny.",
 "<b>1 or 6 notes:</b> each string key plays one string or a six-string strum.":"<b>1 lub 6 nut:</b> klawisz struny gra jedną strunę albo sześć po kolei.",
 "<b>Piano, Guitar, Organ:</b> press again to go back to the harp.":"<b>Fortepian, Gitara, Organy:</b> naciśnij ponownie, aby wrócić do harfy.",
+"An older Keyboard Harp program is running, so F1 to F12 and the function keys don’t work. Download it again and open the new file.":"Działa starsza wersja programu Harfy, więc klawisze od F1 do F12 i klawisze funkcyjne nie działają. Pobierz program ponownie i otwórz nowy plik.",
 "Other Projects":"Inne projekty","None":"Brak",
 "MIDI not connected":"Brak połączenia MIDI","MIDI connected":"MIDI połączone","Choose a MIDI port":"Wybierz port MIDI",
 "That MIDI port stopped responding. Choose another.":"Ten port MIDI przestał odpowiadać. Wybierz inny.","This browser has no MIDI. Use Chrome or Edge.":"Ta przeglądarka nie obsługuje MIDI. Użyj Chrome lub Edge.",
@@ -475,10 +476,11 @@ function command(c,repeat){
 addEventListener("keyup",e=>{if(!far.has(e.code))release(e.code)});
 addEventListener("blur",()=>[...held].forEach(c=>{if(!far.has(c))release(c)}));
 /* ---------- second keyboard: a Windows program sends its keys here ("down KeyQ", "up KeyQ", "state ready") ---------- */
-const far=new Set();let ws=null,wsT=0,kbMsg="",kbWant=false,kbOn=false;
+const far=new Set();let ws=null,wsT=0,kbMsg="",kbWant=false,kbOn=false,kbOld=false;
+const KBVER=2; // the version the helper reports; older ones report nothing
 const KBMSG={taking:"Connecting the keyboard. This takes a few seconds.",missing:"The harp keyboard isn’t plugged in. Use the same USB port as before, or choose it again in the Keyboard Harp window."};
 function kbShow(msg,setup=false){kbMsg=msg;
-  $("kb2d").hidden=!kbWant||kbOn;$("kb2setup").hidden=!setup;$("fleg").hidden=!kbOn;$("kb2s").textContent=tr(msg);$("kb2s").dataset.setup=setup?1:"";
+  $("kb2d").hidden=!kbWant||kbOn&&!kbOld;$("kb2setup").hidden=!setup;$("fleg").hidden=!kbOn;$("kb2s").textContent=tr(msg);$("kb2s").dataset.setup=setup?1:"";
   $("kb2").setAttribute("aria-pressed",kbOn);$("kb2").textContent=tr(kbOn?"Second keyboard on":kbWant?"Cancel second keyboard":"Connect second keyboard")}
 function farDrop(){for(const c of [...far]){far.delete(c);release(c)}}
 async function kbHelp(){let no=false; // no answer: offer the download and keep looking
@@ -487,14 +489,15 @@ async function kbHelp(){let no=false; // no answer: offer the download and keep 
 function kbOpen(){
   const w=ws=new WebSocket("ws://127.0.0.1:47821/");
   w.onmessage=e=>{const [what,c]=String(e.data).split(" ");
-    if(what==="state"){w.up=true;kbOn=c==="ready";if(!kbOn)farDrop();kbShow(kbOn?"":KBMSG[c]||"Something needs attention. Look at the Keyboard Harp window on this PC.");return}
+    if(what==="version"){w.v=+c;return}
+    if(what==="state"){w.up=true;kbOn=c==="ready";kbOld=!(w.v>=KBVER);if(!kbOn)farDrop();if(kbOld){kbShow("An older Keyboard Harp program is running, so F1 to F12 and the function keys don’t work. Download it again and open the new file.",true);return}kbShow(kbOn?"":KBMSG[c]||"Something needs attention. Look at the Keyboard Harp window on this PC.");return}
     if(what==="up"){far.delete(c);release(c);return}
     if(what!=="down"||far.has(c))return;far.add(c);
     if(LM[c]||RM[c]||S.cols===12&&FX[c])press(c);else command(c,false)};
-  w.onclose=()=>{if(ws!==w)return;ws=null;kbOn=false;farDrop();if(kbWant){kbHelp();wsT=setTimeout(kbOpen,2000)}};
+  w.onclose=()=>{if(ws!==w)return;ws=null;kbOn=kbOld=false;farDrop();if(kbWant){kbHelp();wsT=setTimeout(kbOpen,2000)}};
 }
 $("kb2").onclick=()=>{
-  if(kbWant){const w=ws;ws=null;kbWant=kbOn=false;clearTimeout(wsT);if(w)w.close();farDrop();kbShow("");return}
+  if(kbWant){const w=ws;ws=null;kbWant=kbOn=kbOld=false;clearTimeout(wsT);if(w)w.close();farDrop();kbShow("");return}
   if(S.snd)audio(); // this click lets the page make sound, even if no key is ever pressed here
   kbWant=true;kbOpen();
 };

@@ -22,12 +22,22 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+rem  Close an older copy first, so this one can take its place
+taskkill /im HarpKeyboard.exe >nul 2>nul
+set TRIES=0
+:replace
 move /y "%EXE%.new" "%EXE%" >nul 2>nul
-if not exist "%EXE%" (
-  echo Could not save the program in "%DIR%".
+if not exist "%EXE%.new" goto run
+set /a TRIES+=1
+if %TRIES%==5 taskkill /f /im HarpKeyboard.exe >nul 2>nul
+if %TRIES%==10 (
+  echo Could not update the program. Close the Keyboard Harp window, then open this file again.
   pause
   exit /b 1
 )
+ping -n 2 127.0.0.1 >nul
+goto replace
+:run
 start "" "%EXE%"
 exit /b
 */
@@ -829,7 +839,7 @@ class PageServer
             c.ReceiveTimeout = 0;
             lock (coming)
             {
-                lock (pages) { pages.Add(c); Frame(c, "state " + (state == "idle" ? "taking" : state)); }
+                lock (pages) { pages.Add(c); Frame(c, "version 2"); Frame(c, "state " + (state == "idle" ? "taking" : state)); }
                 joined = true;
                 link.Want(true);
             }
