@@ -61,8 +61,10 @@ li{margin:5px 0}
 .steps{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
 .steps button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#241a06}
 #kb2[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#241a06}
-#kb2d a{color:var(--brass)}
-#kb2s:not(:empty){font-weight:600;margin:8px 0}
+.kb2{background:var(--panel,#1a333a);border:1px solid var(--brass);border-radius:12px;padding:16px 20px;margin:0 0 18px}
+.kb2 h2{margin:0 0 8px}.kb2 p{max-width:78ch;margin:8px 0}.kb2 ol{margin:12px 0;padding-left:22px;max-width:78ch}.kb2 .fine{opacity:.75;font-size:14px}
+.kb2 .get{display:inline-block;background:var(--brass);color:#241a06;font-weight:700;text-decoration:none;border-radius:8px;padding:12px 20px}
+#kb2s{font-weight:600}#kb2s:empty{display:none}
 #stepText{max-width:78ch;min-height:92px;margin:0}
 @media(max-width:860px){.inst{grid-template-columns:minmax(0,1fr)}.side{padding:10px}.key small{font-size:11px}#name{font-size:42px}#chords,.inst.wide .row{gap:4px}.inst.wide #chords .key{font-size:13px;padding:4px 0}}
 </style>
@@ -79,6 +81,17 @@ li{margin:5px 0}
 <button id="panic">Stop all notes</button>
 <button id="lang"></button>
 </header>
+
+<section id="kb2d" class="kb2" hidden><h2>Play on a second keyboard</h2>
+<p id="kb2s" role="status"></p>
+<div id="kb2setup"><p>Play the harp on one USB keyboard while your other keyboard works in any program.</p>
+<p><a class="get" href="harp-second-keyboard.cmd" download="harp-second-keyboard.cmd">Download for Windows</a></p>
+<ol>
+<li>Open the downloaded file. If Windows or your browser warns that it doesn’t know the file, choose Keep, then Run anyway.</li>
+<li>Press Allow and approve the Windows prompt. This happens only once.</li>
+<li>Press Space on your main keyboard, then on the harp keyboard. This page connects by itself.</li>
+</ol>
+<p class="fine">It installs usbipd-win, a free open-source tool, and you can remove it from the same window. Your key presses are never saved or sent online. Bluetooth and built-in keyboards can’t be the harp keyboard.</p></div></section>
 
 <div class="inst" id="inst">
 <section class="side"><h2>Choose a chord</h2>
@@ -120,17 +133,7 @@ li{margin:5px 0}
 <li>If there is none, install Microsoft’s Windows MIDI Services tools (aka.ms/midireleases) or loopMIDI, create a port, then reopen this page. With loopMIDI both programs use the same port name.</li>
 <li>In the music program, turn on that input for a track. Channel 1 is the harp, 2 is the chord, 3 is the bass.</li>
 <li>Turn off Built-in sound so you don’t hear everything twice.</li>
-<li>Keep this window in front while you play, because Windows only sends typing to the front window. A second keyboard removes this limit (see below).</li>
-</ol></details>
-<details id="kb2d"><summary>Play on a second keyboard</summary>
-<p id="kb2s" role="status"></p>
-<p>Use this to play the harp on one keyboard while the other works in any program. It needs a 64-bit Windows PC and a small free helper, because browsers and Windows treat all keyboards as one.</p><ol>
-<li>Download <a href="https://github.com/oblitum/Interception/releases/latest" target="_blank" rel="noopener">Interception</a>, a driver that can tell keyboards apart, and unzip it. It is free for non-commercial use.</li>
-<li>Open Command Prompt as administrator in its “command line installer” folder, run <b>install-interception /install</b>, then restart Windows.</li>
-<li>Download the <a href="second-keyboard.zip" download="">harp helper</a>, unzip it, and copy <b>interception.dll</b> into it from Interception’s library\x64 folder.</li>
-<li>Run <b>start.cmd</b> and follow the two questions: press Space on your main keyboard, then on the one for the harp.</li>
-<li>Press Connect second keyboard at the top of this page. If the browser asks to reach apps on this device, allow it.</li>
-<li>The second keyboard now plays only the harp, even when another window is in front. Disconnect, or close this page or the helper, and it types normally again.</li>
+<li>Keep this window in front while you play, because Windows only sends typing to the front window. A second keyboard removes this limit.</li>
 </ol></details>
 <details><summary>Chord combinations</summary><ul>
 <li>Number row: major. Second row: the related minor. Third row: seventh. Bottom row: the seventh that leads into the minor chord one column to the left.</li>
@@ -186,7 +189,7 @@ const PL={
 "If there is none, install Microsoft’s Windows MIDI Services tools (aka.ms/midireleases) or loopMIDI, create a port, then reopen this page. With loopMIDI both programs use the same port name.":"Jeśli takiego portu nie ma, zainstaluj narzędzia Windows MIDI Services firmy Microsoft (aka.ms/midireleases) albo loopMIDI, utwórz port i otwórz tę stronę ponownie. W loopMIDI oba programy używają tej samej nazwy portu.",
 "In the music program, turn on that input for a track. Channel 1 is the harp, 2 is the chord, 3 is the bass.":"W programie muzycznym włącz to wejście dla ścieżki. Kanał 1 to harfa, 2 to akord, a 3 to bas.",
 "Turn off Built-in sound so you don’t hear everything twice.":"Wyłącz Wbudowany dźwięk, żeby nie słyszeć wszystkiego podwójnie.",
-"Keep this window in front while you play, because Windows only sends typing to the front window. A second keyboard removes this limit (see below).":"Podczas gry to okno musi być na wierzchu, bo Windows przekazuje naciśnięcia klawiszy tylko do aktywnego okna. Druga klawiatura usuwa to ograniczenie (zobacz poniżej).",
+"Keep this window in front while you play, because Windows only sends typing to the front window. A second keyboard removes this limit.":"Podczas gry to okno musi być na wierzchu, bo Windows przekazuje naciśnięcia klawiszy tylko do aktywnego okna. Druga klawiatura usuwa to ograniczenie.",
 "Chord combinations":"Łączenie klawiszy akordów",
 "Number row: major. Second row: the related minor. Third row: seventh. Bottom row: the seventh that leads into the minor chord one column to the left.":"Rząd cyfr: akordy durowe. Drugi rząd: pokrewne akordy molowe. Trzeci rząd: akordy septymowe. Dolny rząd: akordy septymowe prowadzące do akordu molowego w kolumnie po lewej.",
 "Rows 1 + 2: sus4. Rows 1 + 3: major 7. Rows 2 + 3: minor 7. Rows 1 + 2 + 3: diminished, on the minor chord’s root.":"Rzędy 1 + 2: sus4. Rzędy 1 + 3: maj7. Rzędy 2 + 3: m7. Rzędy 1 + 2 + 3: akord zmniejszony od prymy akordu molowego.",
@@ -199,20 +202,21 @@ const PL={
 "<b>Full chords, every key:</b> the whole keyboard sets the chord, and you strum with the computer keyboard or mouse.":"<b>Pełne akordy, wszystkie klawisze:</b> cały keyboard wybiera akord, a na strunach grasz klawiaturą komputera lub myszą.",
 "The harp follows how hard you play. The sustain pedal lets the strings ring, and the pitch and modulation wheels are passed on to MIDI out.":"Harfa reaguje na siłę uderzenia. Pedał podtrzymania pozwala strunom wybrzmiewać, a ruchy pokręteł wysokości i modulacji trafiają na wyjście MIDI.",
 "MIDI in and out can’t use the same loopback, because the harp would hear itself.":"Wejście i wyjście MIDI nie mogą używać tego samego portu loopback, bo harfa słyszałaby samą siebie.",
-"Use this to play the harp on one keyboard while the other works in any program. It needs a 64-bit Windows PC and a small free helper, because browsers and Windows treat all keyboards as one.":"Dzięki temu grasz na harfie na jednej klawiaturze, a druga działa w dowolnym programie. Potrzebny jest komputer z 64-bitowym systemem Windows i mały darmowy program pomocniczy, bo przeglądarki i Windows traktują wszystkie klawiatury jak jedną.",
-"Download <a href=\"https://github.com/oblitum/Interception/releases/latest\" target=\"_blank\" rel=\"noopener\">Interception</a>, a driver that can tell keyboards apart, and unzip it. It is free for non-commercial use.":"Pobierz <a href=\"https://github.com/oblitum/Interception/releases/latest\" target=\"_blank\" rel=\"noopener\">Interception</a>, sterownik, który rozróżnia klawiatury, i rozpakuj go. Jest darmowy do użytku niekomercyjnego.",
-"Open Command Prompt as administrator in its “command line installer” folder, run <b>install-interception /install</b>, then restart Windows.":"Otwórz Wiersz polecenia jako administrator w folderze „command line installer”, uruchom <b>install-interception /install</b>, a potem uruchom Windows ponownie.",
-"Download the <a href=\"second-keyboard.zip\" download=\"\">harp helper</a>, unzip it, and copy <b>interception.dll</b> into it from Interception’s library\\x64 folder.":"Pobierz <a href=\"second-keyboard.zip\" download=\"\">program pomocniczy harfy</a>, rozpakuj go i skopiuj do niego plik <b>interception.dll</b> z folderu library\\x64 w pakiecie Interception.",
-"Run <b>start.cmd</b> and follow the two questions: press Space on your main keyboard, then on the one for the harp.":"Uruchom <b>start.cmd</b> i wykonaj dwa polecenia: naciśnij spację na głównej klawiaturze, a potem na tej dla harfy.",
-"Press Connect second keyboard at the top of this page. If the browser asks to reach apps on this device, allow it.":"Naciśnij Połącz drugą klawiaturę u góry tej strony. Jeśli przeglądarka zapyta o dostęp do aplikacji na tym urządzeniu, zezwól na niego.",
-"The second keyboard now plays only the harp, even when another window is in front. Disconnect, or close this page or the helper, and it types normally again.":"Druga klawiatura gra teraz tylko na harfie, nawet gdy na wierzchu jest inne okno. Rozłącz ją albo zamknij tę stronę lub program pomocniczy, a znów będzie pisać normalnie.",
 "Connect second keyboard":"Połącz drugą klawiaturę",
 "Second keyboard on":"Druga klawiatura włączona",
+"Cancel second keyboard":"Anuluj drugą klawiaturę",
 "Play on a second keyboard":"Graj na drugiej klawiaturze",
-"Connected. The second keyboard plays only the harp.":"Połączono. Druga klawiatura gra tylko na harfie.",
-"Looking for the helper…":"Szukam programu pomocniczego…",
-"Lost the helper. Trying to reconnect…":"Utracono połączenie z programem pomocniczym. Próbuję połączyć ponownie…",
-"The helper didn’t answer. Follow the steps below, and check that the browser lets this site reach apps on this device.":"Program pomocniczy nie odpowiada. Wykonaj poniższe kroki i sprawdź, czy przeglądarka pozwala tej stronie łączyć się z aplikacjami na tym urządzeniu.",
+"Play the harp on one USB keyboard while your other keyboard works in any program.":"Graj na harfie na jednej klawiaturze USB, a druga niech działa w dowolnym programie.",
+"Download for Windows":"Pobierz dla Windows",
+"Open the downloaded file. If Windows or your browser warns that it doesn’t know the file, choose Keep, then Run anyway.":"Otwórz pobrany plik. Jeśli Windows lub przeglądarka ostrzeże, że go nie zna, wybierz Zachowaj, a potem Uruchom mimo to.",
+"Press Allow and approve the Windows prompt. This happens only once.":"Naciśnij Zezwól i potwierdź monit systemu Windows. Robisz to tylko raz.",
+"Press Space on your main keyboard, then on the harp keyboard. This page connects by itself.":"Naciśnij spację na głównej klawiaturze, a potem na klawiaturze harfy. Strona połączy się sama.",
+"It installs usbipd-win, a free open-source tool, and you can remove it from the same window. Your key presses are never saved or sent online. Bluetooth and built-in keyboards can’t be the harp keyboard.":"Zostanie zainstalowany usbipd-win, darmowy program open source, który możesz usunąć w tym samym oknie. Naciśnięcia klawiszy nie są zapisywane ani wysyłane do internetu. Klawiatura Bluetooth lub wbudowana nie może być klawiaturą harfy.",
+"Waiting for Keyboard Harp on this PC. Already installed? Open it from your desktop.":"Czekam na program Harfy na tym komputerze. Masz go już? Otwórz go z pulpitu (Keyboard Harp).",
+"Your browser is blocking the connection. In the address bar’s site settings, allow this page to reach apps on this device.":"Przeglądarka blokuje połączenie. W ustawieniach witryny przy pasku adresu zezwól tej stronie na dostęp do aplikacji na tym urządzeniu.",
+"Connecting the keyboard. This takes a few seconds.":"Łączę klawiaturę. To potrwa kilka sekund.",
+"The harp keyboard isn’t plugged in. Use the same USB port as before, or choose it again in the Keyboard Harp window.":"Klawiatura harfy nie jest podłączona. Użyj tego samego portu USB co wcześniej albo wybierz ją ponownie w oknie Harfy.",
+"Something needs attention. Look at the Keyboard Harp window on this PC.":"Coś wymaga uwagi. Sprawdź okno Harfy na tym komputerze.",
 "Other Projects":"Inne projekty","None":"Brak",
 "MIDI not connected":"Brak połączenia MIDI","MIDI connected":"MIDI połączone","Choose a MIDI port":"Wybierz port MIDI",
 "That MIDI port stopped responding. Choose another.":"Ten port MIDI przestał odpowiadać. Wybierz inny.","This browser has no MIDI. Use Chrome or Edge.":"Ta przeglądarka nie obsługuje MIDI. Użyj Chrome lub Edge.",
@@ -383,27 +387,29 @@ function command(c,repeat){
 }
 addEventListener("keyup",e=>{if(!far.has(e.code))release(e.code)});
 addEventListener("blur",()=>[...held].forEach(c=>{if(!far.has(c))release(c)}));
-/* ---------- second keyboard: a Windows helper sends its keys here ("down KeyQ", "up KeyQ") ---------- */
-const far=new Set();let ws=null,wsT=0,kbMsg="";
-function kbShow(msg,on){kbMsg=msg;$("kb2s").textContent=tr(msg);$("kb2").setAttribute("aria-pressed",on);$("kb2").textContent=tr(on?"Second keyboard on":"Connect second keyboard")}
+/* ---------- second keyboard: a Windows program sends its keys here ("down KeyQ", "up KeyQ", "state ready") ---------- */
+const far=new Set();let ws=null,wsT=0,kbMsg="",kbWant=false,kbOn=false;
+const KBMSG={taking:"Connecting the keyboard. This takes a few seconds.",missing:"The harp keyboard isn’t plugged in. Use the same USB port as before, or choose it again in the Keyboard Harp window."};
+function kbShow(msg,setup=false){kbMsg=msg;
+  $("kb2d").hidden=!kbWant||kbOn;$("kb2setup").hidden=!setup;$("kb2s").textContent=tr(msg);$("kb2s").dataset.setup=setup?1:"";
+  $("kb2").setAttribute("aria-pressed",kbOn);$("kb2").textContent=tr(kbOn?"Second keyboard on":kbWant?"Cancel second keyboard":"Connect second keyboard")}
 function farDrop(){for(const c of [...far]){far.delete(c);release(c)}}
-function kbOpen(again){
-  kbShow(again?"Lost the helper. Trying to reconnect…":"Looking for the helper…",again);
-  const w=ws=new WebSocket("ws://127.0.0.1:47821/");let ok=false;
-  w.onopen=()=>{ok=true;kbShow("Connected. The second keyboard plays only the harp.",true)};
+async function kbHelp(){let no=false; // no answer: offer the download and keep looking
+  for(const name of ["loopback-network","local-network-access"])try{no=no||(await navigator.permissions.query({name})).state==="denied"}catch(e){}
+  if(kbWant&&!kbOn&&!ws?.up)kbShow(no?"Your browser is blocking the connection. In the address bar’s site settings, allow this page to reach apps on this device.":"Waiting for Keyboard Harp on this PC. Already installed? Open it from your desktop.",true)}
+function kbOpen(){
+  const w=ws=new WebSocket("ws://127.0.0.1:47821/");
   w.onmessage=e=>{const [what,c]=String(e.data).split(" ");
+    if(what==="state"){w.up=true;kbOn=c==="ready";if(!kbOn)farDrop();kbShow(kbOn?"":KBMSG[c]||"Something needs attention. Look at the Keyboard Harp window on this PC.");return}
     if(what==="up"){far.delete(c);release(c);return}
     if(what!=="down"||far.has(c))return;far.add(c);
     if(LM[c]||RM[c])press(c);else command(c,false)};
-  w.onclose=()=>{if(ws!==w)return;farDrop();
-    if(ok||again){wsT=setTimeout(()=>kbOpen(true),ok?500:3000);kbShow("Lost the helper. Trying to reconnect…",true)}
-    else{ws=null;kbShow("The helper didn’t answer. Follow the steps below, and check that the browser lets this site reach apps on this device.",false);
-      $("kb2d").open=true;$("kb2d").scrollIntoView({behavior:"smooth",block:"start"})}};
+  w.onclose=()=>{if(ws!==w)return;ws=null;kbOn=false;farDrop();if(kbWant){kbHelp();wsT=setTimeout(kbOpen,2000)}};
 }
 $("kb2").onclick=()=>{
-  if(ws){const w=ws;ws=null;clearTimeout(wsT);w.close();farDrop();kbShow("",false);return}
+  if(kbWant){const w=ws;ws=null;kbWant=kbOn=false;clearTimeout(wsT);if(w)w.close();farDrop();kbShow("");return}
   if(S.snd)audio(); // this click lets the page make sound, even if no key is ever pressed here
-  kbOpen(false);
+  kbWant=true;kbOpen();
 };
 /* ---------- MIDI ---------- */
 let lastStatus="MIDI not connected";
@@ -603,7 +609,7 @@ function setLang(l){
   for(const o of $("key").options)o.textContent=keyName(+o.value);
   for(const id of ["inp","out"])if($(id).options[0])$(id).options[0].textContent=tr("None");
   $("lang").textContent=l==="pl"?"English":"Polski";$("lang").lang=l==="pl"?"en":"pl";
-  $("status").textContent=tr(lastStatus);kbShow(kbMsg,!!ws);$("mon").textContent="";fN.eng.v.textContent="";fN.str.v.textContent="";
+  $("status").textContent=tr(lastStatus);kbShow(kbMsg,!!$("kb2s").dataset.setup);$("mon").textContent="";fN.eng.v.textContent="";fN.str.v.textContent="";
   $("stepText").textContent=tr(STEPS[fStep][3]);$("fplay").textContent=tr(fRun?"Pause":"Play");shown();paint();
 }
 $("lang").onclick=()=>{S.lang=LANG==="pl"?"en":"pl";save();setLang(S.lang)};

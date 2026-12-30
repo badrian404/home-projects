@@ -14,13 +14,16 @@ Live at https://badrian404.github.io/home-projects/music/keyboard-harp/
 
 ## Second keyboard (Windows)
 
-One keyboard can play only the harp while the other works in any program, even with the harp in the background. Browsers can't tell keyboards apart, so this uses a small helper in `second-keyboard/`:
+One USB keyboard can play only the harp while the other works in any program, even with the harp in the background. Press "Connect second keyboard" on the page and open the file it offers, `harp-second-keyboard.cmd`.
 
-- `HarpKeyboard.cs` captures the chosen keyboard through the [Interception](https://github.com/oblitum/Interception) driver (free for non-commercial use, installed separately) and sends key positions to the page over `ws://127.0.0.1:47821`. It accepts connections only from the live site and `localhost`. While no harp page is connected, the keyboard types as usual.
-- `start.cmd` compiles it with the C# compiler built into Windows and runs it.
-- `second-keyboard.zip` holds both files for the page's download link. Rebuild it after editing either one: `cd second-keyboard && zip -X ../second-keyboard.zip HarpKeyboard.cs start.cmd`
+- The file is a batch script with C# source inside. It compiles itself with the compiler built into Windows into `%LOCALAPPDATA%\KeyboardHarp` and starts a small window.
+- On first use it downloads [usbipd-win](https://github.com/dorssel/usbipd-win) 5.3.0 from its official release, checks the file's SHA-256, installs it, turns off its firewall opening, and shares the one chosen keyboard. This needs one administrator approval, and sometimes a restart.
+- While the page is connected, the program holds that keyboard as a USB/IP client on `127.0.0.1:3240` and passes key positions to the page over `ws://127.0.0.1:47821`. It accepts only the live site and `localhost`. When either one closes, Windows gets the keyboard back.
+- The window's Remove button undoes everything.
 
-Setup steps are on the page under "Play on a second keyboard". Limits: two keyboards on one wireless receiver can't be told apart, and Interception can stop seeing a keyboard after many replugs or sleeps until Windows restarts. To remove the driver, run `install-interception /uninstall` as administrator and restart.
+Limits: the harp keyboard must be USB (its own cable or receiver), in the same port each time. A mouse on the same receiver stops while the harp is connected.
+
+An earlier version used the Interception driver. Don't use that: it has an old-style signature that Windows 11 is phasing out, and a blocked keyboard filter can stop every keyboard and mouse from working. To remove it, run `install-interception /uninstall` as administrator and restart.
 
 ## MIDI in
 
