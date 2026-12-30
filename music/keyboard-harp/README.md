@@ -29,7 +29,7 @@ An earlier version used the Interception driver. Don't use that: it has an old-s
 
 ## Sound, tempo and chord details
 
-- Below the keys, the page lists the current chord: its name, bass note and chord notes with octave, MIDI number and frequency, plus every harp string.
+- The strings section names the current chord and lists its bass and chord notes with octave, MIDI number, frequency, ratio and tuning. Each string shows its own note and frequency.
 - Volume sliders: chords, harp, bass, metronome and overall. The first three also send MIDI CC 7 on channels 2, 1 and 3.
 - Piano, Guitar and Organ change the chord instrument only, and send a program change on channel 2.
 - The arpeggio has its own tempo (40 to 200 BPM). If it equals the metronome's, the two stay in step.

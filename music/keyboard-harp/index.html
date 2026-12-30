@@ -34,22 +34,22 @@ button.primary{background:var(--brass);color:#241a06;border-color:var(--brass);f
 #chords .key.down{transform:translateY(2px)}
 #chords .fx{border:1px solid #4d6fb8;background:#15233f;color:#b9cdff;font-size:13px;text-align:center;line-height:1.15}#chords .fx b{white-space:normal;font-weight:600}#chords .fx small{color:#8fa6dc}
 #chords .fx.on{background:#4d6fb8;color:#fff}#chords .fx.on small{color:#e3ebff}
-.inst.ded .harp{order:-1}.inst.ded #chords{grid-template-rows:repeat(5,58px);overflow-x:auto}.inst.ded .row{min-width:940px}
+.inst.ded .harp{order:-1}.inst.ded canvas{height:260px}.inst.ded #chords{grid-template-rows:repeat(5,58px);overflow-x:auto}.inst.ded .row{min-width:940px}
 .metro{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;color:var(--mute);font-size:14px}.metro output{min-width:72px;text-align:center;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}.metro input[type=range]{width:200px}.metro label{margin-left:12px}
 #met[aria-pressed=true]{border-color:var(--brass);color:var(--brass)}#met.beat{background:var(--brass);color:#241a06}#chords .fx.beat{background:var(--brass);color:#241a06}
 #tones{flex:1}#tones .key{min-height:44px;font-size:14px}
 #tones .key.down{background:var(--brass);color:#241a06}#tones .key.down small{color:#241a06}
 canvas{width:100%;height:290px;display:block;touch-action:none;cursor:crosshair}
 .harp{grid-column:1/-1}.inst.wide{grid-template-columns:minmax(0,1fr)}.inst.wide #toneBox{display:none}.inst.wide:not(.ded) #chords{grid-template-rows:repeat(4,58px)}
-.now{display:flex;gap:18px 34px;align-items:center;flex-wrap:wrap}
-.info{background:var(--panel);border-radius:12px;padding:16px 18px;margin:18px 0}.info h2{font-size:17px}.info h2.gap{margin-top:22px}.info h3{font-size:14px;font-weight:600;color:var(--mute);margin:16px 0 8px}
-.tw{overflow-x:auto;max-width:100%}#long{color:var(--mute);margin-top:6px;max-width:24ch}#sci tr:first-child td{color:var(--brass)}
-#strf{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px}#strf div{background:var(--bg);border-radius:7px;padding:6px 8px;text-align:center;font-variant-numeric:tabular-nums}#strf b{display:block}#strf small{color:var(--mute);font-size:12px;display:block}
+.now{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.info{background:var(--panel);border-radius:12px;padding:16px 18px;margin:18px 0}.info h2{font-size:17px}.info h2.gap{margin-top:22px}
+#long{color:var(--mute);font-size:14px;margin-top:4px}.who{min-width:150px;max-width:210px}
+#sci{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;min-width:min(100%,320px)}
+#sci div{background:var(--bg);border-radius:8px;padding:7px 11px;display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:baseline;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);line-height:1.4}
+#sci .p,#sci .c{grid-column:1/-1}#sci b{font-size:19px;color:var(--ink);line-height:1.25}#sci .h{color:var(--ink);font-size:14px}#sci div:first-child b{color:var(--brass)}
 .side{position:relative}#pop{display:flex;gap:12px 16px;align-items:end;flex-wrap:wrap}#pop label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:14px}#arpB[aria-pressed=true]{background:#4d6fb8;border-color:#4d6fb8;color:#fff}
 .set #pop{grid-column:1/-1}.ded #pop{position:absolute;z-index:5;background:#15233f;border:1px solid #4d6fb8;border-radius:10px;padding:14px;width:max-content;max-width:calc(100% - 28px);box-shadow:0 10px 30px #0009}.ded #pop.shut{display:none}
-#name{font-size:54px;line-height:1;font-weight:700;min-width:170px;color:var(--brass)}
-table{border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{padding:3px 18px 3px 0;text-align:left;font-weight:400}th{color:var(--mute);font-size:13px}
+#name{font-size:46px;line-height:1;font-weight:700;color:var(--brass)}
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px 22px}
 .set label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:14px}
 .set label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
@@ -111,16 +111,13 @@ li{margin:5px 0}
 <section class="side" id="toneBox"><h2>Strum keys</h2>
 <p>Slide along a row of keys. Each row up is an octave higher.</p>
 <div id="tones" class="rows"></div></section>
-<section class="side harp"><h2>Harp strings</h2>
+<section class="side harp"><h2>Current chord and harp strings</h2>
 <p>Drag across the strings, or press Space to strum them all. <span id="legend">The keys marked under a string play it too. N means the number pad.</span> <span id="fleg" hidden>On the second keyboard, slide along F1 to F12 to strum.</span></p>
 <div class="metro"><button id="met" aria-pressed="false">Metronome</button><button id="bpmD" aria-label="Slower">−</button><input id="bpm" type="range" min="40" max="240" aria-label="Tempo"><output id="bpmO"></output><button id="bpmU" aria-label="Faster">+</button><label>Beats in a bar <select id="beats"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select></label></div>
+<div class="now"><div class="who"><div id="name"></div><div id="long"></div></div><div id="sci"></div></div>
 <canvas id="cv" aria-label="Harp strings, drag across to strum"></canvas></section>
 </div>
 
-<section class="info" id="now"><h2>Current chord</h2>
-<div class="now"><div><div id="name"></div><div id="long"></div></div>
-<div class="tw"><table><thead><tr><th>Part</th><th>Note</th><th>Frequency</th><th>MIDI number</th><th>Ratio to root</th><th>Piano tuning vs. pure ratio</th></tr></thead><tbody id="sci"></tbody></table></div></div>
-<h3>Notes on the harp strings</h3><div id="strf"></div></section>
 <section class="info"><h2>Volume</h2><div class="set">
 <label><span>Chord volume <span id="vChordV"></span></span><input id="vChord" type="range" min="0" max="100"></label>
 <label><span>Harp volume <span id="vHarpV"></span></span><input id="vHarp" type="range" min="0" max="100"></label>
@@ -203,7 +200,7 @@ const PL={
 "Choose a chord":"Wybierz akord","Strum keys":"Klawisze strun","Computer keyboard":"Klawiatura komputera","9 chord columns":"9 kolumn akordów","5 chord columns and strum keys":"5 kolumn akordów i klawisze strun","Hold two keys in the same column for richer chords.":"Przytrzymaj dwa klawisze w jednej kolumnie, aby uzyskać bogatszy akord.",
 "Slide along a row of keys. Each row up is an octave higher.":"Przesuń palcem po rzędzie klawiszy. Każdy wyższy rząd brzmi o oktawę wyżej.","Drag across the strings, or press Space to strum them all.":"Przeciągnij myszą po strunach albo naciśnij spację, aby zagrać na wszystkich.","The keys marked under a string play it too. N means the number pad.":"Klawisze podpisane pod struną też na niej grają. N oznacza klawiaturę numeryczną.",
 "Harp strings, drag across to strum":"Struny harfy, przeciągnij po nich, aby zagrać","Last MIDI message":"Ostatni komunikat MIDI",
-"Note":"Nuta","Frequency":"Częstotliwość","Ratio to root":"Stosunek do prymy","Piano tuning vs. pure ratio":"Strój fortepianu a czysty stosunek","exact":"dokładnie",
+"exact":"dokładnie",
 "Key (← →)":"Tonacja (← →)","Octave (↑ ↓)":"Oktawa (↑ ↓)","Lower":"Niższa","Normal":"Normalna","Higher":"Wyższa",
 "Chord keys play":"Klawisze akordów grają","Chord and bass":"Akord i bas","Bass only":"Tylko bas","Arpeggio":"Arpeggio","Nothing, just tune the strings":"Nic, tylko stroją struny",
 "Strum keys play":"Klawisze strun grają","One string each":"Po jednej strunie","A six-string guitar strum":"Sześć strun, jak na gitarze",
@@ -270,10 +267,6 @@ const PL={
 "Slower":"Wolniej",
 "Faster":"Szybciej",
 "Beats in a bar":"Uderzenia w takcie",
-"Current chord":"Aktualny akord",
-"Part":"Składnik",
-"MIDI number":"Numer MIDI",
-"Notes on the harp strings":"Dźwięki na strunach harfy",
 "Chord volume":"Głośność akordów",
 "Harp volume":"Głośność harfy",
 "Bass volume":"Głośność basu",
@@ -331,6 +324,8 @@ const PL={
 "5. Cross the port":"5. Przez port",
 "6. Hear it":"6. Słychać dźwięk",
 "How to use the harp":"Jak grać na harfie",
+"Current chord and harp strings":"Aktualny akord i struny harfy",
+"Tuning":"Strój",
 "Other Projects":"Inne projekty","None":"Brak",
 "MIDI not connected":"Brak połączenia MIDI","MIDI connected":"MIDI połączone","Choose a MIDI port":"Wybierz port MIDI",
 "That MIDI port stopped responding. Choose another.":"Ten port MIDI przestał odpowiadać. Wybierz inny.","This browser has no MIDI. Use Chrome or Edge.":"Ta przeglądarka nie obsługuje MIDI. Użyj Chrome lub Edge.",
@@ -761,17 +756,16 @@ function paint(){
   if(S.cols===12)paintFx();
   $("name").textContent=cname(chord);flowText();
   $("long").textContent=longName(chord);$("arpB").setAttribute("aria-pressed",S.mode==="arp");
-  const cell=(row,list)=>{for(const x of list){const d=document.createElement("td");d.textContent=x;row.append(d)}return row},tr1=()=>document.createElement("tr"),Hz=n=>num(hz(n),1)+" Hz";
-  const line=(part,f,n)=>{const semi=mod(n-pc(chord.r),12),[a,b]=RATIO[semi];return cell(tr1(),[tr(part),nm(f)+oct(f,n),Hz(n),n,`${a} : ${b}`,centsText(semi*100-1200*Math.log2(a/b))])};
+  const line=(part,f,n)=>{const [a,b]=RATIO[mod(n-pc(chord.r),12)],d=document.createElement("div");
+    for(const [t,c,x] of [["span","p",tr(part)],["b","n",nm(f)+oct(f,n)],["span","h",Hz(n)],["span","m","MIDI "+n],["span","r",`${a} : ${b}`],["span","c",tr("Tuning")+": "+centsText(mod(n-pc(chord.r),12)*100-1200*Math.log2(a/b))]]){const e=document.createElement(t);e.className=c;e.textContent=x;d.append(e)}return d};
   $("sci").replaceChildren(line("Bass",chord.r,bassNote()),...(S.mode==="bass"?[]:tones(chord).map(t=>({t,n:chordNote(t)})).sort((x,y)=>x.n-y.n).map(({t,n})=>line(PART[t.f-chord.r],t.f,n))));
-  $("strf").replaceChildren(...Array.from({length:stringCount()},(_,i)=>{const d=document.createElement("div"),b=document.createElement("b"),k=document.createElement("small"),h=document.createElement("small");
-    k.textContent=S.cols===12?"F"+(i+1):i+1;b.textContent=noteName(i);h.textContent=Hz(stringNote(i));d.append(k,b,h);return d}));
 }
+const Hz=n=>num(hz(n),1)+" Hz";
 const cv=$("cv"),cx=cv.getContext("2d");
 const sx=(i,w)=>S.cols===12?(2.5+i+(i>3?.5:0)+(i>7?.5:0))*w/15:(i+.5)*w/stringCount(); // 12: over the F keys, in fours, on a keyboard 15 keys wide
 const near=(x,w)=>{let b=0;for(let i=1;i<stringCount();i++)if(Math.abs(sx(i,w)-x)<Math.abs(sx(b,w)-x))b=i;return b};
 function draw(ts){flowTick(ts);
-  const w=cv.clientWidth,H=cv.clientHeight,fy=S.cols===9?68:32,h=H-(kbOn||S.cols===12?fy+12:S.cols===9?62:26),r=devicePixelRatio||1;
+  const w=cv.clientWidth,H=cv.clientHeight,hl=w/stringCount()>=60?16:0,fy=(S.cols===9?68:32)+hl,h=H-(kbOn||S.cols===12?fy+12:(S.cols===9?62:26)+hl),r=devicePixelRatio||1;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(w*r);cv.height=Math.round(H*r)}
   cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,H);
   const f0=hz(48+12*S.oct),N=stringCount(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -785,7 +779,8 @@ function draw(ts){flowTick(ts);
     cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo(x+b*2,(y+h)/2,x,h-6);cx.stroke();amp[i]=a*.965}
   const small=w/N<34;cx.textAlign="center";cx.textBaseline="middle";const ff=' "Avenir Next","Segoe UI",system-ui,sans-serif';
   for(let i=0;i<N;i++){const x=sx(i,w),nn=noteName(i);cx.fillStyle="#eef4f1";cx.font="600 "+(small?11:14)+"px"+ff;cx.fillText(small?nn.replace(/-?\d+$/,""):nn,x,h+12);
-    if(S.cols===9&&STR[i]){cx.fillStyle="#a3bcbc";cx.font=(small?10:12)+"px"+ff;STR[i].forEach((c,k)=>{const l=lab(c);cx.fillText(l,x,h+(l[0]==="N"?50:32))})}
+    if(hl){cx.fillStyle="#a3bcbc";cx.font="12px"+ff;cx.fillText(Hz(stringNote(i)),x,h+29)}
+    if(S.cols===9&&STR[i]){cx.fillStyle="#a3bcbc";cx.font=(small?10:12)+"px"+ff;STR[i].forEach((c,k)=>{const l=lab(c);cx.fillText(l,x,h+hl+(l[0]==="N"?50:32))})}
     if((kbOn||S.cols===12)&&i<12){cx.fillStyle="#f0b955";cx.font=(small?10:12)+"px"+ff;cx.fillText("F"+(i+1),x,h+fy)}}
   requestAnimationFrame(draw);
 }
@@ -798,9 +793,10 @@ function drawKeys(w,H,ts,calm){ // the strings run down through the F keys, and 
   for(let i=0;i<12;i++){const x=sx(i,w),a=amp[i]||0,b=calm?0:Math.sin(ts/11+i)*a*7,on=held.has("F"+(i+1)),y=top(x);
     cx.strokeStyle=on?"#7a5310":a>.04?"#f0b955":i%size()===0?"#e58a5c":"#a3bcbc";cx.lineWidth=Math.max(1.2,3-i*.12)+(calm?a*2:0);
     cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo(x+b*2,(y+bot)/2,x,bot);cx.stroke();amp[i]=a*.965;
-    const t=tempoHeld?String(PRESET[tempoHeld][i]):noteName(i),yt=ky+k*.4;cx.font="700 "+fs+"px"+ff; // a gap in the string keeps the note readable
-    const tw=Math.min(k-6,cx.measureText(t).width+8);cx.fillStyle=on?"#f0b955":"#0f2429";cx.fillRect(x-tw/2,yt-fs*.62,tw,fs*1.24);cx.fillRect(x-fs*.6,ky+k*.66,fs*1.2,fs*.95);
-    cx.fillStyle=on?"#241a06":tempoHeld?"#b9cdff":"#eef4f1";cx.fillText(t,x,yt,k-4);cx.fillStyle=on?"#241a06":"#a3bcbc";cx.font=Math.max(8,fs*.62)+"px"+ff;cx.fillText("F"+(i+1),x,ky+k*.79)}
+    const t=tempoHeld?String(PRESET[tempoHeld][i]):noteName(i),big=k>=56,yt=ky+k*(big?.27:.4);cx.font="700 "+fs+"px"+ff; // a gap in the string keeps the note readable
+    const tw=Math.min(k-6,cx.measureText(t).width+8);cx.fillStyle=on?"#f0b955":"#0f2429";cx.fillRect(x-tw/2,yt-fs*.62,tw,fs*1.24);big?cx.fillRect(x-k*.46,ky+k*.45,k*.92,k*.48):cx.fillRect(x-fs*.6,ky+k*.66,fs*1.2,fs*.95);
+    cx.fillStyle=on?"#241a06":tempoHeld?"#b9cdff":"#eef4f1";cx.fillText(t,x,yt,k-4);cx.fillStyle=on?"#241a06":"#a3bcbc";cx.font=Math.max(8,fs*.62)+"px"+ff;cx.fillText("F"+(i+1),x,ky+k*(big?.84:.79));
+    if(big&&!tempoHeld){cx.fillStyle=on?"#241a06":"#eef4f1";cx.font="11.5px"+ff;cx.fillText(Hz(stringNote(i)),x,ky+k*.57,k-4)}}
   if(tempoHeld){cx.textAlign="left";cx.fillStyle="#b9cdff";cx.font="600 "+fs*.8+"px"+ff;cx.fillText("BPM",u*.3,ky+k/2)}
 }
 const ptr=new Map();
@@ -840,7 +836,7 @@ for(const [id,d] of [["bpmD",-1],["bpmU",1]]){let t=0;const e=$(id),end=()=>clea
   e.onpointerup=e.onpointerleave=e.onpointercancel=end;e.onclick=v=>{if(!v.detail)setBpm(S.bpm+d)}} // detail 0: pressed from the keyboard
 /* ---------- switch language ---------- */
 const texts=[],attrs=[];
-{const dyn="#status,#mon,#name,#sci,#stepText,#long,#strf,.info label>span>span,#abpmV,#fplay,#lang,#chords,#tones,#key,#inp,#out,#velV,#ringV,#bpmO,.v,#kb2,#kb2s,script";
+{const dyn="#status,#mon,#name,#sci,#stepText,#long,.info label>span>span,#abpmV,#fplay,#lang,#chords,#tones,#key,#inp,#out,#velV,#ringV,#bpmO,.v,#kb2,#kb2s,script";
  for(const e of document.querySelectorAll("main li"))texts.push([e,"innerHTML",e.innerHTML]);
  const w=document.createTreeWalker(document.querySelector("main"),NodeFilter.SHOW_TEXT);
  while(w.nextNode()){const n=w.currentNode;if(n.data.trim()&&!n.parentElement.closest("li,"+dyn))texts.push([n,"data",n.data])}
