@@ -1,6 +1,6 @@
 // Snow: the uncut field, the pieces moving through the machine, the plume, and the oil streams.
 import * as THREE from 'three';
-import { V, AUG, IMP, CHUTE, CHUTE_H, DEFL_L, DRAIN, FILL, MUFF, chuteBack, deflAngle } from './machine.js?v=5';
+import { V, AUG, IMP, CHUTE, CHUTE_H, DEFL_L, DRAIN, FILL, MUFF, chuteBack, deflAngle } from './machine.js?v=6';
 const R = Math.random, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
@@ -34,7 +34,7 @@ export class SnowField {
     this.reset();
   }
   /** Fresh snow everywhere except the strip already cleared beside and behind the machine. */
-  reset() { this.P = { x: 0, z: 0, a: 0 }; this.cut.fill(0); this.pile.fill(0); this.vol = 0; for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) { const x = i * CELL > SPAN / 2 ? i * CELL - SPAN : i * CELL, z = j * CELL > SPAN / 2 ? j * CELL - SPAN : j * CELL; if (x > -12.4 && x < 39 && (x > 12.4 || z < 26)) this.cut[j * NG + i] = 1; } }
+  reset() { this.P = { x: 0, z: 0, a: 0 }; this.ri = this.rj = 0; this.cut.fill(0); this.pile.fill(0); this.vol = 0; for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) { const x = i * CELL > SPAN / 2 ? i * CELL - SPAN : i * CELL, z = j * CELL > SPAN / 2 ? j * CELL - SPAN : j * CELL; if (x > -12.4 && x < 39 && (x > 12.4 || z < 26)) this.cut[j * NG + i] = 1; } }
   world(x, z) { const { P } = this, c = Math.cos(P.a), s = Math.sin(P.a); return [P.x + c * x + s * z, P.z - s * x + c * z]; } // machine position to yard position
   cell(wx, wz) { return mod(Math.round(wz / CELL), NG) * NG + mod(Math.round(wx / CELL), NG); }
   at(k) { return (this.cut[k] ? 0 : Math.max(this.lawn[k], this.nat[k] * this.depth)) + this.pile[k]; }
@@ -42,6 +42,8 @@ export class SnowField {
   drop(wx, wz, vol) { // add snow, letting it roll downhill until the slope can hold it
     const lift = vol / 9 / (CELL * CELL); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { let i = mod(Math.round(wx / CELL) + a, NG), j = mod(Math.round(wz / CELL) + b, NG), k = j * NG + i, h = this.at(k); for (let n = 0; n < 24; n++) { let best = -1, bi = 0, bj = 0, lo = h - STEEP; const o = R() * 4 | 0; for (let q = 0; q < 4; q++) { const d = (q + o) & 3, ni = mod(i + (d === 0 ? 1 : d === 1 ? -1 : 0), NG), nj = mod(j + (d === 2 ? 1 : d === 3 ? -1 : 0), NG), nk = nj * NG + ni, nh = this.at(nk); if (nh < lo) { lo = nh; best = nk; bi = ni; bj = nj; } } if (best < 0) break; k = best; i = bi; j = bj; h = lo; } if (h < 70) this.pile[k] += lift; } }
   scoop(x0, x1, z0, z1) { let v = 0; for (let z = z0; z <= z1; z += 1.4) for (let x = x0; x <= x1; x += 1.4) { const w = this.world(x, z), k = this.cell(w[0], w[1]), h = this.at(k); if (h > 0) { v += h * CELL * CELL; this.cut[k] = 1; this.pile[k] = 0; } } return v; }
+  /** Endless run: the far side of the map is always covered with fresh snow before the machine gets there. */
+  renew(all) { const P = this.P, ci = Math.round(P.x / CELL), cj = Math.round(P.z / CELL), H = NG / 2; if (all) { for (let j = -H; j < H; j++) for (let i = -H; i < H; i++) if (Math.max(Math.abs(i), Math.abs(j)) > WIN / 2 + 2) { const k = mod(cj + j, NG) * NG + mod(ci + i, NG); this.cut[k] = 0; this.pile[k] = 0; } } else { for (let c = Math.min(ci, this.ri ?? ci) - 1; c <= Math.max(ci, this.ri ?? ci) + 1; c++) for (let j = 0, i = mod(c + H, NG); j < NG; j++) { this.cut[j * NG + i] = 0; this.pile[j * NG + i] = 0; } for (let c = Math.min(cj, this.rj ?? cj) - 1; c <= Math.max(cj, this.rj ?? cj) + 1; c++) { const o = mod(c + H, NG) * NG; this.cut.fill(0, o, o + NG); this.pile.fill(0, o, o + NG); } } this.ri = ci; this.rj = cj; }
   /** Average snow height right in front of the auger. */
   ahead() { let s = 0, n = 0; for (let z = 28.5; z < 33; z += 2) for (let x = -11; x <= 11; x += 2) { s += this.h(x, z); n++; } return s / n; }
   drive(d, da) { const P = this.P; P.a += da; P.x += Math.sin(P.a) * d; P.z += Math.cos(P.a) * d; }
@@ -85,8 +87,8 @@ export class SnowFlow {
    
     const yaw = s.yaw * Math.PI / 180, size = [.27, .36, .5, .58][s.type], rate = clamp(r.tph / 55, 0, 1.25) * 520 * (r.impRpm > 300 ? 1 : 0); this.acc += rate * dt; const L = this.L;
     while (this.acc > 1) { this.acc--; if (L.length >= this.N) continue; const lo = -11.3, hi = Math.min(-12 + 24 * s.bite, s.shear ? -1 : 99, 11.3); L.push({ k: 0, u: 0, x0: lo + R() * (hi - lo), y0: R() * s.depth, a: 1.2 + R() * .9, r: 3.6 + R() * 2, z: R(), w: R() * 2 - 1, b: .25 + R() * R() * 2.2, s: size * (.55 + R() * .9), q: R() * 6, p: V(0, 0, 0), v: V(0, 0, 0), m: this.share() }); }
-    const on = r.impRpm > 200, stuck = s.jam > .5, wI = Math.max(3, spinImp);
-    for (let i = L.length - 1; i >= 0; i--) { const p = L[i];
+    const dead = s.shearI > .5 || s.shear > .5 && s.shearR > .5, on = r.impRpm > 200 && !dead, stuck = s.jam > .5 || s.shearI > .5, wI = Math.max(3, spinImp);
+    for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; if (dead && p.k < 3 && R() < dt * 1.6) { L.splice(i, 1); continue; }
       if (p.k === 0) { if (on) { p.u += dt / (.5 + Math.abs(p.x0) * .07); p.a += spinAug * dt; } const u = p.u, a = p.a, xi = p.x0 * (1 - .82 * clamp(u * 1.15)), e = clamp(u * 4), ay = AUG.y + p.r * Math.cos(a), az = AUG.z + p.r * Math.sin(a), t = clamp((u - .72) / .28); p.p.set(xi * (1 - t) + t * p.w * 2.5, (p.y0 * (1 - e) + ay * e) * (1 - t) + (IMP.y - 2.4 + p.w) * t, ((27 + p.z) * (1 - e) + az * e) * (1 - t) + 13.4 * t); if (p.p.y < .3) p.p.y = .3; if (u >= 1) { p.k = 1; p.th = Math.atan2(p.p.y - IMP.y, p.p.x); if (p.th > 0) p.th -= 6.283; p.rr = Math.hypot(p.p.x, p.p.y - IMP.y); p.zz = 10 + p.z * 2.9; } }
       else if (p.k === 1) { if (on) { p.th += wI * dt; p.rr += (5.5 - p.b * .6 - p.rr) * Math.min(1, dt * 7); } p.p.set(p.rr * Math.cos(p.th), IMP.y + p.rr * Math.sin(p.th), p.p.z + (p.zz - p.p.z) * Math.min(1, dt * 9)); if (p.th > .15 + p.b * .12) { p.k = 2; p.p.y += R() * dt * 90; p.h = p.p.y - CHUTE.y; p.h0 = p.h; p.f = p.p.clone(); } }
       else if (p.k === 2) { if (!stuck) p.h += dt * (95 + p.h * 3); const t = clamp((p.h - p.h0) / (1 - p.h0)), c = this.chutePoint(Math.max(p.h, .01), p.b, p.w * 2.5, yaw, s.defl); if (p.h < 1) { p.p.set(p.f.x + (c.x - p.f.x) * t * t, CHUTE.y + p.h, p.f.z + (c.z - p.f.z) * t * t); } else p.p.copy(c); if (p.h > CHUTE_H + DEFL_L) { p.k = 3; const el = r.elev + (R() - .5) * .08, v = (r.throwV * 39.37 || 400) * (.94 + R() * .12) * NEAR, y2 = yaw + (R() - .5) * .1; p.v.set(Math.sin(y2) * Math.cos(el) * v, Math.sin(el) * v, Math.cos(y2) * Math.cos(el) * v); p.p.addScaledVector(p.v, R() * dt * SLOW); if (R() < .15) this.mistAdd(p.p, p.v.clone().multiplyScalar(.3), 7 + R() * 7, [.32, .2, .1, .12][s.type]); } if (stuck && R() < dt * 2) L.splice(i, 1); }

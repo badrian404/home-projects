@@ -62,7 +62,7 @@ export function buildMachine(scene) {
     mesh(group, pos, idx, mat);
     for (let q = 0; q < 6; q++) { const x = x0 + .25 + (x1 - x0 - .5) * q / 5, a = phase + k * (x - x0), c = Math.cos(a), n = Math.sin(a); const m = add(group, new THREE.BoxGeometry(1.1, 4.3, .16), mat, s * x, c * 2.4, n * 2.4, a); m.rotation.y = 0; }
   };
-  const mkAuger = (id, s, name, pn) => { g = part(id, name, 'p.4', pn, [s * 5, 0, 15], 'First stage. The saw-toothed ribbon chops the snow and winds it towards the center at about 115 rpm. It is a loose fit on the shaft, and one shear bolt is all that drives it.', t => t.shearL && id === 'augL' ? 'Bolt broken: standing still' : Math.round(t.augRpm) + ' rpm');
+  const mkAuger = (id, s, name, pn) => { g = part(id, name, 'p.4', pn, [s * 5, 0, 15], 'First stage. The saw-toothed ribbon chops the snow and winds it towards the center at about 115 rpm. It is a loose fit on the shaft, and one shear bolt is all that drives it.', t => (id === 'augL' ? t.shear : t.shearR) > .5 ? 'Bolt broken: standing still' : Math.round(t.augRpm) + ' rpm');
     const r = new THREE.Group(); r.position.copy(AUG); g.add(r); spin[id] = r; const mat = M('#33383c', .55, .5); flight(r, s, mat); const tm = M('#8d9498', .75, .42); add(r, cyl(.78, 9.2, 28, true), tm, s * 6.9, 0, 0, 0, 0, Math.PI / 2); spin[id + 'Tube'] = tm; return r; };
   mkAuger('augL', 1, 'Auger, operator\'s left', '587 19 10-01'); mkAuger('augR', -1, 'Auger, operator\'s right', '585 54 42-01');
   for (const s of [-1, 1]) cylX(parts.housing, hm, .7, s > 0 ? 11.4 : -12.5, s > 0 ? 12.5 : -11.4, 7.1, 20.6);
@@ -77,13 +77,13 @@ export function buildMachine(scene) {
   add(im, ext(poly([0, 1, 2, 3, 4, 5].map(i => { const a = i / 6 * 6.2832 + .3, r = i % 2 ? 5.7 : 4.9; return [r * Math.cos(a), r * Math.sin(a)]; }), [[0, 0, .6]]), .15), bm, 0, 0, -1.9);
   for (let i = 0; i < 3; i++) { const b = new THREE.Group(); b.rotation.z = i / 3 * 6.2832; im.add(b); add(b, new THREE.BoxGeometry(5.2, .16, 3.6), bm, 3.25, 0, 0); add(b, new THREE.BoxGeometry(1.2, .16, 3.6), bm, 5.55, .42, 0, 0, 0, .8); }
   add(im, cyl(.85, 4), M('#7d8489', .7, .4), 0, 0, 0, Math.PI / 2);
-  add(im, cyl(.5, 11.6), steel, 0, 0, 2.4, Math.PI / 2);
+  const ish = new THREE.Group(); ish.position.copy(IMP); g.add(ish); spin.impShaft = ish; add(ish, cyl(.5, 11.6), steel, 0, 0, 2.4, Math.PI / 2); add(ish, new THREE.BoxGeometry(.14, .14, 3.6), red, 0, .49, 4.6);
 
-  g = part('bolts', 'Shear bolts and lock nuts', 'p.3, 6 and 7', '588 07 75-01', [0, 7, 15], 'Deliberately weak 1/4-20 bolts. There is one through each auger and two through the impeller. If something jams, the bolt snaps and saves the gearbox. Replace them only with the original type.', t => t.shearL ? 'Left auger bolt broken' : 'All four bolts whole');
+  g = part('bolts', 'Shear bolts and lock nuts', 'p.3, 6 and 7', '588 07 75-01', [0, 7, 15], 'Deliberately weak 1/4-20 bolts. There is one through each auger and two through the impeller. If something jams, the bolt snaps and saves the gearbox. Replace them only with the original type.', t => { const n = (t.shear > .5) + (t.shearR > .5) + 2 * (t.shearI > .5); return n ? n + ' of 4 bolts broken' : 'All four bolts whole'; });
   const mkBolt = () => { const b = new THREE.Group(); add(b, cyl(.24, .2, 6), brass, 0, 1.0, 0); const top = add(b, cyl(.125, .45), brass, 0, .7, 0), mid = add(b, cyl(.125, .92), brass, 0, 0, 0), bot = add(b, cyl(.125, .5), brass, 0, -.72, 0); const nut = add(b, cyl(.24, .24, 6), zinc, 0, -.95, 0); b.userData = { top, mid, bot, nut, head: b.children[0] }; return b; };
   for (const id of ['augL', 'augR']) { const p = new THREE.Group(); p.position.copy(AUG); g.add(p); spin[id + 'Pin'] = p; const b = mkBolt(); b.position.x = id === 'augL' ? 4.2 : -4.2; p.add(b); spin[id + 'Bolt'] = b; }
-  { const p = new THREE.Group(); p.position.copy(IMP); g.add(p); spin.impPin = p; for (const z of [-.9, .9]) { const b = mkBolt(); b.position.z = z; b.rotation.z = 1.1; p.add(b); } }
-  const broken = mkBolt(); broken.userData.mid.visible = false; g.add(broken); spin.broken = broken; spin.mkBolt = mkBolt; const fresh = mkBolt(); fresh.visible = false; g.add(fresh); spin.fresh = fresh;
+  { const p = new THREE.Group(); p.position.copy(IMP); g.add(p); spin.impPin = p; for (const z of [-.9, .9]) { const b = mkBolt(); b.position.z = z; b.rotation.z = 1.1; p.add(b); (spin.impBolts ||= []).push(b); } }
+  const broken = mkBolt(); broken.userData.mid.visible = false; g.add(broken); spin.broken = broken; spin.broken = [broken]; spin.fresh = []; for (let i = 0; i < 4; i++) { if (i) { const b = mkBolt(); b.visible = false; g.add(b); spin.broken.push(b); } const f = mkBolt(); f.visible = false; g.add(f); spin.fresh.push(f); }
 
   // ---------- chute ----------
   g = part('chuteBase', 'Chute base', 'p.3, 4', '585 05 69-01', [2, 7, 3], 'Bolted over the impeller housing. The chute turns on this ring.');
@@ -197,12 +197,13 @@ export function buildMachine(scene) {
 
   // ---------- things that get stuck ----------
   const stick = new THREE.Group(); scene.add(stick); spin.stick = stick; const bark = M('#6b4a2f', 0, .95), wood = M('#d8b483', 0, .9); { const pts = [V(0, -9, 0), V(.35, -4, .1), V(-.2, 0, .25), V(.3, 5, 0), V(0, 9, -.2)]; add(stick, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .72, 9), bark); add(stick, cyl(.7, .1, 12), wood, 0, 9.02, -.2); add(stick, cyl(.7, .1, 12), wood, 0, -9.02, 0); between(stick, V(.1, 3, .1), V(2.3, 5.6, .8), .28, bark, 8); between(stick, V(0, -2.5, 0), V(-1.6, -.6, .9), .24, bark, 8); }
+  const log = new THREE.Group(); scene.add(log); spin.log = log; { const c = [V(-10.6, 0, 0), V(-4, .4, .2), V(3, -.2, 0), V(10.6, .2, -.2)]; add(log, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), 40, 1.75, 12), bark); add(log, cyl(1.7, .1, 18), wood, -10.62, 0, 0, 0, 0, Math.PI / 2); add(log, cyl(1.7, .1, 18), wood, 10.62, .2, -.2, 0, 0, Math.PI / 2); const li = [V(1.6, .2, 0), V(2.7, 1.2, -4), V(2.9, 2.6, -9), V(2.2, 4.4, -14.6)]; add(log, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(li), 40, .85, 9), bark); add(log, cyl(.8, .1, 12), wood, 2.2, 4.4, -14.66, Math.PI / 2); between(log, V(-6, .6, .3), V(-7.4, 4.6, 2.2), .55, bark, 8); between(log, V(7, 0, .2), V(8.6, 3.2, 3), .5, bark, 8); }
   const ice = new THREE.Mesh((() => { const q = new THREE.IcosahedronGeometry(3.6, 1), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .22 * Math.sin(p.getX(i) * 1.7 + p.getY(i) * 2.3) * Math.cos(p.getZ(i) * 1.9); p.setXYZ(i, p.getX(i) * k * 1.15, p.getY(i) * k * .8, p.getZ(i) * k); } q.computeVertexNormals(); return q; })(), new THREE.MeshPhysicalMaterial({ color: '#8fb6cc', roughness: .28, flatShading: true, transparent: true, opacity: .93 })); ice.castShadow = true; scene.add(ice); spin.ice = ice;
   const punch = new THREE.Group(); scene.add(punch); spin.punch = punch; add(punch, cyl(.11, 1.6, 14), steel, 0, .8, 0); add(punch, cyl(.3, 3.4, 14), steel, 0, 3.2, 0);
   // Join meshes that never move against each other, to keep draw calls low.
   const keep = new Set(Object.values(spin).filter(o => o?.isObject3D)); const join = grp => {
     if (grp.userData.nut) return; const by = new Map(); for (const c of [...grp.children]) { if (!c.isMesh) { join(c); continue; } if (keep.has(c) || c.userData.keep || c.material.map || c.material.transparent || !c.geometry.attributes.position || c.children.length) continue; if (!by.has(c.material)) by.set(c.material, []); by.get(c.material).push(c); }
     for (const [mat, L] of by) { if (L.length < 2) continue; const gs = L.map(m => { m.updateMatrix(); const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); q.applyMatrix4(m.matrix); return q; }); const m = new THREE.Mesh(mergeGeometries(gs), mat); m.castShadow = m.receiveShadow = true; L.forEach(q => { grp.remove(q); q.geometry.dispose(); }); grp.add(m); } };
-  for (const k in parts) join(parts[k]); for (const o of [spin.pan, spin.bottle, spin.stick, spin.punch, spin.wrench, spin.gauge]) join(o);
+  for (const k in parts) join(parts[k]); for (const o of [spin.pan, spin.bottle, spin.stick, spin.log, spin.punch, spin.wrench, spin.gauge]) join(o);
   return { parts, bodyMats, engMats, spin };
 }
