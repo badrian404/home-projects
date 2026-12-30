@@ -4,7 +4,7 @@ An interactive 3D model of a 24-inch two-stage snow blower, based on the Husqvar
 
 Live at https://badrian404.github.io/home-projects/snow-blower/
 
-It covers clearing light and heavy snow, a stick stuck in the chute, a broken shear bolt, an oil change, a spark plug change, and a fuel estimate for your own driveway. "Drive it yourself" gives you the levers.
+It covers clearing light and heavy snow, a stick stuck in the chute, a broken shear bolt, an oil change, a spark plug change, and a fuel estimate for your own driveway. "Drive it yourself" gives you the levers: steer around the yard, aim the chute, build snow piles, and switch the lights and heated grips on.
 
 ## Run it on your computer
 
