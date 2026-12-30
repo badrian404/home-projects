@@ -35,6 +35,8 @@ button.primary{background:var(--brass);color:#241a06;border-color:var(--brass);f
 #chords .fx{border:1px solid #4d6fb8;background:#15233f;color:#b9cdff;font-size:13px;text-align:center;line-height:1.15}#chords .fx b{white-space:normal;font-weight:600}#chords .fx small{color:#8fa6dc}
 #chords .fx.on{background:#4d6fb8;color:#fff}#chords .fx.on small{color:#e3ebff}
 .inst.ded .harp{order:-1}.inst.ded #chords{grid-template-rows:repeat(5,58px);overflow-x:auto}.inst.ded .row{min-width:940px}
+.metro{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;color:var(--mute);font-size:14px}.metro output{min-width:72px;text-align:center;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}.metro label{margin-left:12px}
+#met[aria-pressed=true]{border-color:var(--brass);color:var(--brass)}#met.beat{background:var(--brass);color:#241a06}#chords .fx.beat{background:var(--brass);color:#241a06}
 #tones{flex:1}#tones .key{min-height:44px;font-size:14px}
 #tones .key.down{background:var(--brass);color:#241a06}#tones .key.down small{color:#241a06}
 canvas{width:100%;height:290px;display:block;touch-action:none;cursor:crosshair}
@@ -105,6 +107,7 @@ li{margin:5px 0}
 <div id="tones" class="rows"></div></section>
 <section class="side harp"><h2>Harp strings</h2>
 <p>Drag across the strings, or press Space to strum them all. <span id="legend">The keys marked under a string play it too. N means the number pad.</span> <span id="fleg" hidden>On the second keyboard, slide along F1 to F12 to strum.</span></p>
+<div class="metro"><button id="met" aria-pressed="false">Metronome</button><button id="bpmD" aria-label="Slower">−</button><output id="bpmO"></output><button id="bpmU" aria-label="Faster">+</button><label>Beats in a bar <select id="beats"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select></label></div>
 <canvas id="cv" aria-label="Harp strings, drag across to strum"></canvas></section>
 </div>
 
@@ -120,7 +123,7 @@ li{margin:5px 0}
 <label>Strum keys play<select id="tone"><option value="one">One string each</option><option value="sweep">A six-string guitar strum</option></select></label>
 <label><span>Strum loudness <span id="velV"></span></span><input id="vel" type="range" min="20" max="127"></label>
 <label><span>String ring <span id="ringV"></span></span><input id="ring" type="range" min="0" max="5" step="0.1"></label>
-<label><span>Arpeggio speed <span id="bpmV"></span></span><input id="bpm" type="range" min="50" max="200"></label>
+<label><span>Tempo <span id="bpmV"></span></span><input id="bpm" type="range" min="40" max="240"></label>
 <label>Arpeggio notes<select id="div"><option value="1">1/4</option><option value="2">1/8</option><option value="4">1/16</option></select></label>
 <label>MIDI in plays<select id="inMode"><option value="one">One-finger chords, strings</option><option value="full">Full chords, strings</option><option value="all">Full chords, every key</option></select></label>
 <label>Strings start at<select id="split"></select></label>
@@ -147,9 +150,9 @@ li{margin:5px 0}
 <li>The strings stay tuned to the last chord, so you can let go. Space strums them all, and Backspace silences them.</li>
 </ul></details>
 <details><summary>Dedicated keyboard layout</summary><ul>
-<li>Under Computer keyboard, choose Dedicated keyboard, 12 columns. With a second keyboard every key works. Your main keyboard keeps F1 to F12, Ctrl, Alt, Win, Tab, Caps Lock and the left Shift for Windows, so click those on the screen instead.</li>
-<li><b>Tempo:</b> tap it in time to set the speed. <b>Arpeggio tempo</b> steps through 1/4, 1/8 and 1/16 notes.</li>
-<li><b>Sustain:</b> hold it to keep chords and strings ringing. <b>Mute all</b> stops everything.</li>
+<li>Under Computer keyboard, choose Dedicated keyboard, 12 columns. With a second keyboard every key works. Your main keyboard keeps F1 to F12, Ctrl, Alt, Win, Tab and the left Shift for Windows, so click those on the screen instead.</li>
+<li><b>Tempo:</b> press it to start or stop the metronome. To choose the speed, hold it and press one of F1 to F12, which then show the BPM. <b>Arpeggio tempo</b> steps through 1/4, 1/8 and 1/16 notes.</li>
+<li><b>Sustain:</b> tap it to keep chords and strings ringing until you tap it again, or hold it like a pedal. <b>Mute all</b> stops everything.</li>
 <li><b>Chord scale, Chord and tensions, Chord notes:</b> choose which notes the strings play.</li>
 <li><b>1 or 6 notes:</b> each string key plays one string or a six-string strum.</li>
 <li><b>Piano, Guitar, Organ:</b> press again to go back to the harp.</li>
@@ -169,7 +172,7 @@ li{margin:5px 0}
 "use strict";
 const $=id=>document.getElementById(id);
 /* ---------- settings ---------- */
-const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,cols:9,lang:"",outName:"",inName:null,inMode:"one",split:60,div:2,tune:"tones",sound:"harp"};
+const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,cols:9,lang:"",outName:"",inName:null,inMode:"one",split:60,div:2,beats:4,tune:"tones",sound:"harp"};
 try{Object.assign(S,JSON.parse(localStorage.getItem("kbharp")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("kbharp",JSON.stringify(S))}catch(e){}};
 /* ---------- languages: English text is the key ---------- */
@@ -252,13 +255,17 @@ const PL={
 "Strum all":"Wszystkie struny",
 "1 or 6 notes":"1 lub 6 nut",
 "Dedicated keyboard layout":"Układ osobnej klawiatury",
-"Under Computer keyboard, choose Dedicated keyboard, 12 columns. With a second keyboard every key works. Your main keyboard keeps F1 to F12, Ctrl, Alt, Win, Tab, Caps Lock and the left Shift for Windows, so click those on the screen instead.":"W polu Klawiatura komputera wybierz Osobna klawiatura, 12 kolumn. Na drugiej klawiaturze działają wszystkie klawisze. Na głównej klawisze od F1 do F12, Ctrl, Alt, Win, Tab, Caps Lock i lewy Shift należą do Windows, więc klikaj je na ekranie.",
-"<b>Tempo:</b> tap it in time to set the speed. <b>Arpeggio tempo</b> steps through 1/4, 1/8 and 1/16 notes.":"<b>Tempo:</b> naciskaj w rytmie, aby ustawić prędkość. <b>Tempo arpeggio</b> przełącza nuty 1/4, 1/8 i 1/16.",
-"<b>Sustain:</b> hold it to keep chords and strings ringing. <b>Mute all</b> stops everything.":"<b>Sustain:</b> przytrzymaj, aby akordy i struny wybrzmiewały. <b>Wycisz wszystko</b> zatrzymuje każdy dźwięk.",
+"Under Computer keyboard, choose Dedicated keyboard, 12 columns. With a second keyboard every key works. Your main keyboard keeps F1 to F12, Ctrl, Alt, Win, Tab and the left Shift for Windows, so click those on the screen instead.":"W polu Klawiatura komputera wybierz Osobna klawiatura, 12 kolumn. Na drugiej klawiaturze działają wszystkie klawisze. Na głównej klawisze od F1 do F12, Ctrl, Alt, Win, Tab i lewy Shift należą do Windows, więc klikaj je na ekranie.",
+"<b>Tempo:</b> press it to start or stop the metronome. To choose the speed, hold it and press one of F1 to F12, which then show the BPM. <b>Arpeggio tempo</b> steps through 1/4, 1/8 and 1/16 notes.":"<b>Tempo:</b> naciśnij, aby włączyć lub wyłączyć metronom. Aby wybrać tempo, przytrzymaj klawisz i naciśnij jeden z klawiszy od F1 do F12, które pokażą wtedy wartości BPM. <b>Tempo arpeggio</b> przełącza nuty 1/4, 1/8 i 1/16.",
+"<b>Sustain:</b> tap it to keep chords and strings ringing until you tap it again, or hold it like a pedal. <b>Mute all</b> stops everything.":"<b>Sustain:</b> naciśnij krótko, aby akordy i struny wybrzmiewały do kolejnego naciśnięcia, albo przytrzymaj jak pedał. <b>Wycisz wszystko</b> zatrzymuje każdy dźwięk.",
 "<b>Chord scale, Chord and tensions, Chord notes:</b> choose which notes the strings play.":"<b>Skala akordowa, Akord + tensions, Składowe akordu:</b> wybierz, jakie dźwięki grają struny.",
 "<b>1 or 6 notes:</b> each string key plays one string or a six-string strum.":"<b>1 lub 6 nut:</b> klawisz struny gra jedną strunę albo sześć po kolei.",
 "<b>Piano, Guitar, Organ:</b> press again to go back to the harp.":"<b>Fortepian, Gitara, Organy:</b> naciśnij ponownie, aby wrócić do harfy.",
 "An older Keyboard Harp program is running, so F1 to F12 and the function keys don’t work. Download it again and open the new file.":"Działa starsza wersja programu Harfy, więc klawisze od F1 do F12 i klawisze funkcyjne nie działają. Pobierz program ponownie i otwórz nowy plik.",
+"Metronome":"Metronom",
+"Slower":"Wolniej",
+"Faster":"Szybciej",
+"Beats in a bar":"Uderzenia w takcie",
 "Other Projects":"Inne projekty","None":"Brak",
 "MIDI not connected":"Brak połączenia MIDI","MIDI connected":"MIDI połączone","Choose a MIDI port":"Wybierz port MIDI",
 "That MIDI port stopped responding. Choose another.":"Ten port MIDI przestał odpowiadać. Wybierz inny.","This browser has no MIDI. Use Chrome or Edge.":"Ta przeglądarka nie obsługuje MIDI. Użyj Chrome lub Edge.",
@@ -325,23 +332,23 @@ function audio(){
     const c=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.55;master.connect(c);c.connect(ac.destination)}
   if(ac.state==="suspended")ac.resume();
 }
-function pluck(n){ // plucked string model; playback rate corrects the whole-sample delay
-  if(plucks[n])return plucks[n];
+function pluck(n,long){ // plucked string model; playback rate corrects the whole-sample delay
+  const id=n+(long?"s":"");if(plucks[id])return plucks[id];
   const sr=ac.sampleRate,f=hz(n),s=Math.min(.5,110/f+.04),N=Math.max(2,Math.round(sr/f-s));
-  const len=Math.floor(sr*4),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0);
-  const rho=Math.pow(.001,1/(f*5*Math.pow(220/f,.4)));let p=0,avg=0;
+  const len=Math.floor(sr*(long?9:4)),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0);
+  const rho=Math.pow(.001,1/(f*5*(long?2.6:1)*Math.pow(220/f,long?.25:.4)));let p=0,avg=0;
   for(let i=0;i<N;i++){p=.5*p+.5*(Math.random()*2-1);d[i]=p;avg+=p/N}
   for(let i=0;i<N;i++)d[i]-=avg;
   for(let i=N;i<len;i++)d[i]=rho*((1-s)*d[i-N]+s*(i>N?d[i-N-1]:0));
   let pk=0;for(let i=0;i<N*4&&i<len;i++)pk=Math.max(pk,Math.abs(d[i]));
   for(let i=0;i<len;i++)d[i]*=.8/pk;
-  return plucks[n]={b,rate:f*(N+s)/sr};
+  return plucks[id]={b,rate:f*(N+s)/sr};
 }
 function voice(part,n,v){
   if(!S.snd)return null;audio();
   const t=ac.currentTime,g=ac.createGain(),src=[];g.connect(master);
   if(part!=="bass"&&S.sound!=="harp")return timbre(part,n,v,t,g);
-  if(part==="harp"){const p=pluck(n),s=ac.createBufferSource();s.buffer=p.b;s.playbackRate.value=p.rate;s.connect(g);g.gain.value=.75*v/127;src.push(s)}
+  if(part==="harp"){const p=pluck(n,pedal),s=ac.createBufferSource();s.buffer=p.b;s.playbackRate.value=p.rate;s.connect(g);g.gain.value=.75*v/127;src.push(s)}
   else{const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=part==="bass"?500:1100;lp.connect(g);
     for(const det of part==="bass"?[0]:[-5,5]){const o=ac.createOscillator();o.type=part==="bass"?"triangle":"sawtooth";o.frequency.value=hz(n);o.detune.value=det;o.connect(lp);src.push(o)}
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((part==="bass"?.5:.075)*v/127,t+.025)}
@@ -353,9 +360,9 @@ function timbre(part,n,v,t,g){ // piano, guitar and organ, for the strings and t
   const f=hz(n),src=[],lv=v/127*(part==="chord"?.5:1),lp=ac.createBiquadFilter();lp.type="lowpass";lp.connect(g);let r=.07;
   const osc=(name,h,det)=>{const w=waves[name]??=ac.createPeriodicWave(new Float32Array(h.length+1),new Float32Array([0,...h])),o=ac.createOscillator();o.setPeriodicWave(w);o.frequency.value=f;o.detune.value=det;o.connect(lp);src.push(o)};
   g.gain.setValueAtTime(0,t);
-  if(S.sound==="guitar"){const p=pluck(n),s=ac.createBufferSource(),body=ac.createBiquadFilter();s.buffer=p.b;s.playbackRate.value=p.rate;
+  if(S.sound==="guitar"){const p=pluck(n,pedal),s=ac.createBufferSource(),body=ac.createBiquadFilter();s.buffer=p.b;s.playbackRate.value=p.rate;
     body.type="peaking";body.frequency.value=190;body.gain.value=7;body.Q.value=1;s.connect(body);body.connect(lp);lp.frequency.value=Math.min(6000,1100+f*3);src.push(s);g.gain.setValueAtTime(1.1*lv,t)}
-  else if(S.sound==="piano"){const d=Math.min(3.2,1.7*Math.pow(261/f,.45)); // high notes die away sooner
+  else if(S.sound==="piano"){const d=Math.min(3.2,1.7*Math.pow(261/f,.45))*(pedal?2.5:1); // high notes die away sooner
     osc("piano",[1,.55,.32,.24,.13,.09,.03,.05,.03,.02],-1.5);osc("piano",[1,.55,.32,.24,.13,.09,.03,.05,.03,.02],1.5);
     lp.frequency.setValueAtTime(Math.min(12000,f*9+1500),t);lp.frequency.exponentialRampToValueAtTime(Math.min(8000,f*2.5+300),t+.7);
     g.gain.linearRampToValueAtTime(.17*lv,t+.004);g.gain.setTargetAtTime(.08*lv,t+.004,.09);g.gain.setTargetAtTime(0,t+.3,d*.6);r=.05}
@@ -377,7 +384,7 @@ function play(part,n,v){
 }
 function stop(t){if(!t||live.get(t.k)!==t)return;live.delete(t.k);send(0x80,CH[t.part],t.n,0);if(t.end)t.end()}
 function panic(){
-  acc.stop();timers.forEach(clearT);timers.clear();held.clear();strHeld.clear();pianoLow.length=0;pedal=false;pedalled.clear();
+  metro.stop();tempoHeld=false;  acc.stop();timers.forEach(clearT);timers.clear();held.clear();strHeld.clear();pianoLow.length=0;pedal=false;pedalled.clear();
   [...live.values()].forEach(stop);for(const c of [0,1,2]){send(0xB0,c,64,0);send(0xB0,c,123,0)}paint();
 }
 const timers=new Set();
@@ -399,7 +406,9 @@ const acc={toks:[],arp:0,
       const t=tones(chord),seq=[...t.map(x=>x.semi),12,...t.slice(1).reverse().map(x=>x.semi)];let i=0,next=performance.now();
       const step=()=>{this.toks.forEach(stop);const s=seq[i%seq.length];
         this.toks=[play("chord",48+pc(chord.r)+s,v)];if(i%seq.length===0)this.toks.push(play("bass",bass,v));
-        i++;next+=60000/S.bpm/S.div;if(next<performance.now()-200)next=performance.now();
+        i++;const p=60000/S.bpm/S.div;next+=p;
+        if(metro.on){next=metro.last+Math.round((next-metro.last)/p)*p;if(next<performance.now()+p*.4)next+=p} // fall in with the metronome
+        if(next<performance.now()-200)next=performance.now();
         this.arp=setT(step,Math.max(0,next-performance.now()))};step();return}
     this.toks=[play("bass",bass,v)];
     if(S.mode==="full")for(const x of tones(chord))this.toks.push(play("chord",55+mod(pc(x.f)-7,12),v));
@@ -418,36 +427,50 @@ function strumOn(id,i){
   if(S.tone==="sweep")for(let k=0;k<6&&(S.cols===12||i+k<stringCount());k++)later(()=>{const t=hit(i+k,Math.max(1,S.vel-k*4));strHeld.get(id)===toks?toks.push(t):ringOut(t)},k*22);
   else toks.push(hit(i));
 }
-const ringOut=t=>later(()=>stop(t),S.ring*1000);
 let pedal=false;const pedalled=new Set();
+const ringOut=t=>later(()=>{if(pedal)pedalled.add(t);else stop(t)},S.ring*1000);
 function strumOff(id){const t=strHeld.get(id);if(!t)return;strHeld.delete(id);if(pedal)t.forEach(x=>pedalled.add(x));else t.forEach(ringOut)}
 const chordHeld=()=>S.latch||pedal||pianoLow.length>0||[...held].some(h=>LM[h]);
-function setPedal(on){pedal=on;if(!on){pedalled.forEach(ringOut);pedalled.clear();if(!chordHeld())acc.stop()}}
+function setPedal(on){pedal=on;if(!on){pedalled.forEach(t=>later(()=>stop(t),200));pedalled.clear();if(!chordHeld())acc.stop()}}
 function strumAll(){for(let i=0,n=stringCount();i<n;i++)later(()=>{if(i<stringCount())ringOut(hit(i))},i*24)}
 /* ---------- computer keyboard ---------- */
 const held=new Set();let els={};
 // function keys of the dedicated layout: f(down), on(): lit, t(): value shown
 const pick=(id,v)=>{const was=acc.toks.length||[...held].some(h=>LM[h]);$(id).value=v;$(id).dispatchEvent(new Event("change"));if(was)acc.start()};
-let taps=[],lastMode="full";
-function tap(){const n=performance.now();if(n-taps.at(-1)>1500)taps=[];taps.push(n);taps=taps.slice(-5);if(taps.length<2)return;
-  S.bpm=Math.max(50,Math.min(200,Math.round(60000*(taps.length-1)/(n-taps[0]))));$("bpm").value=S.bpm;save();shown();paint()}
+let lastMode="full";
+/* metronome: clicks are booked a little ahead on the audio clock, so they stay steady */
+const PRESET=[60,70,80,90,100,110,120,130,140,160,180,200];let tempoHeld=false,tempoPicked=false;
+const metro={on:false,tm:0,next:0,n:0,last:0,
+  start(){if(this.on)return;audio();this.on=true;this.n=0;this.next=ac.currentTime+.06;this.run();this.show()},
+  stop(){if(!this.on)return;this.on=false;clearT(this.tm);this.show()},
+  run(){if(!this.on)return;if(this.next<ac.currentTime-.3)this.next=ac.currentTime+.05;
+    while(this.next<ac.currentTime+.18){this.click(this.next,S.beats>1&&this.n%S.beats===0);const ms=(this.next-ac.currentTime)*1000;this.last=performance.now()+ms;setT(()=>this.flash(),ms);this.next+=60/S.bpm;this.n++}
+    this.tm=setT(()=>this.run(),50)},
+  click(t,hi){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1760:1175;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(hi?.5:.3,t+.001);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(master);o.start(t);o.stop(t+.06)},
+  flash(){if(!this.on)return;for(const e of [$("met"),els.Backquote])if(e){e.classList.add("beat");setT(()=>e.classList.remove("beat"),90)}},
+  show(){$("met").setAttribute("aria-pressed",this.on);paintFx()}};
+function setBpm(v){S.bpm=Math.max(40,Math.min(240,v));$("bpm").value=S.bpm;save();shown();paintFx()}
+function pickTempo(i){tempoPicked=true;setBpm(PRESET[i]);metro.start()}
 const soundKey=s=>({l:{piano:"Piano",guitar:"Guitar",organ:"Organ"}[s],f:d=>d&&pick("sound",S.sound===s?"harp":s),on:()=>S.sound===s});
 const tuneKey=(t,l)=>({l,f:d=>d&&pick("tune",t),on:()=>S.tune===t});
 const FX={
-  Backquote:{l:"Tempo",k:"`",f:d=>d&&tap(),t:()=>S.bpm},
+  Backquote:{l:"Tempo",k:"`",t:()=>S.bpm,on:()=>metro.on, // tap: metronome on or off. Hold and press F1 to F12: choose the speed
+    f(d){tempoHeld=d;if(d)tempoPicked=false;else if(!tempoPicked)metro.on?metro.stop():metro.start()}},
   Backspace:{l:"Arpeggio on/off",k:"⌫",f:d=>{if(d){if(S.mode!=="arp"&&S.mode!=="none")lastMode=S.mode;pick("mode",S.mode==="arp"?lastMode:"arp")}},on:()=>S.mode==="arp"},
   Tab:{l:"Chord sound on/off",k:"Tab",f:d=>{if(d){if(S.mode!=="none")FX.Tab.last=S.mode;pick("mode",S.mode==="none"?FX.Tab.last||"full":"none")}},on:()=>S.mode!=="none"},
   Backslash:{l:"Arpeggio tempo",k:"\\",f:d=>d&&pick("div",{1:2,2:4,4:1}[S.div]),t:()=>"1/"+S.div*4},
-  CapsLock:{l:"Sustain",k:"Caps",f:d=>setPedal(d),on:()=>pedal},
+  CapsLock:{l:"Sustain",k:"Caps",on:()=>pedal, // a quick tap leaves it on until the next tap; holding works like a pedal
+    f(d){if(d){this.was=pedal;this.at=performance.now();setPedal(true)}else if(this.was||performance.now()-this.at>400)setPedal(false)}},
   ShiftLeft:{l:"Mute all",k:"Shift",f:d=>d&&panic()},
   ControlLeft:{...tuneKey("scale","Chord scale"),k:"Ctrl"},MetaLeft:{...tuneKey("tens","Chord and tensions"),k:"Win"},AltLeft:{...tuneKey("tones","Chord notes"),k:"Alt"},
   Space:{l:"Strum all",k:"Space",f:d=>d&&strumAll()},
   AltRight:{l:"1 or 6 notes",k:"Alt",f:d=>d&&pick("tone",S.tone==="one"?"sweep":"one"),t:()=>S.tone==="one"?1:6},
   MetaRight:{...soundKey("piano"),k:"Win"},ContextMenu:{...soundKey("guitar"),k:"Menu"},ControlRight:{...soundKey("organ"),k:"Ctrl"}};
-const MAINFX=new Set(["Backquote","Backspace","Backslash"]); // the main keyboard keeps Ctrl, Alt, Tab and the rest for Windows
+const MAINFX=new Set(["Backquote","Backspace","Backslash","CapsLock"]); // the main keyboard keeps Ctrl, Alt, Tab and the rest for Windows
 const idx=c=>RM[c].n??RM[c].o*size()+RM[c].x;
 function press(c){
   if(held.has(c))return;held.add(c);
+  if(tempoHeld&&/^F\d/.test(c)){pickTempo(RM[c].n);return}
   if(FX[c]&&S.cols===12){FX[c].f(true);paintFx();return}
   if(LM[c]){const {x}=LM[c],rows=new Set([...held].filter(h=>LM[h]&&LM[h].x===x).map(h=>LM[h].y));
     setChord(chordFor(x,LM[c].y===0?new Set([0]):rows))}
@@ -480,7 +503,7 @@ const far=new Set();let ws=null,wsT=0,kbMsg="",kbWant=false,kbOn=false,kbOld=fal
 const KBVER=2; // the version the helper reports; older ones report nothing
 const KBMSG={taking:"Connecting the keyboard. This takes a few seconds.",missing:"The harp keyboard isn’t plugged in. Use the same USB port as before, or choose it again in the Keyboard Harp window."};
 function kbShow(msg,setup=false){kbMsg=msg;
-  $("kb2d").hidden=!kbWant||kbOn&&!kbOld;$("kb2setup").hidden=!setup;$("fleg").hidden=!kbOn;$("kb2s").textContent=tr(msg);$("kb2s").dataset.setup=setup?1:"";
+  $("kb2d").hidden=!kbWant||kbOn&&!kbOld;$("kb2setup").hidden=!setup;$("fleg").hidden=!kbOn||S.cols===12;$("kb2s").textContent=tr(msg);$("kb2s").dataset.setup=setup?1:"";
   $("kb2").setAttribute("aria-pressed",kbOn);$("kb2").textContent=tr(kbOn?"Second keyboard on":kbWant?"Cancel second keyboard":"Connect second keyboard")}
 function farDrop(){for(const c of [...far]){far.delete(c);release(c)}}
 async function kbHelp(){let no=false; // no answer: offer the download and keep looking
@@ -650,12 +673,14 @@ function paint(){
     for(const s of [nm(t.f),num(hz(stringNote(i)),1)+" Hz",`${a} : ${b}`,cents]){const d=document.createElement("td");d.textContent=s;tr.append(d)}return tr}));
 }
 const cv=$("cv"),cx=cv.getContext("2d");
-const sx=(i,w)=>(i+.5)*w/stringCount();
+const sx=(i,w)=>S.cols===12?(2.5+i+(i>3?.5:0)+(i>7?.5:0))*w/15:(i+.5)*w/stringCount(); // 12: over the F keys, in fours, on a keyboard 15 keys wide
+const near=(x,w)=>{let b=0;for(let i=1;i<stringCount();i++)if(Math.abs(sx(i,w)-x)<Math.abs(sx(b,w)-x))b=i;return b};
 function draw(ts){flowTick(ts);
   const w=cv.clientWidth,H=cv.clientHeight,fy=S.cols===9?68:32,h=H-(kbOn||S.cols===12?fy+12:S.cols===9?62:26),r=devicePixelRatio||1;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(w*r);cv.height=Math.round(H*r)}
   cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,H);
   const f0=hz(48+12*S.oct),N=stringCount(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(S.cols===12){drawKeys(w,H,ts,calm);requestAnimationFrame(draw);return}
   cx.strokeStyle="#8a5a3a";cx.lineWidth=7;cx.lineCap="round";cx.beginPath();
   const len=i=>Math.max(38,(h-16)*Math.pow(f0/hz(stringNote(i)),.55));
   for(let i=0;i<N;i++){const x=sx(i,w),y=8+(h-16)-len(i);i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
@@ -669,17 +694,31 @@ function draw(ts){flowTick(ts);
     if((kbOn||S.cols===12)&&i<12){cx.fillStyle="#f0b955";cx.font=(small?10:12)+"px"+ff;cx.fillText("F"+(i+1),x,h+fy)}}
   requestAnimationFrame(draw);
 }
+function drawKeys(w,H,ts,calm){ // the strings run down through the F keys, and each key shows its note
+  const u=w/15,k=u*.86,bot=H-6,ky=bot-20-k,x0=sx(0,w),x1=sx(11,w),top=x=>10+(x-x0)/(x1-x0)*(ky-10)*.52,ff=' "Avenir Next","Segoe UI",system-ui,sans-serif',fs=Math.min(20,u*.27);
+  const box=(x,on)=>{cx.beginPath();cx.roundRect(x-k/2,ky,k,k,k*.17);cx.fillStyle=on?"#f0b955":"#0f2429";cx.fill();cx.strokeStyle=on?"#f0b955":"#5b7f86";cx.lineWidth=1.5;cx.stroke()};
+  cx.textAlign="center";cx.textBaseline="middle";
+  for(let i=0;i<12;i++)box(sx(i,w),held.has("F"+(i+1)));
+  cx.strokeStyle="#8a5a3a";cx.lineWidth=5;cx.lineJoin="round";cx.beginPath();cx.moveTo(x0,bot);cx.lineTo(x0,top(x0));cx.lineTo(x1,top(x1));cx.lineTo(x1,bot);cx.closePath();cx.stroke();
+  for(let i=0;i<12;i++){const x=sx(i,w),a=amp[i]||0,b=calm?0:Math.sin(ts/11+i)*a*7,on=held.has("F"+(i+1)),y=top(x);
+    cx.strokeStyle=on?"#7a5310":a>.04?"#f0b955":i%size()===0?"#e58a5c":"#a3bcbc";cx.lineWidth=Math.max(1.2,3-i*.12)+(calm?a*2:0);
+    cx.beginPath();cx.moveTo(x,y);cx.quadraticCurveTo(x+b*2,(y+bot)/2,x,bot);cx.stroke();amp[i]=a*.965;
+    const t=tempoHeld?String(PRESET[i]):noteName(i),yt=ky+k*.4;cx.font="700 "+fs+"px"+ff; // a gap in the string keeps the note readable
+    const tw=Math.min(k-6,cx.measureText(t).width+8);cx.fillStyle=on?"#f0b955":"#0f2429";cx.fillRect(x-tw/2,yt-fs*.62,tw,fs*1.24);cx.fillRect(x-fs*.6,ky+k*.66,fs*1.2,fs*.95);
+    cx.fillStyle=on?"#241a06":tempoHeld?"#b9cdff":"#eef4f1";cx.fillText(t,x,yt,k-4);cx.fillStyle=on?"#241a06":"#a3bcbc";cx.font=Math.max(8,fs*.62)+"px"+ff;cx.fillText("F"+(i+1),x,ky+k*.79)}
+  if(tempoHeld){cx.textAlign="left";cx.fillStyle="#b9cdff";cx.font="600 "+fs*.8+"px"+ff;cx.fillText("BPM",u*.3,ky+k/2)}
+}
 const ptr=new Map();
 const px=e=>e.clientX-cv.getBoundingClientRect().left;
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const x=px(e),w=cv.clientWidth,i=Math.max(0,Math.min(stringCount()-1,Math.floor(x/w*stringCount())));ptr.set(e.pointerId,x);ringOut(hit(i))};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const x=px(e),w=cv.clientWidth,i=near(x,w);if(tempoHeld){pickTempo(i);return}ptr.set(e.pointerId,x);ringOut(hit(i))};
 cv.onpointermove=e=>{if(!ptr.has(e.pointerId))return;const a=ptr.get(e.pointerId),b=px(e),w=cv.clientWidth,hitS=[];ptr.set(e.pointerId,b);
   for(let i=0;i<stringCount();i++){const x=sx(i,w);if((a<x&&b>=x)||(a>x&&b<=x))hitS.push(i)}if(b<a)hitS.reverse();hitS.forEach(i=>ringOut(hit(i)))};
 cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
 /* controls */
 for(let k=-5;k<=6;k++)$("key").append(new Option(keyName(k),k));
-const shown=()=>{$("velV").textContent=S.vel;$("ringV").textContent=num(+S.ring,1)+" s";$("bpmV").textContent=S.bpm+" BPM"};
+const shown=()=>{$("velV").textContent=S.vel;$("ringV").textContent=num(+S.ring,1)+" s";$("bpmV").textContent=$("bpmO").textContent=S.bpm+" BPM"};
 for(const n of [36,48,60,72,84])$("split").append(new Option("C"+(n/12-1)+(n===60?" (middle C)":""),n));
-for(const id of ["div","tune","sound","key","cols","oct","mode","tone","inMode","split","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
+for(const id of ["beats","div","tune","sound","key","cols","oct","mode","tone","inMode","split","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
   box?el.checked=S[id]:el.value=S[id];
   el.addEventListener(el.type==="range"?"input":"change",()=>{const old=S.key;
     S[id]=box?el.checked:isNaN(el.value)?el.value:+el.value;save();shown();
@@ -693,11 +732,15 @@ for(const id of ["div","tune","sound","key","cols","oct","mode","tone","inMode",
     paint()});
 }
 document.addEventListener("pointerup",()=>setTimeout(()=>{const a=document.activeElement;if(a&&/^(BUTTON)$|^INPUT$/.test(a.tagName))a.blur()},0));
-$("key").addEventListener("change",e=>e.target.blur());["div","tune","sound","cols","oct","mode","tone","out","inp","inMode","split"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
+$("key").addEventListener("change",e=>e.target.blur());["beats","div","tune","sound","cols","oct","mode","tone","out","inp","inMode","split"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
 chord={r:S.key,q:"maj"};shown();paint();requestAnimationFrame(draw);
+$("met").onclick=()=>metro.on?metro.stop():metro.start();
+for(const [id,d] of [["bpmD",-1],["bpmU",1]]){let t=0;const e=$(id),end=()=>clearTimeout(t);
+  e.onpointerdown=()=>{let n=0;const go=()=>{setBpm(S.bpm+d*(n>15?5:1));t=setTimeout(go,n++?90:400)};go()};
+  e.onpointerup=e.onpointerleave=e.onpointercancel=end;e.onclick=v=>{if(!v.detail)setBpm(S.bpm+d)}} // detail 0: pressed from the keyboard
 /* ---------- switch language ---------- */
 const texts=[],attrs=[];
-{const dyn="#status,#mon,#name,#sci,#stepText,#fplay,#lang,#chords,#tones,#key,#inp,#out,#velV,#ringV,#bpmV,.v,#kb2,#kb2s,script";
+{const dyn="#status,#mon,#name,#sci,#stepText,#fplay,#lang,#chords,#tones,#key,#inp,#out,#velV,#ringV,#bpmV,#bpmO,.v,#kb2,#kb2s,script";
  for(const e of document.querySelectorAll("main li"))texts.push([e,"innerHTML",e.innerHTML]);
  const w=document.createTreeWalker(document.querySelector("main"),NodeFilter.SHOW_TEXT);
  while(w.nextNode()){const n=w.currentNode;if(n.data.trim()&&!n.parentElement.closest("li,"+dyn))texts.push([n,"data",n.data])}
