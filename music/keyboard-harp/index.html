@@ -32,10 +32,13 @@ button.primary{background:var(--brass);color:#241a06;border-color:var(--brass);f
 #chords .key{border-bottom:4px solid var(--c);cursor:pointer;font-size:17px}
 #chords .key.sel{background:var(--c);color:#10201f}#chords .key.sel small{color:#10201f}
 #chords .key.down{transform:translateY(2px)}
+#chords .fx{border:1px solid #4d6fb8;background:#15233f;color:#b9cdff;font-size:13px;text-align:center;line-height:1.15}#chords .fx b{white-space:normal;font-weight:600}#chords .fx small{color:#8fa6dc}
+#chords .fx.on{background:#4d6fb8;color:#fff}#chords .fx.on small{color:#e3ebff}
+.inst.ded .harp{order:-1}.inst.ded #chords{grid-template-rows:repeat(5,58px);overflow-x:auto}.inst.ded .row{min-width:940px}
 #tones{flex:1}#tones .key{min-height:44px;font-size:14px}
 #tones .key.down{background:var(--brass);color:#241a06}#tones .key.down small{color:#241a06}
 canvas{width:100%;height:290px;display:block;touch-action:none;cursor:crosshair}
-.harp{grid-column:1/-1}.inst.wide{grid-template-columns:minmax(0,1fr)}.inst.wide #toneBox{display:none}.inst.wide #chords{grid-template-rows:repeat(4,58px)}
+.harp{grid-column:1/-1}.inst.wide{grid-template-columns:minmax(0,1fr)}.inst.wide #toneBox{display:none}.inst.wide:not(.ded) #chords{grid-template-rows:repeat(4,58px)}
 .now{display:flex;gap:18px 34px;align-items:center;flex-wrap:wrap;margin:18px 0}
 #name{font-size:54px;line-height:1;font-weight:700;min-width:170px;color:var(--brass)}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -109,13 +112,16 @@ li{margin:5px 0}
 
 <div class="set">
 <label>Key (← →)<select id="key"></select></label>
-<label>Computer keyboard<select id="cols"><option value="9">9 chord columns</option><option value="5">5 chord columns and strum keys</option></select></label>
+<label>Computer keyboard<select id="cols"><option value="9">9 chord columns</option><option value="5">5 chord columns and strum keys</option><option value="12">Dedicated keyboard, 12 columns</option></select></label>
+<label>Sound<select id="sound"><option value="harp">Harp</option><option value="piano">Piano</option><option value="guitar">Guitar</option><option value="organ">Organ</option></select></label>
+<label>Strings play<select id="tune"><option value="tones">Chord notes</option><option value="tens">Chord and tensions</option><option value="scale">Chord scale</option></select></label>
 <label>Octave (↑ ↓)<select id="oct"><option value="-1">Lower</option><option value="0">Normal</option><option value="1">Higher</option></select></label>
 <label>Chord keys play<select id="mode"><option value="full">Chord and bass</option><option value="bass">Bass only</option><option value="arp">Arpeggio</option><option value="none">Nothing, just tune the strings</option></select></label>
 <label>Strum keys play<select id="tone"><option value="one">One string each</option><option value="sweep">A six-string guitar strum</option></select></label>
 <label><span>Strum loudness <span id="velV"></span></span><input id="vel" type="range" min="20" max="127"></label>
 <label><span>String ring <span id="ringV"></span></span><input id="ring" type="range" min="0" max="5" step="0.1"></label>
 <label><span>Arpeggio speed <span id="bpmV"></span></span><input id="bpm" type="range" min="50" max="200"></label>
+<label>Arpeggio notes<select id="div"><option value="1">1/4</option><option value="2">1/8</option><option value="4">1/16</option></select></label>
 <label>MIDI in plays<select id="inMode"><option value="one">One-finger chords, strings</option><option value="full">Full chords, strings</option><option value="all">Full chords, every key</option></select></label>
 <label>Strings start at<select id="split"></select></label>
 <label class="chk"><input id="latch" type="checkbox">Keep chord playing after release</label>
@@ -140,6 +146,14 @@ li{margin:5px 0}
 <li>Rows 1 + 2: sus4. Rows 1 + 3: major 7. Rows 2 + 3: minor 7. Rows 1 + 2 + 3: diminished, on the minor chord’s root.</li>
 <li>The strings stay tuned to the last chord, so you can let go. Space strums them all, and Backspace silences them.</li>
 </ul></details>
+<details><summary>Dedicated keyboard layout</summary><ul>
+<li>Under Computer keyboard, choose Dedicated keyboard, 12 columns. With a second keyboard every key works. Your main keyboard keeps F1 to F12, Ctrl, Alt, Win, Tab, Caps Lock and the left Shift for Windows, so click those on the screen instead.</li>
+<li><b>Tempo:</b> tap it in time to set the speed. <b>Arpeggio tempo</b> steps through 1/4, 1/8 and 1/16 notes.</li>
+<li><b>Sustain:</b> hold it to keep chords and strings ringing. <b>Mute all</b> stops everything.</li>
+<li><b>Chord scale, Chord and tensions, Chord notes:</b> choose which notes the strings play.</li>
+<li><b>1 or 6 notes:</b> each string key plays one string or a six-string strum.</li>
+<li><b>Piano, Guitar, Organ:</b> press again to go back to the harp.</li>
+</ul></details>
 <details><summary>Playing from a MIDI keyboard or another program</summary><ul>
 <li>Press Connect MIDI. A single keyboard is picked for you; otherwise choose it under MIDI in. Notes from another program can come in through a virtual port.</li>
 <li><b>One-finger chords:</b> below the split, one key gives the chord that fits your key. Add a second key above it to swap major and minor, or two more for a seventh.</li>
@@ -155,7 +169,7 @@ li{margin:5px 0}
 "use strict";
 const $=id=>document.getElementById(id);
 /* ---------- settings ---------- */
-const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,cols:9,lang:"",outName:"",inName:null,inMode:"one",split:60};
+const S={key:0,oct:0,mode:"full",tone:"one",vel:96,ring:2.5,bpm:100,latch:false,snd:true,cols:9,lang:"",outName:"",inName:null,inMode:"one",split:60,div:2,tune:"tones",sound:"harp"};
 try{Object.assign(S,JSON.parse(localStorage.getItem("kbharp")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("kbharp",JSON.stringify(S))}catch(e){}};
 /* ---------- languages: English text is the key ---------- */
@@ -218,6 +232,32 @@ const PL={
 "The harp keyboard isn’t plugged in. Use the same USB port as before, or choose it again in the Keyboard Harp window.":"Klawiatura harfy nie jest podłączona. Użyj tego samego portu USB co wcześniej albo wybierz ją ponownie w oknie Harfy.",
 "Something needs attention. Look at the Keyboard Harp window on this PC.":"Coś wymaga uwagi. Sprawdź okno Harfy na tym komputerze.",
 "On the second keyboard, slide along F1 to F12 to strum.":"Na drugiej klawiaturze przesuń palcem po klawiszach od F1 do F12, aby zagrać na strunach.",
+"Dedicated keyboard, 12 columns":"Osobna klawiatura, 12 kolumn",
+"Sound":"Brzmienie",
+"Harp":"Harfa",
+"Piano":"Fortepian",
+"Guitar":"Gitara",
+"Organ":"Organy",
+"Strings play":"Struny grają",
+"Chord notes":"Składowe akordu",
+"Chord and tensions":"Akord + tensions",
+"Chord scale":"Skala akordowa",
+"Arpeggio notes":"Nuty arpeggio",
+"Tempo":"Tempo",
+"Arpeggio on/off":"Arpeggio on/off",
+"Chord sound on/off":"Dźwięk akordu on/off",
+"Arpeggio tempo":"Tempo arpeggio",
+"Sustain":"Sustain",
+"Mute all":"Wycisz wszystko",
+"Strum all":"Wszystkie struny",
+"1 or 6 notes":"1 lub 6 nut",
+"Dedicated keyboard layout":"Układ osobnej klawiatury",
+"Under Computer keyboard, choose Dedicated keyboard, 12 columns. With a second keyboard every key works. Your main keyboard keeps F1 to F12, Ctrl, Alt, Win, Tab, Caps Lock and the left Shift for Windows, so click those on the screen instead.":"W polu Klawiatura komputera wybierz Osobna klawiatura, 12 kolumn. Na drugiej klawiaturze działają wszystkie klawisze. Na głównej klawisze od F1 do F12, Ctrl, Alt, Win, Tab, Caps Lock i lewy Shift należą do Windows, więc klikaj je na ekranie.",
+"<b>Tempo:</b> tap it in time to set the speed. <b>Arpeggio tempo</b> steps through 1/4, 1/8 and 1/16 notes.":"<b>Tempo:</b> naciskaj w rytmie, aby ustawić prędkość. <b>Tempo arpeggio</b> przełącza nuty 1/4, 1/8 i 1/16.",
+"<b>Sustain:</b> hold it to keep chords and strings ringing. <b>Mute all</b> stops everything.":"<b>Sustain:</b> przytrzymaj, aby akordy i struny wybrzmiewały. <b>Wycisz wszystko</b> zatrzymuje każdy dźwięk.",
+"<b>Chord scale, Chord and tensions, Chord notes:</b> choose which notes the strings play.":"<b>Skala akordowa, Akord + tensions, Składowe akordu:</b> wybierz, jakie dźwięki grają struny.",
+"<b>1 or 6 notes:</b> each string key plays one string or a six-string strum.":"<b>1 lub 6 nut:</b> klawisz struny gra jedną strunę albo sześć po kolei.",
+"<b>Piano, Guitar, Organ:</b> press again to go back to the harp.":"<b>Fortepian, Gitara, Organy:</b> naciśnij ponownie, aby wrócić do harfy.",
 "Other Projects":"Inne projekty","None":"Brak",
 "MIDI not connected":"Brak połączenia MIDI","MIDI connected":"MIDI połączone","Choose a MIDI port":"Wybierz port MIDI",
 "That MIDI port stopped responding. Choose another.":"Ten port MIDI przestał odpowiadać. Wybierz inny.","This browser has no MIDI. Use Chrome or Edge.":"Ta przeglądarka nie obsługuje MIDI. Użyj Chrome lub Edge.",
@@ -237,7 +277,7 @@ const keyName=k=>LANG==="pl"?`${PLKEY(k)}-dur / ${PLKEY(k+3).toLowerCase()}-moll
 /* ---------- theory: notes are positions on the line of fifths, C = 0 ---------- */
 const mod=(a,b)=>((a%b)+b)%b;
 const pc=f=>mod(f*7,12);
-const nm=f=>{const i=f+1,a=Math.floor(i/7);const l="FCGDAEB"[mod(i,7)];return (LANG==="pl"&&l==="B"&&a>=0?"H":l)+(a>0?"♯".repeat(a):"♭".repeat(-a))};
+const nm=f=>{if(S.cols===12&&LANG==="pl")return PLKEY(f);const i=f+1,a=Math.floor(i/7);const l="FCGDAEB"[mod(i,7)];return (LANG==="pl"&&l==="B"&&a>=0?"H":l)+(a>0?"♯".repeat(a):"♭".repeat(-a))};
 const Q={maj:{s:"",t:[0,4,1]},min:{s:"m",t:[0,-3,1]},7:{s:"7",t:[0,4,1,-2]},maj7:{s:"maj7",t:[0,4,1,5]},m7:{s:"m7",t:[0,-3,1,-2]},sus4:{s:"sus4",t:[0,-1,1]},dim:{s:"dim",t:[0,-3,-6]},aug:{s:"aug",t:[0,4,8]},sus2:{s:"sus2",t:[0,2,1]},m7b5:{s:"m7♭5",t:[0,-3,-6,-2]},dim7:{s:"dim7",t:[0,-3,-6,-9]}};
 const RATIO={0:[1,1],2:[9,8],8:[25,16],9:[5,3],3:[6,5],4:[5,4],5:[4,3],6:[7,5],7:[3,2],10:[9,5],11:[15,8]};
 // index = chord row: 0 second seventh, 1 major, 2 minor, 3 seventh. On screen and on the keys: 1, 2, 3, 0 (NeoHarp order)
@@ -248,15 +288,17 @@ function mapKeys(){
   LM={};RM={};STR=[];LEFT=ROWS.map(r=>r.slice(0,S.cols));
   LEFT.forEach((r,y)=>r.forEach((c,x)=>LM[c]={x,y}));
   RIGHT=[1,2,3,0].map(y=>ROWS[y].slice(5));
-  if(S.cols===5)RIGHT.forEach((r,y)=>r.forEach((c,x)=>RM[c]={x,o:3-y}));
+  if(S.cols===12){LEFT[3].push("Enter");LM.Enter={x:11,y:3};LEFT[0].push("ShiftRight");LM.ShiftRight={x:10,y:0}}
+  else if(S.cols===5)RIGHT.forEach((r,y)=>r.forEach((c,x)=>RM[c]={x,o:3-y}));
   else{const side=[0,3,2,1].flatMap(y=>ROWS[y].slice(9)),pad=["1","2","3","4","5","6","7","8","9","Divide","Multiply","Subtract"].map(k=>"Numpad"+k);
     for(const l of [side,pad])l.forEach((c,n)=>{RM[c]={n};(STR[n]??=[]).push(c)})}
   for(let n=0;n<12;n++)RM["F"+(n+1)]={n}; // second keyboard only: on the main one, F5 and friends belong to the browser
 }
-const LAB={Minus:"-",Equal:"=",BracketLeft:"[",BracketRight:"]",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/",NumpadDivide:"N/",NumpadMultiply:"N*",NumpadSubtract:"N-"};
+const LAB={Minus:"-",Equal:"=",BracketLeft:"[",BracketRight:"]",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/",NumpadDivide:"N/",NumpadMultiply:"N*",NumpadSubtract:"N-",Enter:"Enter",ShiftRight:"Shift"};
 const lab=c=>LAB[c]||c.replace(/Key|Digit/,"").replace("Numpad","N");
-const colRoot=c=>S.key-(S.cols===9?1:2)+c;
-function chordFor(col,rows){ // rows: Set of row numbers held in the column
+const colRoot=c=>S.key-({9:1,5:2,12:4})[S.cols]+c;
+function chordFor(col,rows){const k=chordIn(col,rows);if(S.cols===12)k.r=mod(k.r+1,12)-1;return k} // 12 columns go all the way round: name them F to A♯, never E♯
+function chordIn(col,rows){ // rows: Set of row numbers held in the column
   const r=colRoot(col),M=rows.has(1),m=rows.has(2),s=rows.has(3);
   if(M&&m&&s)return{r:r+3,q:"dim"};
   if(M&&m)return{r,q:"sus4"}; if(M&&s)return{r,q:"maj7"}; if(m&&s)return{r:r+3,q:"m7"};
@@ -264,11 +306,16 @@ function chordFor(col,rows){ // rows: Set of row numbers held in the column
   return{r:r+3,q:"7"};
 }
 const tones=c=>Q[c.q].t.map(t=>({f:c.r+t,semi:pc(t)})).sort((a,b)=>a.semi-b.semi);
-const cname=c=>nm(c.r)+Q[c.q].s;
+const cname=c=>S.cols===12&&LANG==="pl"&&c.q==="min"?nm(c.r).toLowerCase():nm(c.r)+Q[c.q].s; // Polish players write minor chords in small letters
 let chord={r:S.key,q:"maj"};
-const size=()=>Q[chord.q].t.length;
-const stringCount=()=>3*size()+7;
-function stringNote(i){const t=tones(chord),n=t.length;return Math.min(127,48+pc(chord.r)+t[i%n].semi+12*Math.floor(i/n)+12*S.oct)}
+const size=()=>strTones().length;
+const stringCount=()=>S.cols===12?12:3*size()+7;
+// extra string notes, as fifths from the root. Tensions: the 9th, 11th or 13th that don't clash. Scale: the usual chord scale.
+const TENS={maj:[2,3],min:[2,-1],7:[2,3],maj7:[2,3],m7:[2,-1],sus4:[2],dim:[-1],aug:[2],sus2:[3],m7b5:[-1],dim7:[2]};
+const ION=[0,1,2,3,4,5,-1],DOR=[0,1,2,3,-1,-2,-3],MIX=[0,1,2,3,4,-1,-2],LOC=[0,-1,-2,-3,-4,-5,-6];
+const SCALE={maj:ION,min:DOR,7:MIX,maj7:ION,m7:DOR,sus4:MIX,dim:LOC,aug:[0,2,4,6,8,-2],sus2:ION,m7b5:LOC,dim7:[0,2,-3,-1,-6,-4,-9,5]};
+const strTones=()=>S.tune==="tones"?tones(chord):(S.tune==="scale"?SCALE[chord.q]:[...Q[chord.q].t,...TENS[chord.q]]).map(t=>({f:chord.r+t,semi:pc(t)})).sort((a,b)=>a.semi-b.semi);
+function stringNote(i){const t=strTones(),n=t.length;return Math.min(127,48+pc(chord.r)+t[i%n].semi+12*Math.floor(i/n)+12*S.oct)}
 const hz=n=>440*Math.pow(2,(n-69)/12);
 /* ---------- built-in sound ---------- */
 let ac,master;const plucks={};
@@ -292,12 +339,28 @@ function pluck(n){ // plucked string model; playback rate corrects the whole-sam
 function voice(part,n,v){
   if(!S.snd)return null;audio();
   const t=ac.currentTime,g=ac.createGain(),src=[];g.connect(master);
+  if(part!=="bass"&&S.sound!=="harp")return timbre(part,n,v,t,g);
   if(part==="harp"){const p=pluck(n),s=ac.createBufferSource();s.buffer=p.b;s.playbackRate.value=p.rate;s.connect(g);g.gain.value=.75*v/127;src.push(s)}
   else{const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=part==="bass"?500:1100;lp.connect(g);
     for(const det of part==="bass"?[0]:[-5,5]){const o=ac.createOscillator();o.type=part==="bass"?"triangle":"sawtooth";o.frequency.value=hz(n);o.detune.value=det;o.connect(lp);src.push(o)}
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((part==="bass"?.5:.075)*v/127,t+.025)}
   src.forEach(s=>s.start());
   return ()=>{const e=ac.currentTime,r=part==="harp"?.06:.09;g.gain.cancelScheduledValues(e);g.gain.setTargetAtTime(0,e,r);src.forEach(s=>s.stop(e+r*7))};
+}
+const waves={};
+function timbre(part,n,v,t,g){ // piano, guitar and organ, for the strings and the chords
+  const f=hz(n),src=[],lv=v/127*(part==="chord"?.5:1),lp=ac.createBiquadFilter();lp.type="lowpass";lp.connect(g);let r=.07;
+  const osc=(name,h,det)=>{const w=waves[name]??=ac.createPeriodicWave(new Float32Array(h.length+1),new Float32Array([0,...h])),o=ac.createOscillator();o.setPeriodicWave(w);o.frequency.value=f;o.detune.value=det;o.connect(lp);src.push(o)};
+  g.gain.setValueAtTime(0,t);
+  if(S.sound==="guitar"){const p=pluck(n),s=ac.createBufferSource(),body=ac.createBiquadFilter();s.buffer=p.b;s.playbackRate.value=p.rate;
+    body.type="peaking";body.frequency.value=190;body.gain.value=7;body.Q.value=1;s.connect(body);body.connect(lp);lp.frequency.value=Math.min(6000,1100+f*3);src.push(s);g.gain.setValueAtTime(1.1*lv,t)}
+  else if(S.sound==="piano"){const d=Math.min(3.2,1.7*Math.pow(261/f,.45)); // high notes die away sooner
+    osc("piano",[1,.55,.32,.24,.13,.09,.03,.05,.03,.02],-1.5);osc("piano",[1,.55,.32,.24,.13,.09,.03,.05,.03,.02],1.5);
+    lp.frequency.setValueAtTime(Math.min(12000,f*9+1500),t);lp.frequency.exponentialRampToValueAtTime(Math.min(8000,f*2.5+300),t+.7);
+    g.gain.linearRampToValueAtTime(.17*lv,t+.004);g.gain.setTargetAtTime(.08*lv,t+.004,.09);g.gain.setTargetAtTime(0,t+.3,d*.6);r=.05}
+  else{osc("organ",[.8,.7,.5,.4,0,.22,0,.18],0);osc("organ",[.8,.7,.5,.4,0,.22,0,.18],4);lp.frequency.value=5000;g.gain.linearRampToValueAtTime(.13*lv,t+.015);r=.03}
+  src.forEach(s=>s.start());
+  return ()=>{const e=ac.currentTime;g.gain.cancelAndHoldAtTime?g.gain.cancelAndHoldAtTime(e):g.gain.cancelScheduledValues(e);g.gain.setTargetAtTime(0,e,r);src.forEach(s=>s.stop(e+r*7))};
 }
 /* ---------- note engine: every note goes to MIDI and to the built-in sound ---------- */
 const CH={harp:0,chord:1,bass:2},live=new Map();
@@ -335,14 +398,14 @@ const acc={toks:[],arp:0,
       const t=tones(chord),seq=[...t.map(x=>x.semi),12,...t.slice(1).reverse().map(x=>x.semi)];let i=0,next=performance.now();
       const step=()=>{this.toks.forEach(stop);const s=seq[i%seq.length];
         this.toks=[play("chord",48+pc(chord.r)+s,v)];if(i%seq.length===0)this.toks.push(play("bass",bass,v));
-        i++;next+=30000/S.bpm;if(next<performance.now()-200)next=performance.now();
+        i++;next+=60000/S.bpm/S.div;if(next<performance.now()-200)next=performance.now();
         this.arp=setT(step,Math.max(0,next-performance.now()))};step();return}
     this.toks=[play("bass",bass,v)];
     if(S.mode==="full")for(const x of tones(chord))this.toks.push(play("chord",55+mod(pc(x.f)-7,12),v));
   },
   stop(){clearT(this.arp);this.toks.forEach(stop);this.toks=[]}};
 function setChord(c,vel){
-  chord=c;const keep=new Set(tones(c).map(x=>pc(x.f)));
+  chord=c;const keep=new Set(strTones().map(x=>pc(x.f)));
   for(const t of [...live.values()])if(t.part==="harp"&&!keep.has(t.n%12))stop(t);
   acc.start(vel);paint();
 }
@@ -351,32 +414,54 @@ const amp=[],strHeld=new Map();
 function hit(i,v=S.vel){amp[i]=1;return play("harp",stringNote(i),v)}
 function strumOn(id,i){
   if(strHeld.has(id))return;const toks=[];strHeld.set(id,toks);
-  if(S.tone==="sweep")for(let k=0;k<6&&i+k<stringCount();k++)later(()=>{const t=hit(i+k,Math.max(1,S.vel-k*4));strHeld.get(id)===toks?toks.push(t):ringOut(t)},k*22);
+  if(S.tone==="sweep")for(let k=0;k<6&&(S.cols===12||i+k<stringCount());k++)later(()=>{const t=hit(i+k,Math.max(1,S.vel-k*4));strHeld.get(id)===toks?toks.push(t):ringOut(t)},k*22);
   else toks.push(hit(i));
 }
 const ringOut=t=>later(()=>stop(t),S.ring*1000);
 let pedal=false;const pedalled=new Set();
 function strumOff(id){const t=strHeld.get(id);if(!t)return;strHeld.delete(id);if(pedal)t.forEach(x=>pedalled.add(x));else t.forEach(ringOut)}
-function setPedal(on){pedal=on;if(!on){pedalled.forEach(ringOut);pedalled.clear()}}
+const chordHeld=()=>S.latch||pedal||pianoLow.length>0||[...held].some(h=>LM[h]);
+function setPedal(on){pedal=on;if(!on){pedalled.forEach(ringOut);pedalled.clear();if(!chordHeld())acc.stop()}}
 function strumAll(){for(let i=0,n=stringCount();i<n;i++)later(()=>{if(i<stringCount())ringOut(hit(i))},i*24)}
 /* ---------- computer keyboard ---------- */
 const held=new Set();let els={};
+// function keys of the dedicated layout: f(down), on(): lit, t(): value shown
+const pick=(id,v)=>{const was=acc.toks.length||[...held].some(h=>LM[h]);$(id).value=v;$(id).dispatchEvent(new Event("change"));if(was)acc.start()};
+let taps=[],lastMode="full";
+function tap(){const n=performance.now();if(n-taps.at(-1)>1500)taps=[];taps.push(n);taps=taps.slice(-5);if(taps.length<2)return;
+  S.bpm=Math.max(50,Math.min(200,Math.round(60000*(taps.length-1)/(n-taps[0]))));$("bpm").value=S.bpm;save();shown();paint()}
+const soundKey=s=>({l:{piano:"Piano",guitar:"Guitar",organ:"Organ"}[s],f:d=>d&&pick("sound",S.sound===s?"harp":s),on:()=>S.sound===s});
+const tuneKey=(t,l)=>({l,f:d=>d&&pick("tune",t),on:()=>S.tune===t});
+const FX={
+  Backquote:{l:"Tempo",k:"`",f:d=>d&&tap(),t:()=>S.bpm},
+  Backspace:{l:"Arpeggio on/off",k:"⌫",f:d=>{if(d){if(S.mode!=="arp"&&S.mode!=="none")lastMode=S.mode;pick("mode",S.mode==="arp"?lastMode:"arp")}},on:()=>S.mode==="arp"},
+  Tab:{l:"Chord sound on/off",k:"Tab",f:d=>{if(d){if(S.mode!=="none")FX.Tab.last=S.mode;pick("mode",S.mode==="none"?FX.Tab.last||"full":"none")}},on:()=>S.mode!=="none"},
+  Backslash:{l:"Arpeggio tempo",k:"\\",f:d=>d&&pick("div",{1:2,2:4,4:1}[S.div]),t:()=>"1/"+S.div*4},
+  CapsLock:{l:"Sustain",k:"Caps",f:d=>setPedal(d),on:()=>pedal},
+  ShiftLeft:{l:"Mute all",k:"Shift",f:d=>d&&panic()},
+  ControlLeft:{...tuneKey("scale","Chord scale"),k:"Ctrl"},MetaLeft:{...tuneKey("tens","Chord and tensions"),k:"Win"},AltLeft:{...tuneKey("tones","Chord notes"),k:"Alt"},
+  Space:{l:"Strum all",k:"Space",f:d=>d&&strumAll()},
+  AltRight:{l:"1 or 6 notes",k:"Alt",f:d=>d&&pick("tone",S.tone==="one"?"sweep":"one"),t:()=>S.tone==="one"?1:6},
+  MetaRight:{...soundKey("piano"),k:"Win"},ContextMenu:{...soundKey("guitar"),k:"Menu"},ControlRight:{...soundKey("organ"),k:"Ctrl"}};
+const MAINFX=new Set(["Backquote","Backspace","Backslash"]); // the main keyboard keeps Ctrl, Alt, Tab and the rest for Windows
 const idx=c=>RM[c].n??RM[c].o*size()+RM[c].x;
 function press(c){
   if(held.has(c))return;held.add(c);
+  if(FX[c]&&S.cols===12){FX[c].f(true);paintFx();return}
   if(LM[c]){const {x}=LM[c],rows=new Set([...held].filter(h=>LM[h]&&LM[h].x===x).map(h=>LM[h].y));
     setChord(chordFor(x,LM[c].y===0?new Set([0]):rows))}
   else{strumOn(c,idx(c));mark(c)}
 }
 function release(c){
   if(!held.delete(c))return;
-  if(LM[c]){if(!S.latch&&![...held].some(h=>LM[h]))acc.stop()}else strumOff(c);
-  mark(c);
+  if(FX[c]&&S.cols===12)FX[c].f(false);else if(LM[c]){if(!chordHeld())acc.stop()}else strumOff(c);
+  mark(c);if(S.cols===12)paintFx();
 }
 const mark=c=>els[c]&&els[c].classList.toggle("down",held.has(c));
 addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
-  if(LM[c]||RM[c]&&!/^F\d/.test(c)){e.preventDefault();if(!e.repeat)press(c);return}
+  if(c==="Enter"&&/^(INPUT|SELECT|BUTTON|SUMMARY|A)$/.test(e.target.tagName))return;
+  if(LM[c]||RM[c]&&!/^F\d/.test(c)||S.cols===12&&MAINFX.has(c)){e.preventDefault();if(!e.repeat)press(c);return}
   if(/^(INPUT|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName))return;
   if(command(c,e.repeat))e.preventDefault();
 });
@@ -405,7 +490,7 @@ function kbOpen(){
     if(what==="state"){w.up=true;kbOn=c==="ready";if(!kbOn)farDrop();kbShow(kbOn?"":KBMSG[c]||"Something needs attention. Look at the Keyboard Harp window on this PC.");return}
     if(what==="up"){far.delete(c);release(c);return}
     if(what!=="down"||far.has(c))return;far.add(c);
-    if(LM[c]||RM[c])press(c);else command(c,false)};
+    if(LM[c]||RM[c]||S.cols===12&&FX[c])press(c);else command(c,false)};
   w.onclose=()=>{if(ws!==w)return;ws=null;kbOn=false;farDrop();if(kbWant){kbHelp();wsT=setTimeout(kbOpen,2000)}};
 }
 $("kb2").onclick=()=>{
@@ -470,7 +555,7 @@ function pianoMsg(e){
     if(S.inMode==="one")setChord(pianoChord(),v);
     else{clearTimeout(chordT);chordT=setTimeout(()=>{const c=nameChord(pianoLow);if(c)setChord(c,v)},25)} // wait for the whole hand to land
   }else if(on){const i=white(n)-white(S.split);strumOff("p"+n);if(i<stringCount()+7&&stringNote(i)<127)strHeld.set("p"+n,[hit(i,v)])}
-  else{strumOff("p"+n);const i=pianoLow.indexOf(n);if(i>=0){pianoLow.splice(i,1);if(!pianoLow.length&&!S.latch)acc.stop()}}
+  else{strumOff("p"+n);const i=pianoLow.indexOf(n);if(i>=0){pianoLow.splice(i,1);if(!chordHeld())acc.stop()}}
 }
 const spell=p=>{let f=S.key-5;while(pc(f)!==p)f++;return f};
 function nameChord(notes){ // exact match first, bass note as root if possible; else the largest chord inside
@@ -534,20 +619,28 @@ new IntersectionObserver(e=>{fSeen=e[0].isIntersecting;fNext=performance.now()+7
 const COL=["--sec","--maj","--min","--sev"];
 function build(){
   mapKeys();els={};$("chords").replaceChildren();$("tones").replaceChildren();
-  $("inst").classList.toggle("wide",S.cols===9);$("legend").hidden=S.cols!==9;
+  $("inst").classList.toggle("wide",S.cols!==5);$("inst").classList.toggle("ded",S.cols===12);$("legend").hidden=S.cols!==9;
   const pad=(c,box)=>{const b=document.createElement("div");b.className="key";b.innerHTML=`<b></b><small>${lab(c)}</small>`;
     b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(c)};b.onpointerup=b.onpointercancel=()=>release(c);els[c]=b;box.append(b);return b};
   const row=(box,line)=>{const d=document.createElement("div");d.className="row";d.style.paddingLeft=line*9+"px";box.append(d);return d};
-  [1,2,3,0].forEach((y,line)=>{const d=row($("chords"),line);d.style.paddingRight=(3-line)*9+"px";LEFT[y].forEach(c=>pad(c,d).style.setProperty("--c",`var(${COL[y]})`))});
+  if(S.cols===12){
+    const fx=(c,d,w)=>{const b=pad(c,d);b.classList.add("fx");b.style.flexGrow=w;b.lastChild.textContent=FX[c].k};
+    const ends=[["Backquote",1,"Backspace",1.8],["Tab",1.35,"Backslash",1.4],["CapsLock",1.55],["ShiftLeft",2.1]];
+    [1,2,3,0].forEach((y,line)=>{const d=row($("chords"),0),[a,aw,z,zw]=ends[line];fx(a,d,aw);
+      LEFT[y].forEach((c,i)=>{const b=pad(c,d);b.style.setProperty("--c",`var(${COL[y]})`);if(c==="Enter")b.style.flexGrow=2.2;if(c==="ShiftRight")b.style.flexGrow=2.7});if(z)fx(z,d,zw)});
+    const d=row($("chords"),0);for(const [c,w] of [["ControlLeft",1.2],["MetaLeft",1.2],["AltLeft",1.2],["Space",6],["AltRight",1.2],["MetaRight",1.2],["ContextMenu",1.2],["ControlRight",1.2]])fx(c,d,w)}
+  else [1,2,3,0].forEach((y,line)=>{const d=row($("chords"),line);d.style.paddingRight=(3-line)*9+"px";LEFT[y].forEach(c=>pad(c,d).style.setProperty("--c",`var(${COL[y]})`))});
   if(S.cols===5)RIGHT.forEach((r,line)=>{const d=row($("tones"),line);r.forEach(c=>pad(c,d));
     for(let i=r.length;i<7;i++){const s=document.createElement("div");s.className="key";s.style.visibility="hidden";d.append(s)}});
 }
 build();
-function noteName(i){const t=tones(chord),n=stringNote(i);return nm(t[i%t.length].f)+(Math.floor(n/12)-1)}
+function paintFx(){for(const c in FX)if(els[c]){const x=FX[c],v=x.t?.();els[c].firstChild.textContent=tr(x.l)+(v===undefined?"":": "+v);els[c].classList.toggle("on",!!x.on?.()||held.has(c))}}
+function noteName(i){const t=strTones(),n=stringNote(i);return nm(t[i%t.length].f)+(Math.floor(n/12)-1)}
 function paint(){
   for(const c in LM){const {x,y}=LM[c],k=chordFor(x,new Set([y]));els[c].firstChild.textContent=cname(k);
     const same=pc(k.r)===pc(chord.r)&&k.q===chord.q;els[c].classList.toggle("sel",same||(held.has(c)));els[c].classList.toggle("down",held.has(c))}
   for(const c in RM)if(els[c]){els[c].firstChild.textContent=noteName(idx(c));mark(c)}
+  if(S.cols===12)paintFx();
   $("name").textContent=cname(chord);flowText();
   $("sci").replaceChildren(...tones(chord).map((t,i)=>{const [a,b]=RATIO[t.semi],off=t.semi*100-1200*Math.log2(a/b),tr=document.createElement("tr");
     const cents=centsText(off);
@@ -556,7 +649,7 @@ function paint(){
 const cv=$("cv"),cx=cv.getContext("2d");
 const sx=(i,w)=>(i+.5)*w/stringCount();
 function draw(ts){flowTick(ts);
-  const w=cv.clientWidth,H=cv.clientHeight,fy=S.cols===9?68:32,h=H-(kbOn?fy+12:S.cols===9?62:26),r=devicePixelRatio||1;
+  const w=cv.clientWidth,H=cv.clientHeight,fy=S.cols===9?68:32,h=H-(kbOn||S.cols===12?fy+12:S.cols===9?62:26),r=devicePixelRatio||1;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(w*r);cv.height=Math.round(H*r)}
   cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,w,H);
   const f0=hz(48+12*S.oct),N=stringCount(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -570,7 +663,7 @@ function draw(ts){flowTick(ts);
   const small=w/N<34;cx.textAlign="center";cx.textBaseline="middle";const ff=' "Avenir Next","Segoe UI",system-ui,sans-serif';
   for(let i=0;i<N;i++){const x=sx(i,w),nn=noteName(i);cx.fillStyle="#eef4f1";cx.font="600 "+(small?11:14)+"px"+ff;cx.fillText(small?nn.replace(/-?\d+$/,""):nn,x,h+12);
     if(S.cols===9&&STR[i]){cx.fillStyle="#a3bcbc";cx.font=(small?10:12)+"px"+ff;STR[i].forEach((c,k)=>{const l=lab(c);cx.fillText(l,x,h+(l[0]==="N"?50:32))})}
-    if(kbOn&&i<12){cx.fillStyle="#f0b955";cx.font=(small?10:12)+"px"+ff;cx.fillText("F"+(i+1),x,h+fy)}}
+    if((kbOn||S.cols===12)&&i<12){cx.fillStyle="#f0b955";cx.font=(small?10:12)+"px"+ff;cx.fillText("F"+(i+1),x,h+fy)}}
   requestAnimationFrame(draw);
 }
 const ptr=new Map();
@@ -583,19 +676,21 @@ cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
 for(let k=-5;k<=6;k++)$("key").append(new Option(keyName(k),k));
 const shown=()=>{$("velV").textContent=S.vel;$("ringV").textContent=num(+S.ring,1)+" s";$("bpmV").textContent=S.bpm+" BPM"};
 for(const n of [36,48,60,72,84])$("split").append(new Option("C"+(n/12-1)+(n===60?" (middle C)":""),n));
-for(const id of ["key","cols","oct","mode","tone","inMode","split","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
+for(const id of ["div","tune","sound","key","cols","oct","mode","tone","inMode","split","vel","ring","bpm","latch","snd"]){const el=$(id),box=el.type==="checkbox";
   box?el.checked=S[id]:el.value=S[id];
   el.addEventListener(el.type==="range"?"input":"change",()=>{const old=S.key;
-    S[id]=box?el.checked:(id==="mode"||id==="tone"||id==="inMode")?el.value:+el.value;save();shown();
+    S[id]=box?el.checked:isNaN(el.value)?el.value:+el.value;save();shown();
     if(id==="key"){acc.stop();chord={r:chord.r+S.key-old,q:chord.q};for(const t of [...live.values()])stop(t)}
-    if(id==="cols"){[...held].forEach(release);build()}
+    if(id==="cols"){[...held].forEach(release);if(S.cols===12&&S.key)$("key").value=S.key=0; // match the printed keys
+      build();for(const o of $("key").options)o.textContent=keyName(+o.value)}
+    if(id==="sound"){for(const t of [...live.values()])if(t.part!=="bass")stop(t);const g={harp:46,piano:0,guitar:24,organ:16}[S.sound];if(out)for(const c of [0,1])try{out.send([0xC0|c,g])}catch(e){}}
     if(id==="inMode"||id==="split")dropPiano();
     if(id==="mode"||(id==="latch"&&!S.latch))acc.stop();
     if(id==="snd"&&!S.snd)for(const t of live.values())if(t.end){t.end();t.end=null}
     paint()});
 }
 document.addEventListener("pointerup",()=>setTimeout(()=>{const a=document.activeElement;if(a&&/^(BUTTON)$|^INPUT$/.test(a.tagName))a.blur()},0));
-$("key").addEventListener("change",e=>e.target.blur());["cols","oct","mode","tone","out","inp","inMode","split"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
+$("key").addEventListener("change",e=>e.target.blur());["div","tune","sound","cols","oct","mode","tone","out","inp","inMode","split"].forEach(i=>$(i).addEventListener("change",e=>e.target.blur()));
 chord={r:S.key,q:"maj"};shown();paint();requestAnimationFrame(draw);
 /* ---------- switch language ---------- */
 const texts=[],attrs=[];

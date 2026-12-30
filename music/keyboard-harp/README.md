@@ -20,6 +20,7 @@ One USB keyboard can play only the harp while the other works in any program, ev
 - On first use it downloads [usbipd-win](https://github.com/dorssel/usbipd-win) 5.3.0 from its official release, checks the file's SHA-256, installs it, turns off its firewall opening, and shares the one chosen keyboard. This needs one administrator approval, and sometimes a restart.
 - While the page is connected, the program holds that keyboard as a USB/IP client on `127.0.0.1:3240` and passes key positions to the page over `ws://127.0.0.1:47821`. It accepts only the live site and `localhost`. When either one closes, Windows gets the keyboard back.
 - F1 to F12 on that keyboard play strings 1 to 12, so sliding along the row strums. They keep their normal jobs on the main keyboard.
+- "Dedicated keyboard, 12 columns" is a layout made for that keyboard: every major, minor and seventh chord, F1 to F12 as twelve strings, and function keys for tempo, arpeggio, sustain, string tuning and sounds.
 - The window's Remove button undoes everything.
 
 Limits: the harp keyboard must be USB (its own cable or receiver), in the same port each time. A mouse on the same receiver stops while the harp is connected.
